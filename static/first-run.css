@@ -60,3 +60,24 @@ footer { display:flex; justify-content:space-between; gap:12px; margin-top:30px;
 @media(max-width:760px) { .setup { display:block; padding:32px 20px 24px; }.setup-aside { position:static; margin-bottom:32px; }h1 { font-size:44px; }h1 br { display:none; }.intro-copy { max-width:48ch; }.setup-nav { grid-template-columns:1fr 1fr; margin:20px 0; gap:6px; }.setup-nav a { margin:0; padding:8px 0; font-size:12px; gap:9px; }.setup-nav small { display:none; }.aside-note,.palette { display:none; }.card { padding:22px; }.topbar { padding:20px; }.form-intro h2 { font-size:23px; } }
 @media(max-width:380px) { .setup { padding-inline:14px; }.card { padding:18px; }.brand small { font-size:8px; }.setup-label { font-size:10px; }footer { flex-direction:column; } }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; }* { transition:none !important; } }
+
+
+/* Setup wizard and storage diagnostics */
+[hidden]{display:none!important}
+#storage-checks{display:grid;gap:10px;margin:18px 0}
+.storage-check{padding:14px 16px;border:1px solid #d9e8df;border-left:4px solid #34805e;border-radius:9px;background:#f6fbf8;overflow-wrap:anywhere}
+.storage-check strong{color:#236344}
+.storage-check .help{margin:5px 0 0}
+.storage-check.storage-failed{border-color:#ead8bb;border-left-color:#b87528;background:#fffaf0}
+.storage-check.storage-failed strong{color:#80501b}
+.storage-commands{padding:16px;margin:18px 0;background:#edf2f5;border:1px solid #d5dfe6;border-radius:10px}
+.storage-commands pre,.storage-check pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.7;margin:0 0 12px;color:#18334a;user-select:all}
+#setup-back,#storage-recheck,.setup-secondary,#setup-next{font:inherit;font-weight:700;font-size:14px;padding:12px 20px;border-radius:8px;border:1px solid #b8cad5;background:#fff;color:#16466a;cursor:pointer;min-height:44px}
+#setup-next{background:#16466a;border-color:#16466a;color:#fff}
+#setup-next:disabled{opacity:.45;cursor:not-allowed}
+#storage-recheck:disabled{opacity:.6;cursor:wait}
+.setup-nav a[aria-current="step"]{background:#e4edf0;border-radius:8px;color:#16466a}
+.setup-nav a[aria-current="step"]>span{background:#16466a;color:white;border-color:#16466a}
+.submit-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.submit-row>p{margin-left:auto}
+#storage-status{min-height:1.4em;font-size:13px;color:#16466a}
