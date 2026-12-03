@@ -992,3 +992,59 @@
     max-height:65dvh;
   }
 }
+
+
+/* Visual Inspector choices: native selects remain as the backing controls. */
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-visual-choice-field{
+  display:grid;gap:5px;min-width:0;margin:0;grid-column:1/-1;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choice-label{
+  font-size:11px;font-weight:700;color:#475569;line-height:1.3;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choices{
+  display:flex;flex-wrap:wrap;gap:4px;min-width:0;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choice{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  flex:1 1 auto;min-width:0;min-height:32px;padding:5px 8px;
+  background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:5px;
+  font-size:11px;font-weight:650;line-height:1.25;cursor:pointer;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choice i{font-size:16px}
+.hyperui-admin .page-builder-refresh .builder-visual-choice:hover{
+  border-color:#818cf8;background:#f5f3ff;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choice[aria-pressed="true"]{
+  background:#5144c7;color:#fff;border-color:#4338a8;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choice:focus-visible{
+  outline:2px solid #818cf8;outline-offset:2px;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choice-field > select[hidden]{
+  display:none!important;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choices.is-layout-choice{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+}
+.hyperui-admin .page-builder-refresh .builder-visual-choices.is-layout-choice .builder-visual-choice{
+  display:flex;flex-direction:column;min-height:55px;padding:5px 3px;text-align:center;
+  font-size:10px;
+}
+.hyperui-admin .page-builder-refresh .builder-layout-diagram{
+  display:grid;gap:3px;width:100%;height:23px;padding:3px;box-sizing:border-box;
+  border:1px solid currentColor;border-radius:3px;
+}
+.hyperui-admin .page-builder-refresh .builder-layout-cell{
+  background:currentColor;opacity:.52;border-radius:2px;min-width:0;
+}
+.hyperui-admin .page-builder-refresh .builder-layout-diagram.is-actions{
+  align-items:center;justify-content:center;padding:5px 7px;
+}
+.hyperui-admin .page-builder-refresh .builder-layout-diagram.is-actions .builder-layout-cell{
+  height:8px;
+}
+@media(max-width:600px){
+  .hyperui-admin .page-builder-refresh .builder-visual-choices.is-layout-choice{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
