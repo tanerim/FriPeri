@@ -273,6 +273,50 @@
       {...newBlock('list'),width:'wide',items:['Resource name — description and access information','Documentation — installation and usage','License — terms of reuse']}
     ],'stack','custom',sectionStyle),background:'#fff3e4',foreground:'#713f12'};
   }
+  // Additional reusable sections: all content is editable and uses existing block types.
+  function makeExtraPreset(kind){
+    const base={surface:'full',height_mode:'auto',content_width:1240,padding_y:60,padding_x:28,gap:24,edge:'flat'};
+    const stack=children=>presetSection(children,'stack','plain',{height_mode:'auto',padding_y:12,padding_x:12,gap:14,edge:'flat'});
+    const panel=(children,layout='stack')=>presetSection(children,layout,'white',{height_mode:'auto',padding_y:24,padding_x:24,gap:14,radius:16,edge:'flat'});
+    const heading=(text)=>presetHeading(text,'h3');
+    const image=alt=>({...newBlock('image'),alt,width:'wide'});
+    const wrap=(children,background,foreground='#17243b',layout='stack')=>({...presetSection(children,layout,'custom',base),background,foreground});
+    if(kind==='profile')return wrap([
+      image('Add a profile photograph'),
+      stack([presetHeading('About me'),presetText('Introduce your background, interests and current work.'),presetButton('Contact me','/contact','outline')])
+    ],'#eaf3f4','#17365d','split');
+    if(kind==='publications')return wrap([
+      presetHeading('Selected publications'),presetText('A selection of articles, books and conference papers.'),
+      ...['Journal article','Conference paper','Book chapter'].map(title=>panel([heading(title),presetText('Author(s). Year. Publication title. Venue or publisher. Add a DOI or link when available.')]))
+    ],'#f1f3f8');
+    if(kind==='software')return wrap([
+      stack([presetHeading('Software & tools'),presetText('Introduce your application, its main features and intended users.'),{...newBlock('list'),items:['Key feature','Supported platforms','Documentation and installation']},presetButton('Learn more','/about')]),
+      image('Add a software screenshot')
+    ],'#e8f4ef','#164e45','reverse_split');
+    if(kind==='gallery')return wrap([
+      presetHeading('Image gallery'),presetText('A collection of visual highlights.'),
+      presetSection(Array.from({length:6},(_,i)=>image('Gallery image '+(i+1))),'three','plain',{height_mode:'auto',padding_y:0,padding_x:0,gap:16,edge:'flat'})
+    ],'#f5f2fa');
+    if(kind==='metrics')return wrap([
+      presetHeading('At a glance'),presetText('Replace these example values with your own data.'),
+      {...newBlock('stats'),width:'wide',items:[{value:'0',label:'Projects'},{value:'0',label:'Publications'},{value:'0',label:'Resources'},{value:'0',label:'Downloads'}],appearance:{columns:4,gap:16}}
+    ],'#edf4fb','#17365d');
+    if(kind==='faq')return wrap([
+      presetHeading('Frequently asked questions'),presetText('Help visitors find the answers they need.'),
+      {...newBlock('faq'),width:'wide',items:[{question:'Who is this for?',answer:'Describe your intended audience.'},{question:'How do I get started?',answer:'Explain the first steps.'},{question:'Where can I find support?',answer:'Add your preferred support channel.'}]}
+    ],'#f5f5f8');
+    if(kind==='contact')return wrap([
+      presetHeading('Get in touch'),presetText('Have a question, an idea or a potential collaboration?'),
+      presetSection([presetButton('Contact','/contact'),presetButton('About','/about','outline')],'actions','plain',{height_mode:'auto',padding_y:0,padding_x:0,gap:12,edge:'flat'})
+    ],'#e9effb','#18365c');
+    if(kind==='quote')return wrap([
+      {...newBlock('quote'),width:'wide',text:'Add a meaningful quotation or a short testimonial.',attribution:'Author or source'}
+    ],'#fff3e4','#713f12');
+    return wrap([
+      presetHeading('Latest updates'),presetText('Share recent news, releases or research notes.'),
+      presetSection(['Latest news','Recent release','Research note'].map(title=>panel([heading(title),presetText('Add a short update and its date.')])), 'three','plain',{height_mode:'auto',padding_y:0,padding_x:0,gap:16,edge:'flat'})
+    ],'#edf5f3','#164e45');
+  }
   const symbols = {icon_button:'◎',icon:'✧',section:'▥',heading:'H',text:'¶',list:'☷',table:'▦',image:'▧',video:'▷',button:'↗',quote:'❝',callout:'!',stats:'№',team:'♙',faq:'?',divider:'―',category:'▤',legacy_html:'<>',brand_logo:'✦'};
   Object.keys(symbols).forEach(type => {
     const node = button('', () => add(type), 'builder-add-button');
@@ -291,7 +335,16 @@
     {id:'two-text-image',title:'Two Column Text + Image',hint:'Copy on left, image on right',create:()=>makeTwoColumnPreset('text-image')},
     {id:'editorial-research',title:'Research Overview',hint:'Research introduction, metrics and methods',create:()=>makeEditorialPreset('research')},
     {id:'editorial-projects',title:'Project Showcase',hint:'Three editable project cards with images',create:()=>makeEditorialPreset('projects')},
-    {id:'editorial-resources',title:'Resource Library',hint:'Datasets, tools and documentation',create:()=>makeEditorialPreset('resources')}
+    {id:'editorial-resources',title:'Resource Library',hint:'Datasets, tools and documentation',create:()=>makeEditorialPreset('resources')},
+    {id:'extra-profile',title:'Personal Profile',hint:'Portrait and personal introduction',create:()=>makeExtraPreset('profile')},
+    {id:'extra-publications',title:'Publications',hint:'Editable bibliography entries',create:()=>makeExtraPreset('publications')},
+    {id:'extra-software',title:'Software Showcase',hint:'Application screenshot and features',create:()=>makeExtraPreset('software')},
+    {id:'extra-gallery',title:'Image Gallery',hint:'Six editable image blocks',create:()=>makeExtraPreset('gallery')},
+    {id:'extra-metrics',title:'Key Metrics',hint:'Four editable statistics',create:()=>makeExtraPreset('metrics')},
+    {id:'extra-faq',title:'FAQ Section',hint:'Questions and answers',create:()=>makeExtraPreset('faq')},
+    {id:'extra-contact',title:'Contact & CTA',hint:'Contact and about links',create:()=>makeExtraPreset('contact')},
+    {id:'extra-quote',title:'Quote Banner',hint:'Quotation and attribution',create:()=>makeExtraPreset('quote')},
+    {id:'extra-updates',title:'Latest Updates',hint:'Three editable update cards',create:()=>makeExtraPreset('updates')}
   ];
   for(const option of sectionPresetOptions){
     const preset=button('',()=>insertSectionPreset(option.create()),'builder-preset');
