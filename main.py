@@ -2814,8 +2814,8 @@ async def save_custom_page(page_id: int, request: Request) -> Response:
                 if key not in form:
                     raise ValueError('Missing document')
                 documents[language['code']] = json.dumps(validate_document(str(form[key])), ensure_ascii=False)
-        except ValueError:
-            return JSONResponse({'error': t(lang, 'builder.invalid')}, status_code=400)
+        except ValueError as exc:
+            return JSONResponse({'error': str(exc)}, status_code=400)
         conn.execute('''UPDATE custom_pages SET title=?, slug=?, documents_json=?, show_in_menu=?,
                         published=1, updated_at=? WHERE id=?''',
                      (title, slug, json.dumps(documents, ensure_ascii=False),
@@ -2897,8 +2897,8 @@ async def preview_custom_home(request: Request) -> Response:
         return JSONResponse({'error': t(pick_lang(request), 'builder.disabled')}, status_code=409)
     try:
         blocks = validate_document(str(form.get('document', '[]')))
-    except ValueError:
-        return JSONResponse({'error': t(pick_lang(request), 'builder.invalid')}, status_code=400)
+    except ValueError as exc:
+        return JSONResponse({'error': str(exc)}, status_code=400)
     if builder_page(request) == 'post':
         lang = pick_lang(request)
         with get_db() as conn:
