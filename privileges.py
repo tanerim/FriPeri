@@ -17,6 +17,8 @@ import time
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 import shutil
+import user_file_manager as fm
+from starlette.concurrency import run_in_threadpool
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -610,6 +612,22 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
             modes={r["folder"]:bool(r["is_private"]) for r in conn.execute("SELECT * FROM privilege_directories")}
             rows=[dict(r) for r in conn.execute("""SELECT r.folder,r.status,r.account_id,a.first_name,a.last_name,a.email,r.updated_at
                   FROM privilege_requests r JOIN privilege_accounts a ON a.id=r.account_id ORDER BY r.updated_at DESC""")]
+        managed = request.query_params.get("manage", "")
+        relative = request.query_params.get("path", "")
+        file_entries = []
+        file_error = request.query_params.get("file_error", "")
+        if managed in folders(static_dir):
+            try:
+                file_entries = await run_in_threadpool(fm.listing, static_dir, managed, relative)
+            except (OSError, ValueError):
+                relative = ""
+                file_error = "path"
+                try:
+                    file_entries = await run_in_threadpool(fm.listing, static_dir, managed, relative)
+                except (OSError, ValueError):
+                    managed = ""
+        else:
+            managed = ""
         return render_admin(request,"admin/privileges.html","Privileges",{
             "active_admin":"privileges","directories":[
                 {"name":name,"private":modes.get(name,False),
@@ -627,6 +645,9 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
             "proxy_host": request.headers.get("host",""),
             "security_saved": request.query_params.get("security_saved",""),
             "policy_saved": request.query_params.get("policy_saved") == "1",
+            "managed": managed, "relative": relative, "file_entries": file_entries,
+            "file_error": file_error, "file_saved": request.query_params.get("file_saved", ""),
+            "parent_path": relative.rpartition("/")[0],
         },admin["username"])
 
     def admin_action(request, token):
@@ -715,6 +736,44 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
             conn.execute("INSERT INTO privilege_audit(actor,action,folder,account_id,created_at) VALUES(?,?,?,NULL,?)",
                          (admin["username"],"mode:"+mode,folder,now()))
         return RedirectResponse("/admin/privileges?tab=directories&policy_saved=1",status_code=303)
+
+    @router.get("/admin/privileges/{folder}/files")
+    async def download_file(request: Request, folder: str):
+        admin = admin_account(request)
+        if not admin or admin["role"] != "admin":
+            return Response(status_code=403)
+        if folder not in folders(static_dir):
+            return Response(status_code=404)
+        try:
+            return await run_in_threadpool(fm.download, static_dir, folder,
+                request.query_params.get("path", ""), request.query_params.get("name", ""))
+        except (OSError, ValueError):
+            return Response(status_code=404)
+
+    @router.post("/admin/privileges/{folder}/files")
+    async def manage_files(request: Request, folder: str):
+        admin = admin_account(request)
+        if not admin or admin["role"] != "admin":
+            return Response(status_code=403)
+        if folder not in folders(static_dir):
+            return Response(status_code=404)
+        length = request.headers.get("content-length")
+        if length and (not length.isdecimal() or int(length) > fm.MAX_BATCH + 1024 * 1024):
+            return RedirectResponse(fm.manager_url(folder, file_error="size"), status_code=303)
+        async with request.form(max_files=fm.MAX_FILES, max_fields=12) as form:
+            if not admin_action(request, form.get("settings_token", "")):
+                return Response(status_code=403)
+            relative = str(form.get("path", ""))
+            try:
+                await run_in_threadpool(fm.operate, static_dir, folder, relative, form)
+            except FileExistsError:
+                return RedirectResponse(fm.manager_url(folder, relative, file_error="exists"), status_code=303)
+            except ValueError:
+                return RedirectResponse(fm.manager_url(folder, relative, file_error="invalid"), status_code=303)
+            except OSError:
+                logger.exception("User file operation failed")
+                return RedirectResponse(fm.manager_url(folder, relative, file_error="filesystem"), status_code=303)
+        return RedirectResponse(fm.manager_url(folder, relative, file_saved="1"), status_code=303)
 
     @router.post("/admin/privileges/{folder}/mapping")
     async def mapping_action(request: Request, folder: str):
