@@ -1,0 +1,43 @@
+<section class="privileges-section" id="file-manager">
+  <div class="privileges-section-head"><h3>Files <span class="privileges-count">{{ file_entries | length }}</span></h3><a href="?tab=directories">Close</a></div>
+  <p class="fm-breadcrumb"><a href="?tab=directories&amp;manage={{ managed | urlencode }}#file-manager">{{ managed }}/</a>{{ relative }}</p>
+  {% if relative %}<p><a href="?tab=directories&amp;manage={{ managed | urlencode }}&amp;path={{ parent_path | urlencode }}#file-manager">↑ Parent folder</a></p>{% endif %}
+  {% if file_saved %}<p class="privileges-success" role="status">File operation completed.</p>{% endif %}
+  {% if file_error %}<p class="privilege-banner" role="alert">{{ {'exists':'A file or folder with that name already exists. Nothing will be overwritten.','size':'Upload exceeds the batch limit.','invalid':'Invalid operation, filename or upload size.','filesystem':'File operation failed. Check filesystem permissions or available space.','path':'This folder is not accessible.'}.get(file_error,'File operation failed.') }}</p>{% endif %}
+  {% set endpoint = '/admin/privileges/' ~ (managed | urlencode) ~ '/files' %}
+  <div class="fm-toolbar">
+    <form method="post" action="{{ endpoint }}" enctype="multipart/form-data">
+      <input type="hidden" name="settings_token" value="{{ settings_token }}"><input type="hidden" name="path" value="{{ relative }}">
+      <label>Select files<input type="file" name="files" multiple required></label>
+      <button class="action-primary" name="action" value="upload">Upload files</button>
+    </form>
+    <form method="post" action="{{ endpoint }}">
+      <input type="hidden" name="settings_token" value="{{ settings_token }}"><input type="hidden" name="path" value="{{ relative }}">
+      <label>Folder name<input name="name" required maxlength="120" placeholder="assets"></label>
+      <button name="action" value="mkdir">+ New folder</button>
+    </form>
+  </div>
+  <p class="privileges-hint">Up to 20 files, 64 MiB each and 256 MiB per upload. Existing files are not overwritten. Files inherit this directory's visibility. Only upload trusted content: HTML and scripts are served on this website's origin.</p>
+  <div class="privileges-table-wrap"><table class="privileges-table">
+    <thead><tr><th>Name</th><th>Size</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for entry in file_entries %}
+      <tr><td class="fm-name"><i class="bi bi-{{ 'folder' if entry.directory else 'file-earmark' }}" aria-hidden="true"></i>
+      {% if entry.directory %}<a href="?tab=directories&amp;manage={{ managed | urlencode }}&amp;path={{ entry.path | urlencode }}#file-manager">{{ entry.name }}/</a>{% else %}{{ entry.name }}{% endif %}</td>
+      <td>{{ '—' if entry.directory else ('%.1f KiB' | format(entry.size / 1024)) }}</td>
+      <td>{% if not entry.directory %}<div class="fm-row-actions">
+        <a href="{{ endpoint }}?path={{ relative | urlencode }}&amp;name={{ entry.name | urlencode }}">Download</a>
+        <details class="privileges-reset"><summary>Rename</summary><form method="post" action="{{ endpoint }}">
+          <input type="hidden" name="settings_token" value="{{ settings_token }}"><input type="hidden" name="path" value="{{ relative }}"><input type="hidden" name="name" value="{{ entry.name }}">
+          <input name="new_name" aria-label="New filename" value="{{ entry.name }}" required><button name="action" value="rename">Save</button>
+        </form></details>
+        <details class="privileges-reset"><summary>Delete</summary><form method="post" action="{{ endpoint }}">
+          <input type="hidden" name="settings_token" value="{{ settings_token }}"><input type="hidden" name="path" value="{{ relative }}"><input type="hidden" name="name" value="{{ entry.name }}">
+          <label><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion</label><button class="action-danger" name="action" value="delete">Delete file</button>
+        </form></details>
+      </div>{% else %}<a href="?tab=directories&amp;manage={{ managed | urlencode }}&amp;path={{ entry.path | urlencode }}#file-manager">Open folder</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="3">No files yet. Upload files or create a folder.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="privileges-hint">External mappings, hidden entries and linked files are excluded. Manage external mappings separately.</p>
+</section>
