@@ -1105,3 +1105,63 @@
     grid-column:2;grid-row:2;
   }
 }
+
+
+/* Symmetric collapsible Inspector. Both edge tabs are independent. */
+.hyperui-admin .page-builder-refresh .builder-inspector-titlebar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-close{float:none;margin:0 0 4px}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace > .builder-inspector-toggle{
+  display:none;writing-mode:vertical-rl;text-orientation:mixed;
+  background:#263746;color:#fff;border:1px solid #263746;
+  border-radius:8px 0 0 8px;padding:13px 7px;min-width:30px;
+  min-height:118px;font-size:12px;font-weight:700;letter-spacing:.04em;cursor:pointer;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace > .builder-inspector-toggle:hover{background:#4338a8}
+.hyperui-admin .page-builder-refresh .builder-inspector-toggle:focus-visible{outline:3px solid #818cf8;outline-offset:2px}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace.is-inspector-hidden > .builder-block-inspector{display:none!important}
+.hyperui-admin .page-builder-refresh .builder-layout .builder-tree-workspace.has-block-inspector.is-inspector-hidden{
+  grid-template-columns:minmax(150px,17%) minmax(0,1fr) 30px;gap:10px;
+}
+.hyperui-admin .page-builder-refresh .builder-layout .builder-tree-workspace.has-block-inspector.is-inspector-hidden.is-structure-hidden{
+  grid-template-columns:30px minmax(0,1fr) 30px;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace.is-inspector-hidden > .builder-inspector-toggle{
+  display:block;position:sticky;top:12px;grid-column:3;grid-row:1;
+  align-self:start;justify-self:end;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace.is-inspector-hidden > #builder-canvas{grid-column:2;grid-row:1}
+.hyperui-admin .page-builder-refresh .builder-layout .builder-tree-workspace.is-inspector-hidden > .builder-section-map{grid-column:1;grid-row:1}
+@media(max-width:1050px){
+  .hyperui-admin .page-builder-refresh .builder-layout .builder-tree-workspace.has-block-inspector.is-inspector-hidden:not(.is-structure-hidden){
+    grid-template-columns:minmax(0,1fr) 30px;
+  }
+  .hyperui-admin .page-builder-refresh .builder-layout .builder-tree-workspace.is-inspector-hidden:not(.is-structure-hidden) > .builder-section-map{grid-column:1;grid-row:1}
+  .hyperui-admin .page-builder-refresh .builder-tree-workspace.is-inspector-hidden:not(.is-structure-hidden) > #builder-canvas{grid-column:1;grid-row:2}
+  .hyperui-admin .page-builder-refresh .builder-tree-workspace.is-inspector-hidden:not(.is-structure-hidden) > .builder-inspector-toggle{grid-column:2;grid-row:1/3}
+}
+/* Canvas drag handle and insertion indicators, without affecting content sizing. */
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-canvas-grip{
+  flex:0 0 auto;min-width:25px;min-height:26px;padding:2px 5px;
+  color:#fff;background:#3730a3;border:1px solid #a5b4fc;border-radius:4px;
+  font-size:17px;line-height:1;cursor:grab;touch-action:none;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-canvas-grip:active{cursor:grabbing}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-canvas-grip:focus-visible{outline:2px solid #facc15}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-canvas-dragging .is-canvas-drag-source{opacity:.45}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-canvas-dragging .builder-block[data-canvas-drop]{
+  outline:2px solid #5144c7;outline-offset:-2px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-canvas-dragging .builder-block[data-canvas-drop]::after{
+  content:"";position:absolute;z-index:20;background:#5144c7;
+  border-radius:3px;pointer-events:none;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-canvas-drop="before"]::after{top:-3px;left:0;right:0;height:5px}
+.hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-canvas-drop="after"]::after{bottom:-3px;left:0;right:0;height:5px}
+.hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-canvas-drop="left"]::after{left:-3px;top:0;bottom:0;width:5px}
+.hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-canvas-drop="right"]::after{right:-3px;top:0;bottom:0;width:5px}
+.hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-canvas-drop="inside"]::after{
+  content:"Drop into section";top:50%;left:50%;transform:translate(-50%,-50%);
+  padding:7px 10px;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;
+}
