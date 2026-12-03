@@ -1441,6 +1441,65 @@
   const inspectorTabs=new WeakMap();
   const inspectorPages=new WeakMap();
   // Adapt existing selects, keeping their change handlers and stored values.
+  function visualInspectorColors(root){
+    const roles=[['Accent','--color-accent'],['Secondary','--color-accent-secondary'],['Navigation','--color-nav'],['Navigation hover','--color-nav-hover'],['Page background','--color-page-bg'],['Text','--color-feature-text'],['Separator 1','--color-separator-1'],['Separator 2','--color-separator-2'],['Separator 3','--color-separator-3']];
+    const computed=getComputedStyle(canvas);
+    const colors=roles.map(([name,key])=>[name,computed.getPropertyValue(key).trim()]).filter(([,color])=>parseHex(color));
+    colors.push(['White','#ffffff'],['Black','#000000']);
+    const unique=colors.filter((entry,i)=>colors.findIndex(other=>other[1].toLowerCase()===entry[1].toLowerCase())===i);
+    for(const input of root.querySelectorAll('input[type=color]')){
+      if(input.closest('.builder-color-tools'))continue;
+      const tools=el('div','builder-color-tools');
+      const swatches=el('div','builder-theme-swatches');
+      const name=input.closest('label')?.querySelector('span')?.textContent||'Color';
+      swatches.setAttribute('role','group');swatches.setAttribute('aria-label',name+' — theme colors');
+      const current=el('div','builder-color-current');
+      const hex=el('output','builder-color-hex');
+      const buttons=[];
+      const sync=()=>{
+        hex.textContent=input.value.toUpperCase();
+        buttons.forEach(([value,node])=>node.setAttribute('aria-pressed',String(value.toLowerCase()===input.value.toLowerCase())));
+      };
+      for(const [label,value] of unique){
+        const swatch=button('',()=>{
+          input.value=value;
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+          input.dispatchEvent(new Event('change',{bubbles:true}));
+          sync();
+        },'builder-theme-swatch');
+        swatch.style.setProperty('--swatch-color',value);
+        swatch.title=label+' '+value.toUpperCase();swatch.setAttribute('aria-label',swatch.title);
+        buttons.push([value,swatch]);swatches.append(swatch);
+      }
+      // Move the original input only; its listeners and label remain intact.
+      input.before(tools);current.append(input,hex);tools.append(current,swatches);
+      input.addEventListener('input',sync);input.addEventListener('change',sync);sync();
+    }
+  }
+  function visualInspectorSpacing(root){
+    if(root.querySelector('.builder-spacing-diagram'))return;
+    const fields=['padding_y','padding_x','gap','radius'].map(key=>root.querySelector('[data-setting="'+key+'"] input[type=number]'));
+    if(fields.some(input=>!input))return;
+    const [vertical,horizontal,gap,radius]=fields;
+    const diagram=el('div','builder-spacing-diagram');
+    const top=el('span','builder-spacing-top'),bottom=el('span','builder-spacing-bottom');
+    const left=el('span','builder-spacing-left'),right=el('span','builder-spacing-right');
+    const center=el('div','builder-spacing-content');
+    center.append(el('span','','Content'),el('div','builder-spacing-sample'),el('small','builder-spacing-gap'));
+    diagram.append(top,left,center,right,bottom);
+    const read=input=>input.value===''?input.placeholder:input.value;
+    const sync=()=>{
+      top.textContent=bottom.textContent=read(vertical)+' px';
+      left.textContent=right.textContent=read(horizontal)+' px';
+      center.style.borderRadius=Math.min(22,Number(read(radius))||0)+'px';
+      center.querySelector('.builder-spacing-gap').textContent='Gap: '+read(gap)+' px';
+      center.querySelector('.builder-spacing-sample').style.gap=Math.min(24,Number(read(gap))||0)+'px';
+    };
+    center.querySelector('.builder-spacing-sample').append(el('span'),el('span'));
+    for(const input of fields)input.addEventListener('input',sync);
+    const grid=vertical.closest('.builder-style-controls');
+    grid?.before(diagram);sync();
+  }
   function visualInspectorChoices(root){
     const layoutNames={stack:'Single',two:'Two columns',split:'Wide right',reverse_split:'Wide left',three:'Three columns',six:'Six columns',actions:'Buttons'};
     const icons={left:'align-left',center:'align-center',right:'align-right',start:'align-top',end:'align-bottom'};
@@ -1478,6 +1537,11 @@
           for(const track of layoutTracks[value])diagram.append(el('span','builder-layout-cell'));
           if(value==='actions')diagram.classList.add('is-actions');
           node.append(diagram,el('span','',title));
+        }else if(key==='variant'&&['plain','solid','outline','ghost','text_link','underlined'].includes(value)){
+          const sample=el('span','builder-button-style-sample','Button');
+          sample.dataset.variant=value;sample.setAttribute('aria-hidden','true');
+          node.classList.add('builder-button-style-choice');
+          node.append(sample,el('span','',title));
         }else if((isAlign||key==='vertical_align')&&icons[value]){
           const icon=el('i','bi bi-'+icons[value]);icon.setAttribute('aria-hidden','true');
           node.append(icon,el('span','',title));
@@ -1659,6 +1723,8 @@
           panel.open=true;
           stage.replaceChildren(panel);
           visualInspectorChoices(panel);
+          visualInspectorColors(panel);
+          visualInspectorSpacing(panel);
           if(block.type==='section'){
             const refresh=()=>{
               const mode=block.appearance?.height_mode;
