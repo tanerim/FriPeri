@@ -203,7 +203,7 @@ class ProtectedStaticFiles(StaticFiles):
     """
     def __init__(self, *, directory, db, secret, admin_check=None, first_run=None,
                  mount_prefix="/static"):
-        super().__init__(directory=directory, html=False, check_dir=True, follow_symlink=False)
+        super().__init__(directory=directory, html=False, check_dir=False, follow_symlink=False)
         self._db, self._secret, self._admin = db, secret, admin_check
         self._first_run = first_run
         self._mount_prefix = mount_prefix.rstrip("/")
