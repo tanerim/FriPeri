@@ -3302,6 +3302,89 @@
       }
       return pattern('Explore your ideas.','Welcome','Describe the context.','Develop your perspective.','Stay connected.');
     };
+    // Distinct page compositions, not merely different palettes on a shared hero.
+    function distinctPage(name,q){
+      const band=(children,opts={})=>decorated(children,q,{paddingY:48,gap:18,...opts});
+      const title=(value,size=52,align='left')=>({...slogan(value,'h1',size),align});
+      const para=(value,align='left')=>({...copy(value),align});
+      const label=value=>({...slogan(value,'h3',16),foreground:q.primary});
+      const pic=alt=>({...picture(),alt,width:'wide',appearance:{width_mode:'full',fit:'cover'}});
+      const btn=(value,url='/contact')=>themedButton(value,url,q);
+      const cards=(entries,layout='three')=>band(entries.map(([a,b])=>band([slogan(a,'h3',25),copy(b)],{background:'#ffffff',paddingY:24,gap:10})),{layout,background:q.light,paddingY:28,gap:18});
+      const intro=(eyebrow,headline,description)=>[label(eyebrow),title(headline),para(description)];
+      const contact=()=>band([slogan('Let us connect.','h2',32),para('Questions, ideas and collaborations are welcome.'),btn('Get in touch')],{background:q.light,align:'center',paddingY:36});
+      switch(name){
+        case 'Editorial Story':return [
+          band([label('EDITORIAL / FEATURE'),title('Stories worth sharing.',76),para('A thoughtful perspective on ideas, people and the world around us.'),para('By the author · Reading time')],{background:q.paper,contentWidth:900,paddingY:65}),
+          band([pic('Featured editorial photograph')],{background:q.light,paddingY:12}),
+          band([slogan('Context & perspective','h2',36),copy('Introduce the story with a clear lead and develop your argument in the following paragraphs.'),{...newBlock('quote'),text:'A memorable idea deserves room to breathe.',attribution:'Author or source'},copy('Continue the narrative, evidence and observations.')],{contentWidth:820}),
+          contact()
+        ];
+        case 'Research Project':return [
+          band([...intro('RESEARCH / PROJECT','Research that connects.','Present the question, the scope and the people behind the research.'),btn('Project information','/about')],{dark:true,art:'grid',paddingY:56}),
+          band([{...newBlock('stats'),width:'wide',items:[{value:'01',label:'Research question'},{value:'02',label:'Data & methods'},{value:'03',label:'Findings'}],appearance:{columns:3,gap:18}}],{background:q.light,paddingY:24}),
+          band([slogan('Research objectives'),copy('Outline the objectives and research context.')]),
+          cards([['Collect','Document sources and research material.'],['Analyze','Describe analytical methods.'],['Interpret','Present results and implications.']]),
+          contact()
+        ];
+        case 'Academic Profile':return [
+          band([band([pic('Academic profile photograph')],{background:q.light,paddingY:20}),band([...intro('ACADEMIC PROFILE','Researcher name','Affiliation · Research interests · Academic biography'),btn('Contact')],{paddingY:20})],{layout:'split',paddingY:42}),
+          band([slogan('Research interests'),{...newBlock('list'),items:['Research area one','Research area two','Research area three']}],{background:q.light}),
+          band([slogan('Selected publications'),copy('Author(s). Year. Publication title. Journal or publisher.'),copy('Add further publications and DOI links.')]),
+          contact()
+        ];
+        case 'Project Showcase':return [
+          band([title('Work made visible.',64,'center'),para('Selected projects, experiments and creative work.','center')],{align:'center',paddingY:45}),
+          band(['Project 01','Project 02','Project 03'].map(x=>band([pic(x+' screenshot'),slogan(x,'h3',25),copy('Describe the project and its outcomes.')],{background:'#ffffff',paddingY:16,gap:12})),{layout:'three',background:q.light,paddingY:24}),
+          band([pic('Featured project'),band([slogan('Behind the process'),copy('Tell the story of how your work was developed.'),btn('Explore more','/about')],{paddingY:20})],{layout:'two'}),
+          contact()
+        ];
+        case 'Landing Page':return [
+          band([title('Build something remarkable.',76,'center'),para('One clear idea. A meaningful next step.','center'),{...btn('Get started'),align:'center'}],{dark:true,align:'center',art:'waves',paddingY:85}),
+          cards([['Clarity','A message people understand.'],['Flexibility','Adapt to your goals.'],['Impact','Make the next step meaningful.']]),
+          band([slogan('Questions, answered.'),{...newBlock('faq'),items:[{question:'How does it work?',answer:'Explain the process.'},{question:'Where should I begin?',answer:'Describe the next step.'}]}]),
+          contact()
+        ];
+        case 'Publication':return [
+          band([label('SCHOLARLY ARTICLE'),title('Publication title',60),para('Author names · Year · Journal or publisher'),para('DOI / Publication details'),{...newBlock('divider'),appearance:{padding_top:8,padding_bottom:8}}],{contentWidth:900,paddingY:38}),
+          band([slogan('Abstract','h2',34),copy('Summarize the research objective, methodology and principal findings.'),copy('Keywords: research, methods, evidence')],{contentWidth:900,background:q.light,paddingY:30}),
+          band(['Introduction','Methods','Results','Discussion','References'].flatMap(x=>[slogan(x,'h2',30),copy('Add the relevant scholarly text, evidence and references here.')]),{contentWidth:900,paddingY:40}),
+          band([btn('Request information')],{contentWidth:900,paddingY:24})
+        ];
+        case 'Team & Lab':return [
+          band([title('Curiosity is collaborative.',58,'center'),para('Meet the people and disciplines behind our research.','center')],{background:q.light,align:'center',paddingY:40}),
+          band([{...newBlock('team'),appearance:{direction:'vertical',style:'classic',columns:3,photo_width:180,gap:24},items:['Lead researcher','Researcher','Research assistant'].map(x=>({photo:'',name:'Team member',title:x,bio:'Add a short biography.',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}))}],{paddingY:30}),
+          band([slogan('Our mission'),copy('Describe the shared questions and collaborative approach of your group.')],{dark:true}),
+          contact()
+        ];
+        case 'Minimal Portfolio':return [
+          band([label('INDEPENDENT WORK'),title('A collection of ideas.',72),para('A selection of work in research, design and development.')],{background:q.paper,paddingY:50}),
+          band([pic('Featured work'),pic('Second project')],{layout:'two',paddingY:12,gap:16}),
+          band([pic('Third project'),pic('Fourth project'),pic('Fifth project')],{layout:'three',paddingY:12,gap:16}),
+          band([slogan('About my work','h2',30),copy('Introduce your interests and approach.'),btn('Contact')],{paddingY:35})
+        ];
+        case 'Event & Workshop':return [
+          band([band([label('UPCOMING EVENT'),title('Gather. Learn. Connect.',62),copy('A workshop for sharing ideas and developing new skills.'),btn('Register interest')],{dark:true,paddingY:25}),band([slogan('DATE / VENUE','h3',22),slogan('Add event date','h2',36),copy('Location · Time · Registration information')],{background:q.light,paddingY:25})],{layout:'reverse_split',dark:true,paddingY:44}),
+          band([slogan('Program'),...['Welcome','Workshop','Discussion'].map((x,i)=>band([slogan('0'+(i+1)+' / '+x,'h3',23),copy('Add session time and description.')],{layout:'two',background:q.light,paddingY:16}))]),
+          band([slogan('Speakers'),copy('Introduce the speakers and their affiliations.')]),
+          contact()
+        ];
+        case 'Services & Solutions':return [
+          band([title('Better questions. Better solutions.',60),para('Expertise that helps you move from questions to outcomes.'),btn('Start a conversation')],{background:q.light,paddingY:45}),
+          cards([['Consulting','Define needs and opportunities.'],['Analysis','Explore evidence and findings.'],['Training','Develop practical skills.']]),
+          band([slogan('How we work'),{...newBlock('list'),ordered:true,items:['Understand your needs','Choose an approach','Deliver clear outcomes']}],{paddingY:40}),
+          band([slogan('Let us work together.'),btn('Contact')],{dark:true,align:'center'})
+        ];
+        case 'Resources & Knowledge Hub':return [
+          band([title('Discover. Learn. Apply.',58,'center'),para('Guides, tools, datasets and practical resources.','center')],{dark:true,align:'center',paddingY:42}),
+          cards([['Guides','Start learning.'],['Methods','Explore approaches.'],['Tools','Find reusable utilities.']]),
+          band([slogan('Featured resources'),...['Dataset or corpus','Documentation','Tutorial'].map(x=>band([slogan(x,'h3',23),copy('Describe the resource and how to access it.'),btn('Learn more','/about')],{background:q.paper,paddingY:18,gap:10}))],{background:q.light}),
+          band([slogan('Frequently asked questions'),{...newBlock('faq'),items:[{question:'Where should I begin?',answer:'Choose a topic above.'}]}]),
+          contact()
+        ];
+      }
+      return story(name,q);
+    }
     const originalLayouts=layouts.map(item=>item.slice());
     const themedLayouts=originalLayouts.map(([name,description,build],index)=>{
       const key=pagePalettes[index],palette=paletteLibrary[key];
@@ -3323,7 +3406,7 @@
           return result;
         },key];
       }
-      return [name,description,()=>story(name,palette),key];
+      return [name,description,()=>distinctPage(name,palette),key];
     });
 
     // Derive miniature page previews from the same block factory as insertion.
@@ -3345,6 +3428,7 @@
         const node=el('span','mini-block mini-'+block.type);
         const a=block.appearance||{};
         if(block.foreground)node.style.color=block.foreground;
+        if(block.align)node.style.textAlign=block.align;
         if(block.type==='section'){
           node.dataset.layout=a.layout||'stack';
           if(block.background)node.style.background=block.background;
@@ -3377,6 +3461,14 @@
           node.append(el('span','mini-logo-mark','F'),el('span','mini-logo-title','FriPeri'));
         }else if(block.type==='image'||block.type==='video'){
           node.append(el('span','mini-image-mark','▧'));
+        }else if(block.type==='team'){
+          for(const member of (block.items||[]).slice(0,3)){
+            const tile=el('span','mini-person');tile.append(el('span','mini-person-photo','●'),el('span','',member.name||'Team member'),el('small','',member.title||''));node.append(tile);
+          }
+        }else if(block.type==='stats'){
+          for(const stat of (block.items||[]).slice(0,4)){
+            const tile=el('span','mini-stat');tile.append(el('b','',stat.value),el('small','',stat.label));node.append(tile);
+          }
         }else if(block.type==='faq'){
           for(const item of (block.items||[]).slice(0,3))node.append(el('span','mini-faq-row',(item.question||'Question')+'  +'));
         }else{
