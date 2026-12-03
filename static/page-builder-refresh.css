@@ -393,6 +393,56 @@
 .hyperui-admin .page-builder-refresh #builder-canvas .builder-block.is-structure-selected{outline:3px solid #5144c7;outline-offset:2px}
 
 /* Full-width workspace toolbar and naturally sized, centered sticky palette. */
-.hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout > .builder-workspace-tools{grid-column:1/-1;min-width:0;border-radius:11px;margin:0}
+.hyperui-admin .page-builder-refresh .builder-layout > .builder-workspace-tools{grid-column:1/-1;min-width:0;border-radius:11px;margin:0}
 .hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout > .builder-palette{position:sticky;top:max(12px,calc((100vh - var(--builder-palette-height, 100vh) - 64px)/2));max-height:none;height:auto;overflow:visible;align-self:start}
 @media(max-width:800px){.hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout > .builder-palette{position:static;top:auto}}
+
+/* Shared page editor: explicitly place the toolbar, palette and workspace.
+   Auto-placement previously put the toolbar in the palette column on Pages. */
+.hyperui-admin .page-builder-refresh .builder-layout{
+  width:100%;min-width:0;grid-auto-rows:auto;align-items:start;
+}
+.hyperui-admin .page-builder-refresh .builder-layout > .builder-workspace-tools{
+  grid-column:1/-1;grid-row:1;width:100%;box-sizing:border-box;
+}
+.hyperui-admin .page-builder-refresh .builder-layout > .builder-palette{
+  grid-column:1;grid-row:2;min-width:0;width:100%;box-sizing:border-box;
+}
+.hyperui-admin .page-builder-refresh .builder-layout > .builder-workspace{
+  grid-column:2;grid-row:2;width:100%;min-width:0;max-width:none;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace{
+  grid-template-columns:minmax(0, min(24%, 240px)) minmax(0,1fr);
+  width:100%;min-width:0;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace > #builder-canvas{
+  width:100%;min-width:0;max-width:none;box-sizing:border-box;align-self:start;
+}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout > .builder-palette{
+  top:12px;max-height:calc(100vh - 100px);overflow:auto;
+}
+.hyperui-admin .page-builder-refresh .builder-layout.is-focus-mode > .builder-workspace{
+  grid-column:1/-1;grid-row:2;
+}
+@media(max-width:1150px){
+  .hyperui-admin .page-builder-refresh .builder-tree-workspace{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .hyperui-admin .page-builder-refresh .builder-tree-workspace .builder-section-map{
+    position:static;max-height:35vh;
+  }
+}
+@media(max-width:800px){
+  .hyperui-admin .page-builder-refresh .builder-layout > .builder-palette{
+    grid-column:1/-1;grid-row:2;position:static;max-height:none;
+  }
+  .hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout > .builder-palette{
+    position:static;max-height:none;overflow:visible;
+  }
+  .hyperui-admin .page-builder-refresh .builder-layout > .builder-workspace{
+    grid-column:1/-1;grid-row:3;
+  }
+  .hyperui-admin .page-builder-refresh .builder-layout.is-focus-mode > .builder-workspace{
+    grid-row:2;
+  }
+}
