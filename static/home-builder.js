@@ -3307,7 +3307,7 @@
       const band=(children,opts={})=>decorated(children,q,{paddingY:48,gap:18,...opts});
       const title=(value,size=52,align='left')=>({...slogan(value,'h1',size),align});
       const para=(value,align='left')=>({...copy(value),align});
-      const label=value=>({...slogan(value,'h3',16),foreground:q.primary});
+      const label=value=>({...slogan(value,'h3',18),foreground:q.primary});
       const pic=alt=>({...picture(),alt,width:'wide',appearance:{width_mode:'full',fit:'cover'}});
       const btn=(value,url='/contact')=>themedButton(value,url,q);
       const cards=(entries,layout='three')=>band(entries.map(([a,b])=>band([slogan(a,'h3',25),copy(b)],{background:'#ffffff',paddingY:24,gap:10})),{layout,background:q.light,paddingY:28,gap:18});
