@@ -6,7 +6,8 @@
   const details = document.getElementById('page-details');
   const metadata = () => details ? JSON.stringify([...new FormData(details)].map(([key,value]) => [key, value instanceof File ? [value.name,value.size,value.name ? value.lastModified : 0] : value])) : '';
   let savedMetadata = metadata();
-  const t = key => config.labels[key] || key;
+  const readableLabel = key => String(key).replace(/^option_/,'').replace(/[_-]+/g,' ').replace(/^./,c=>c.toUpperCase());
+  const t = key => config.labels[key] && config.labels[key] !== key && config.labels[key] !== 'builder.'+key ? config.labels[key] : readableLabel(key);
   let documents = config.documents, language = config.languages[0].suffix, selected = -1, busy = 0;
   let saved = JSON.stringify(documents), history = [saved], cursor = 0, timer;
   const canvas = document.getElementById('builder-canvas');
@@ -962,7 +963,7 @@
       const labelText=kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
-        block.type==='image'?(imageLabels[key]||key):(key==='landing_style'?'Landing appearance':t(key));
+        block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key));
       label.append(el('span','',labelText+(typeof kind === 'number' && key !== 'columns' ? (key.endsWith('_opacity') ? ' (%)' : ' (px)') : '')));
       let input;
       if(Array.isArray(kind)) {
@@ -988,6 +989,7 @@
           : key==='hover_effect' ? ({none:'None (static)',color:'Color change',lift:'Lift'}[value]||value)
           : block.type==='image'
             ? (imageOptionLabels[value] || value.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase()))
+            : key==='height_mode' ? ({auto:'Fit content',viewport:'Full screen',custom:'Custom height'}[value]||t('option_'+value))
             : key==='landing_style'
               ? ({none:'Standard',hero:'Branded Hero',intro:'Editorial Intro',features:'Feature Cards',showcase:'Product Showcase',steps:'Step Cards',contrast:'Highlight',closing:'Closing CTA'}[value]||value)
               : t('option_'+value),value)));
@@ -1279,12 +1281,15 @@
     }));
     uploadField.append(el('span','',t('upload')),file);
     mediaFields.append(urlField,uploadField);
-    background.append(mediaFields);
+    const imagePanel = bindPanelState(block,'section:background-image',el('details','builder-section-panel'));
+    imagePanel.append(el('summary','','Background image'),mediaFields);
+    background.append(imagePanel);
     const generator = bindPanelState(block,'section:svg',sectionSvgGenerator(block,body));
     layout.classList.add('builder-section-layout-panel');
     background.classList.add('builder-section-background-panel');
     generator.classList.add('builder-section-svg-panel');
-    tools.append(layout,background,generator);
+    background.append(generator);
+    tools.append(layout,background);
     if (hero) card.append(editHero(hero));
     // Section-level configuration belongs above the general block style row.
     card.insertBefore(tools,card.querySelector(':scope > .builder-style-controls'));
