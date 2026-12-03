@@ -1191,3 +1191,85 @@
   padding:7px 12px;background:#5144c7;color:#fff;border-radius:5px;
   font-size:12px;font-weight:700;
 }
+
+
+/* Responsive editing: constrain the actual editable canvas, not its scale.
+   Existing section container queries respond to the available canvas width. */
+.hyperui-admin .page-builder-refresh .builder-device-toolbar{
+  display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+  width:100%;flex:0 0 100%;min-width:0;padding-top:9px;
+  border-top:1px solid #dce3ed;
+}
+.hyperui-admin .page-builder-refresh .builder-device-label{
+  color:#334155;font-size:12px;font-weight:750;
+}
+.hyperui-admin .page-builder-refresh .builder-device-choices{
+  display:flex;gap:3px;padding:3px;background:#eef2f7;border-radius:7px;
+}
+.hyperui-admin .page-builder-refresh .builder-device-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:32px;padding:5px 11px;border:1px solid transparent;
+  background:transparent;border-radius:5px;color:#475569;font-size:12px;font-weight:650;
+  cursor:pointer;
+}
+.hyperui-admin .page-builder-refresh .builder-device-button i{font-size:15px}
+.hyperui-admin .page-builder-refresh .builder-device-button[aria-pressed="true"]{
+  color:#fff;background:#5144c7;border-color:#4338a8;
+}
+.hyperui-admin .page-builder-refresh .builder-device-button:focus-visible{
+  outline:2px solid #818cf8;outline-offset:2px;
+}
+.hyperui-admin .page-builder-refresh .builder-device-width{
+  color:#64748b;font-size:11px;font-variant-numeric:tabular-nums;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device]{
+  container:friperi-canvas / inline-size;
+  box-sizing:border-box;width:100%;
+  max-width:var(--builder-device-width,1440px);min-width:0;
+  justify-self:center;align-self:start;margin-inline:auto;
+}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh #builder-canvas.is-visual-canvas[data-device]{
+  width:100%;max-width:var(--builder-device-width,1440px);
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device="tablet"],
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device="mobile"]{
+  background:#fff;box-shadow:0 4px 18px #17243b15;
+}
+@supports(width:1cqw){
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device] .custom-heading:not([data-heading-size]) h1{
+    font-size:clamp(28px,6cqw,76px);
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device] .custom-heading:not([data-heading-size]) h2{
+    font-size:clamp(24px,4cqw,48px);
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device] .custom-heading:not([data-heading-size]) h3{
+    font-size:clamp(18px,3cqw,32px);
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device] .custom-heading[data-heading-size] :is(h1,h2,h3){
+    font-size:clamp(18px,10cqw,var(--block-font-size,160px));
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device] .custom-section.width-wide{
+    padding-block:min(var(--block-padding-y,30px),12cqw);
+    padding-inline:min(var(--block-padding-x,24px),8cqw);
+  }
+}
+@container friperi-canvas (max-width:520px){
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section:not([data-layout=actions]) > .builder-section-content{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section > .builder-section-content > .builder-block{
+    min-width:0;max-width:100%;
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-block{
+    overflow-wrap:anywhere;
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-table{
+    overflow-x:auto;
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-team-preview{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header > .builder-block-actions{
+    flex:0 1 auto;max-width:100%;
+  }
+}
