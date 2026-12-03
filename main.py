@@ -3306,7 +3306,7 @@ def setup_storage_checks():
                     group = str(os.getegid())
                 # Only suggest commands for the configured target, never recursive changes.
                 target = shlex.quote(str(directory))
-                item["command"] = f"sudo mkdir -p -- {target}\\nsudo chgrp -- {shlex.quote(group)} {target}\\nsudo chmod g+rwx,g+s -- {target}"
+                item["command"] = f"sudo mkdir -p -- {target}\nsudo chgrp -- {shlex.quote(group)} {target}\nsudo chmod g+rwx,g+s -- {target}"
         checks.append(item)
     return checks
 
