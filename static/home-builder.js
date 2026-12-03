@@ -279,6 +279,7 @@
     node.dataset.blockType = type;
     node.append(el('span','builder-block-symbol',symbols[type]),el('span','',type==='brand_logo'?'FriPeri Logo':type==='icon_button'?'Icon Button':type==='icon'?'Icon':t(type)));
     document.getElementById('builder-add-blocks').append(node);
+    bindPaletteDrag(node,()=>newBlock(type));
   });
   const presets = document.getElementById('builder-section-presets');
   const sectionPresetOptions = [
@@ -304,6 +305,7 @@
     preset.append(thumbnail,copy,el('span','builder-preset-add','+'));
     preset.lastChild.setAttribute('aria-hidden','true');
     presets.append(preset);
+    bindPaletteDrag(preset,option.create);
   }
 
   function safeURL(value, media = false) {
@@ -1891,13 +1893,76 @@
   function finishCanvasDrag(){
     clearCanvasDrop();
     canvas.classList.remove('is-canvas-dragging');
-    canvasDrag?.card.classList.remove('is-canvas-drag-source');
+    canvasDrag?.card?.classList.remove('is-canvas-drag-source');
+    canvasDrag?.palette?.classList.remove('is-palette-drag-source');
+    canvas.classList.remove('is-palette-dragging','is-root-drop');
     canvasDrag=null;
   }
+  function bindPaletteDrag(node,create){
+    if(!canvas.closest('.page-builder-refresh')||!document.getElementById('builder-section-map'))return;
+    node.draggable=true;
+    node.title=(node.title?node.title+' — ':'')+'Click to add or drag to canvas';
+    node.addEventListener('dragstart',event=>{
+      if(busy||!canvas.classList.contains('is-visual-canvas')){event.preventDefault();return;}
+      finishCanvasDrag();
+      const block=create();
+      if(blockCount(blocks())+blockCount([block])>80){
+        event.preventDefault();message(t('limit'),true);return;
+      }
+      canvasDrag={block,palette:node,isNew:true};
+      event.dataTransfer.effectAllowed='copy';
+      event.dataTransfer.setData('text/plain','FriPeri new block');
+      node.classList.add('is-palette-drag-source');
+      canvas.classList.add('is-canvas-dragging','is-palette-dragging');
+    });
+    node.addEventListener('dragend',finishCanvasDrag);
+  }
+  function destinationAncestors(items){
+    if(items===blocks())return [];
+    function find(list,parents){
+      for(const block of list){
+        if(block.type!=='section')continue;
+        const next=[...parents,block];
+        if(block.children===items)return next;
+        const nested=find(block.children,next);
+        if(nested)return nested;
+      }
+      return null;
+    }
+    return find(blocks(),[]);
+  }
+  function sectionTreeHeight(block){
+    return block.type==='section'?1+Math.max(0,...block.children.map(sectionTreeHeight)):0;
+  }
+  function commitCanvasDrop(source,dest){
+    if(!source||!dest||busy)return;
+    if(dest.ancestors.length+sectionTreeHeight(source.block)>3)return;
+    if(source.isNew){
+      if(blockCount(blocks())+blockCount([source.block])>80)return message(t('limit'),true);
+      mutate(()=>{
+        dest.items.splice(dest.index,0,source.block);
+        dest.ancestors.forEach(b=>collapsedBlocks.delete(b));
+        activeStructureBlock=source.block;
+        selected=blocks().indexOf(dest.ancestors[0]||source.block);
+      });
+      return;
+    }
+    const old=source.items.indexOf(source.block);
+    if(old<0)return;
+    const index=dest.index-(dest.items===source.items&&old<dest.index?1:0);
+    if(dest.items===source.items&&index===old)return;
+    mutate(()=>{
+      source.items.splice(old,1);
+      dest.items.splice(index,0,source.block);
+      dest.ancestors.forEach(b=>collapsedBlocks.delete(b));
+      activeStructureBlock=source.block;
+      selected=blocks().indexOf(dest.ancestors[0]||source.block);
+    });
+  }
   function canvasDropDestination(event,block,card,items){
-    if(!canvasDrag||canvasDrag.block===block||canvasDrag.card.contains(card))return null;
+    if(!canvasDrag||canvasDrag.block===block||canvasDrag.card?.contains(card))return null;
     const source=canvasDrag;
-    const allowed=moveDestinations(source.block,source.items);
+    const allowed=source.isNew?[]:moveDestinations(source.block,source.items);
     const rect=card.getBoundingClientRect();
     const parent=card.parentElement.closest('.builder-block');
     const parentLayout=parent?.querySelector(':scope > .custom-section')?.dataset.layout;
@@ -1908,7 +1973,10 @@
     let destinationItems=inside?block.children:items;
     let index=inside?destinationItems.length:items.indexOf(block)+(fraction>=.5?1:0);
     let ancestors;
-    if(destinationItems===source.items){
+    if(source.isNew){
+      ancestors=destinationAncestors(destinationItems);
+      if(!ancestors||ancestors.length+sectionTreeHeight(source.block)>3)return null;
+    }else if(destinationItems===source.items){
       ancestors=source.ancestors;
     }else{
       const dest=allowed.find(entry=>entry.items===destinationItems);
@@ -1939,9 +2007,9 @@
     card.addEventListener('dragover',event=>{
       if(!canvasDrag||event.target.closest('.builder-block')!==card)return;
       event.stopPropagation();event.preventDefault();
-      clearCanvasDrop();
+      clearCanvasDrop();canvas.classList.remove('is-root-drop');
       const dest=canvasDropDestination(event,block,card,items);
-      event.dataTransfer.dropEffect=dest?'move':'none';
+      event.dataTransfer.dropEffect=dest?(canvasDrag.isNew?'copy':'move'):'none';
       if(dest)card.dataset.canvasDrop=dest.mode;
     });
     card.addEventListener('dragleave',event=>{
@@ -1953,20 +2021,27 @@
       const source=canvasDrag;
       const dest=canvasDropDestination(event,block,card,items);
       finishCanvasDrag();
-      if(!dest)return;
-      const old=source.items.indexOf(source.block);
-      if(old<0)return;
-      const index=dest.index-(dest.items===source.items&&old<dest.index?1:0);
-      if(dest.items===source.items&&index===old)return;
-      mutate(()=>{
-        source.items.splice(old,1);
-        dest.items.splice(index,0,source.block);
-        dest.ancestors.forEach(b=>collapsedBlocks.delete(b));
-        activeStructureBlock=source.block;
-        selected=blocks().indexOf(dest.ancestors[0]||source.block);
-      });
+      commitCanvasDrop(source,dest);
     });
   }
+  // Blank canvas and gaps outside block cards are valid page-root targets.
+  canvas.addEventListener('dragover',event=>{
+    if(!canvasDrag||event.target.closest('.builder-block'))return;
+    event.preventDefault();clearCanvasDrop();
+    canvas.classList.add('is-root-drop');
+    event.dataTransfer.dropEffect=canvasDrag.isNew?'copy':'move';
+  });
+  canvas.addEventListener('dragleave',event=>{
+    if(!canvas.contains(event.relatedTarget))canvas.classList.remove('is-root-drop');
+  });
+  canvas.addEventListener('drop',event=>{
+    if(!canvasDrag||event.target.closest('.builder-block'))return;
+    event.preventDefault();
+    const source=canvasDrag;
+    const index=Array.from(canvas.children).filter(n=>n.classList.contains('builder-block')).findIndex(n=>event.clientY<n.getBoundingClientRect().top+n.getBoundingClientRect().height/2);
+    const dest={items:blocks(),index:index<0?blocks().length:index,ancestors:[]};
+    finishCanvasDrag();commitCanvasDrop(source,dest);
+  });
   function renderBlocks(items, container, depth) {
     items.forEach((block,index) => {
       const card = el('section','builder-block'+(!depth && selected===index?' is-selected':''));
