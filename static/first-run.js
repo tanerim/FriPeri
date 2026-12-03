@@ -50,6 +50,27 @@
   const storage = document.getElementById('storage-checks');
   const status = document.getElementById('storage-status');
   const recheck = document.getElementById('storage-recheck');
+  const commands = document.createElement('div');
+  commands.className = 'storage-commands';
+  const commandText = document.createElement('pre');
+  const copy = document.createElement('button');
+  copy.type = 'button'; copy.className = 'setup-secondary'; copy.textContent = 'Copy setup commands';
+  commands.append(commandText, copy);
+  storage.after(commands);
+  function refreshCommands() {
+    const blocks = [...storage.querySelectorAll('pre')];
+    commandText.textContent = blocks.map(node => node.textContent).filter(Boolean).join('\n\n');
+    blocks.forEach(node => node.hidden = true);
+    commands.hidden = !commandText.textContent;
+    for (const row of storage.querySelectorAll('.storage-check')) {
+      row.classList.toggle('storage-failed', !!row.querySelector('.error'));
+    }
+  }
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(commandText.textContent); status.textContent = 'Commands copied.'; }
+    catch { const range = document.createRange(); range.selectNodeContents(commandText); const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range); status.textContent = 'Commands selected. Press Ctrl+C to copy.'; }
+  });
+  refreshCommands();
   let current = 0;
   function show(index) {
     current = index;
@@ -107,6 +128,7 @@
         }
         storage.append(row);
       }
+      refreshCommands();
       storage.dataset.ready = result.checks.every(item=>item.ok) ? 'yes' : 'no';
       status.textContent = storage.dataset.ready === 'yes' ? 'All storage checks passed.' : 'Some directories need attention.';
     } catch(error) {
