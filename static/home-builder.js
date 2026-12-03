@@ -1474,7 +1474,21 @@
     const actions=card.querySelector(':scope > .builder-block-header > .builder-block-actions');
     if(actions) {
       const advanced=el('div','builder-inspector-actions');
-      advanced.append(...Array.from(actions.children));
+      const originalActions=Array.from(actions.children);
+      advanced.append(...originalActions);
+      // Keep the same handlers and disabled states accessible from the canvas.
+      originalActions.forEach(original=>{
+        const label=original.textContent;
+        const shortcut=button(label,event=>{
+          event.stopPropagation();
+          if(!original.disabled)original.click();
+        },'builder-tool builder-canvas-action');
+        shortcut.disabled=original.disabled;
+        shortcut.title=original.title||label;
+        shortcut.setAttribute('aria-label',original.getAttribute('aria-label')||original.title||label);
+        if(original.classList.contains('builder-danger') || label===t('remove'))shortcut.classList.add('builder-canvas-remove');
+        actions.append(shortcut);
+      });
       advanced.append(button('Rename block',()=>{
         const name=card.querySelector(':scope > .builder-block-header .builder-block-name');
         name?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
