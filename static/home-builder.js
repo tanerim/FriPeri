@@ -231,6 +231,47 @@
       gap:44,vertical_align:'center',edge:'flat'
     });
   }
+  // Reusable editorial sections, composed entirely of standard editable blocks.
+  function makeEditorialPreset(kind) {
+    const sectionStyle={surface:'full',content_width:1240,padding_y:64,padding_x:32,gap:24,height_mode:'auto'};
+    const card=(title,copy)=>({...presetSection([
+      presetHeading(title,'h3'),presetText(copy)
+    ],'stack','white',{height_mode:'auto',padding_y:24,padding_x:24,gap:12,radius:16}),foreground:'#17243b'});
+    if(kind==='research'){
+      return {...presetSection([
+        presetHeading('Research & impact'),
+        presetText('Introduce your research interests, methods and contributions.'),
+        {...newBlock('stats'),width:'wide',items:[
+          {value:'01',label:'Research focus'},{value:'02',label:'Methodology'},{value:'03',label:'Findings'}
+        ],appearance:{columns:3,gap:16}},
+        presetSection([
+          card('Research questions','Describe the questions that guide your work.'),
+          card('Methods & findings','Summarize your approach and key contributions.')
+        ],'two','plain',{height_mode:'auto',gap:20,padding_y:8})
+      ],'stack','custom',sectionStyle),background:'#eef5fb',foreground:'#17365d'};
+    }
+    if(kind==='projects'){
+      const project=(title)=>({...presetSection([
+        {...newBlock('image'),alt:'Add a project screenshot',width:'wide'},
+        presetHeading(title,'h3'),presetText('Describe the project, its purpose and key features.')
+      ],'stack','white',{height_mode:'auto',padding_y:20,padding_x:20,gap:12,radius:16}),foreground:'#17243b'});
+      return {...presetSection([
+        presetHeading('Selected projects'),
+        presetText('Explore a collection of software, research and creative work.'),
+        presetSection(['Project one','Project two','Project three'].map(project),'three','plain',{height_mode:'auto',gap:20,padding_y:8})
+      ],'stack','custom',sectionStyle),background:'#e8f4ef',foreground:'#164e45'};
+    }
+    return {...presetSection([
+      presetHeading('Resources & downloads'),
+      presetText('Organize useful datasets, documentation, tools and other materials.'),
+      presetSection([
+        card('Datasets & corpora','Describe the available data and how to access it.'),
+        card('Tools & libraries','Introduce reusable software and utilities.'),
+        card('Documentation','Share guides, tutorials and reference materials.')
+      ],'three','plain',{height_mode:'auto',gap:20,padding_y:8}),
+      {...newBlock('list'),width:'wide',items:['Resource name — description and access information','Documentation — installation and usage','License — terms of reuse']}
+    ],'stack','custom',sectionStyle),background:'#fff3e4',foreground:'#713f12'};
+  }
   const symbols = {icon_button:'◎',icon:'✧',section:'▥',heading:'H',text:'¶',list:'☷',table:'▦',image:'▧',video:'▷',button:'↗',quote:'❝',callout:'!',stats:'№',team:'♙',faq:'?',divider:'―',category:'▤',legacy_html:'<>',brand_logo:'✦'};
   Object.keys(symbols).forEach(type => {
     const node = button('', () => add(type), 'builder-add-button');
@@ -245,7 +286,10 @@
     {id:'hero-creative',title:'Creative Hero',hint:'For the curious. For the creative',create:()=>makeHeroPreset('curious')},
     {id:'two-text',title:'Two Column Text',hint:'Two balanced text columns',create:()=>makeTwoColumnPreset('text-text')},
     {id:'two-image-text',title:'Two Column Image + Text',hint:'Image on left, copy on right',create:()=>makeTwoColumnPreset('image-text')},
-    {id:'two-text-image',title:'Two Column Text + Image',hint:'Copy on left, image on right',create:()=>makeTwoColumnPreset('text-image')}
+    {id:'two-text-image',title:'Two Column Text + Image',hint:'Copy on left, image on right',create:()=>makeTwoColumnPreset('text-image')},
+    {id:'editorial-research',title:'Research Overview',hint:'Research introduction, metrics and methods',create:()=>makeEditorialPreset('research')},
+    {id:'editorial-projects',title:'Project Showcase',hint:'Three editable project cards with images',create:()=>makeEditorialPreset('projects')},
+    {id:'editorial-resources',title:'Resource Library',hint:'Datasets, tools and documentation',create:()=>makeEditorialPreset('resources')}
   ];
   for(const option of sectionPresetOptions){
     const preset=button('',()=>insertSectionPreset(option.create()),'builder-preset');
