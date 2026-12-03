@@ -1438,6 +1438,56 @@
   let inspectedCard=null;
   const inspectorTabs=new WeakMap();
   const inspectorPages=new WeakMap();
+  // Adapt existing selects, keeping their change handlers and stored values.
+  function visualInspectorChoices(root){
+    const layoutNames={stack:'Single',two:'Two columns',split:'Wide right',reverse_split:'Wide left',three:'Three columns',six:'Six columns',actions:'Buttons'};
+    const icons={left:'align-left',center:'align-center',right:'align-right',start:'align-top',end:'align-bottom'};
+    const layoutTracks={stack:[1],two:[1,1],split:[2,3],reverse_split:[3,2],three:[1,1,1],six:[1,1,1,1,1,1],actions:[2,2]};
+    for(const selectNode of root.querySelectorAll('select')){
+      const field=selectNode.parentElement;
+      if(selectNode.hidden||field.classList.contains('builder-visual-choice-field'))continue;
+      const key=field.dataset.setting||'';
+      const values=Array.from(selectNode.options).map(o=>o.value);
+      const isAlign=key==='caption_align'||(!key&&values.join(',')==='left,center,right');
+      const isLevel=!key&&values.join(',')==='h1,h2,h3';
+      if(!isAlign&&!isLevel&&!['layout','vertical_align','font_weight','accent_new_line','height_mode','surface','width_mode','variant','background_fit','fit'].includes(key))continue;
+      if(values.length>8||selectNode.multiple)continue;
+      const wrapper=el('div','builder-visual-choice-field');
+      if(field.dataset.setting)wrapper.dataset.setting=field.dataset.setting;
+      const label=field.querySelector(':scope > span')?.textContent||'Options';
+      wrapper.append(el('span','builder-visual-choice-label',label));
+      const choices=el('div','builder-visual-choices'+(key==='layout'?' is-layout-choice':''));
+      choices.setAttribute('role','group');choices.setAttribute('aria-label',label);
+      const controls=[];
+      const sync=()=>controls.forEach(([value,node])=>node.setAttribute('aria-pressed',String(selectNode.value===value)));
+      for(const option of selectNode.options){
+        const value=option.value;
+        const title=key==='layout'&&layoutNames[value]?layoutNames[value]:option.textContent;
+        const node=button('',()=>{
+          if(selectNode.value===value)return;
+          selectNode.value=value;sync();
+          selectNode.dispatchEvent(new Event('change',{bubbles:true}));
+        },'builder-visual-choice');
+        node.title=title;node.setAttribute('aria-label',title);
+        if(key==='layout'&&layoutTracks[value]){
+          const diagram=el('span','builder-layout-diagram');
+          diagram.setAttribute('aria-hidden','true');
+          diagram.style.gridTemplateColumns=layoutTracks[value].map(n=>n+'fr').join(' ');
+          for(const track of layoutTracks[value])diagram.append(el('span','builder-layout-cell'));
+          if(value==='actions')diagram.classList.add('is-actions');
+          node.append(diagram,el('span','',title));
+        }else if((isAlign||key==='vertical_align')&&icons[value]){
+          const icon=el('i','bi bi-'+icons[value]);icon.setAttribute('aria-hidden','true');
+          node.append(icon,el('span','',title));
+        }else node.textContent=isLevel?value.toUpperCase():title;
+        controls.push([value,node]);choices.append(node);
+      }
+      wrapper.append(choices);
+      // Keep the native control for its existing listeners; expose only the visual buttons.
+      selectNode.hidden=true;selectNode.tabIndex=-1;
+      wrapper.append(selectNode);field.replaceWith(wrapper);sync();
+    }
+  }
   function collectInspectorSettings(block,card) {
     if(!canvas.closest('.page-builder-refresh') || !document.getElementById('builder-section-map'))return;
     const tabs={content:[],style:[],advanced:[]};
@@ -1580,6 +1630,7 @@
           const panel=groups[index];
           panel.open=true;
           stage.replaceChildren(panel);
+          visualInspectorChoices(panel);
           stage.scrollTop=0;
         };
         groups.forEach((panel,index)=>{
