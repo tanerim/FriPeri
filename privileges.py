@@ -589,6 +589,7 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
         if not admin or admin["role"]!="admin":return Response(status_code=403)
         # Dedicated template, data kept separate and escaped by Jinja.
         with db() as conn:
+            accounts=[dict(r) for r in conn.execute("SELECT id,first_name,last_name,email,created_at FROM privilege_accounts ORDER BY last_name,first_name")]
             mappings=[dict(r) for r in conn.execute("SELECT * FROM privilege_external_mappings ORDER BY relative_path")]
             modes={r["folder"]:bool(r["is_private"]) for r in conn.execute("SELECT * FROM privilege_directories")}
             rows=[dict(r) for r in conn.execute("""SELECT r.folder,r.status,r.account_id,a.first_name,a.last_name,a.email,r.updated_at
@@ -599,6 +600,10 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
                  "requests":[r for r in rows if r["folder"]==name],
                  "mappings":[r for r in mappings if r["folder"]==name]}
                 for name in folders(static_dir)],
+            "active_tab": request.query_params.get("tab", "directories"),
+            "create_error": request.query_params.get("error", ""),
+            "created": request.query_params.get("created") == "1",
+            "accounts": accounts,
             "settings_token":admin_token(request,admin["username"]),
             "proxy_confirmed":os.getenv("PRIVILEGES_STATIC_PROXY_CONFIRMED","0")=="1",
         },admin["username"])
@@ -607,6 +612,41 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
         admin=admin_account(request)
         if not admin or admin["role"]!="admin":return False
         return hmac.compare_digest(str(token),admin_token(request,admin["username"]))
+
+    @router.post("/admin/privileges/create")
+    async def create_directory(request: Request):
+        form = await request.form()
+        if not admin_action(request, form.get("settings_token", "")):
+            return Response(status_code=403)
+        name = str(form.get("name", "")).strip()
+        if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", name)
+                or name.casefold() in EXCLUDED_FOLDERS):
+            return RedirectResponse("/admin/privileges?tab=directories&error=invalid_name", status_code=303)
+        # Never adopt, overwrite, or follow an existing directory or symlink.
+        target = static_dir / name
+        try:
+            target.mkdir(mode=0o750, exist_ok=False)
+        except FileExistsError:
+            return RedirectResponse("/admin/privileges?tab=directories&error=exists", status_code=303)
+        except OSError:
+            logger.exception("Could not create privilege directory")
+            return RedirectResponse("/admin/privileges?tab=directories&error=filesystem", status_code=303)
+        try:
+            with db() as conn:
+                # Do not reuse stale grants belonging to a previously removed folder.
+                for table in ("privilege_directories", "privilege_requests", "privilege_external_mappings"):
+                    if conn.execute(f"SELECT 1 FROM {table} WHERE folder=? LIMIT 1", (name,)).fetchone():
+                        raise ValueError("Existing privilege records")
+                conn.execute("INSERT INTO privilege_directories(folder,is_private,updated_at) VALUES(?,0,?)", (name,now()))
+                conn.execute("INSERT INTO privilege_audit(actor,action,folder,account_id,created_at) VALUES(?,?,?,NULL,?)",
+                             (admin_account(request)["username"],"directory:create",name,now()))
+        except (ValueError, sqlite3.Error):
+            try:
+                target.rmdir()
+            except OSError:
+                logger.exception("Could not roll back empty privilege directory")
+            return RedirectResponse("/admin/privileges?tab=directories&error=records", status_code=303)
+        return RedirectResponse("/admin/privileges?tab=directories&created=1", status_code=303)
 
     @router.post("/admin/privileges/{folder}/mode")
     async def toggle(request:Request,folder:str):
@@ -695,7 +735,7 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
                 return Response(status_code=400)
             conn.execute("INSERT INTO privilege_audit(actor,action,folder,account_id,created_at) VALUES(?,?,?,NULL,?)",
                          (admin_account(request)["username"],"mapping:"+action,folder,now()))
-        return RedirectResponse("/admin/privileges",status_code=303)
+        return RedirectResponse("/admin/privileges?tab=mappings",status_code=303)
 
     @router.post("/admin/privileges/{folder}/{account_id}/{action}")
     async def review(request:Request,folder:str,account_id:int,action:str):
@@ -722,6 +762,6 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
             admin=admin_account(request)
             conn.execute("INSERT INTO privilege_audit(actor,action,folder,account_id,created_at) VALUES(?,?,?,?,?)",
                          (admin["username"],action,folder,account_id,now()))
-        return RedirectResponse("/admin/privileges",status_code=303)
+        return RedirectResponse("/admin/privileges?tab=requests",status_code=303)
 
     return router
