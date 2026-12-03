@@ -6,12 +6,12 @@ directory tree, including `.html`, `.js`, `.css`, images and API-like static JSO
 
 ## Mandatory Nginx change
 
-Every request to `/static/` **must pass through FastAPI**. Remove any
-`location /static/` with `alias`, `root`, `try_files` or a CDN/origin shortcut
+Every request to `/user_files/` **must pass through FastAPI**. Remove any
+`location /user_files/` with `alias`, `root`, `try_files` or a CDN/origin shortcut
 that serves files directly. Recommended shape (adjust the upstream to FriPeri):
 
 ```nginx
-location ^~ /static/ {
+location ^~ /user_files/ {
     proxy_pass http://127.0.0.1:8000;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -39,7 +39,7 @@ verification; it cannot inspect remote Nginx settings itself.
 
 1. Set `video_sorgu` Private under Admin → Privileges.
 2. In a private/incognito browser, request
-   `/static/video_sorgu/index.html`; expect redirect to `/access/video_sorgu`.
+   `/user_files/video_sorgu/index.html`; expect redirect to `/access/video_sorgu`.
 3. Request a JS, image or JSON asset in that folder without a session;
    expect 403.
 4. Register with first name, surname, email and a strong password.
@@ -47,7 +47,7 @@ verification; it cannot inspect remote Nginx settings itself.
 5. Approve the request in Admin. Verify HTML **and** assets now work.
 6. Revoke the grant; existing sessions must stop working immediately.
 7. Reset the password through Admin; old login sessions must be invalidated.
-8. Confirm `/static/images/` and other Public folders remain reachable.
+8. Confirm `/user_files/images/` and other Public folders remain reachable.
 
 Private assets return `Cache-Control: private, no-store`.
 
@@ -74,7 +74,7 @@ python -m pytest -q tests/test_privileges.py
 
 ## External directory mappings
 
-Create a symbolic link inside an eligible static directory on the server, then
+Create a symbolic link inside an eligible user-files directory on the server, then
 open Configuration → Privileges → External directory mappings. Enter the
 relative link path, exact canonical absolute target directory, and optionally
 comma-separated file extensions. Save to enable. Edit, disable or remove the
@@ -103,3 +103,7 @@ Registration requests require a signed, time-limited CSRF token. A browser-suppl
 The administrator's Privileges dashboard separates the visibility policy from access requests. Request actions depend on status (Approve, Deny, Revoke). Password reset is intentionally collapsed until requested. CMS administrative users and privilege accounts remain independent.
 
 For a summary of all newly added administration features, see [Recent features](recent-features.md).
+
+## Administration dashboard
+
+The Privileges dashboard has five tabs: Directories, Users, Access requests, External mappings and Security. Administrators can create an empty top-level directory through Directories. New directories are Public by default; configure Private access and verify proxy protection before adding sensitive files. Existing directories and stale access records cannot be adopted by the creation form. Directory names must begin with an ASCII letter or digit and contain only ASCII letters, digits, underscores or hyphens (1–80 characters).
