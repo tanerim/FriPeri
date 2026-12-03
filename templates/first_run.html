@@ -45,38 +45,37 @@
     <h1>Good ideas<br>deserve a <em>home.</em></h1>
     <p class="intro-copy">Make room for your stories, notes, and everything you want to share. Your FriPeri website starts here.</p>
     <nav class="setup-nav" aria-label="Setup sections">
-      <a href="#identity-heading"><span>01</span><div>Your website<small>A name and a little context</small></div></a>
-      <a href="#homepage-heading"><span>02</span><div>A warm welcome<small>Your homepage introduction</small></div></a>
-      <a href="#personalize-heading"><span>03</span><div>Make it yours<small>Links and appearance · optional</small></div></a>
-      <a href="#account-heading"><span>04</span><div>Your admin account<small>The keys to your new space</small></div></a>
+      {% for title in ['Environment','Storage','Website','Administrator','Review'] %}<a href="#setup-step-{{ loop.index0 }}" data-step-link="{{ loop.index0 }}"><span>0{{ loop.index }}</span><div>{{ title }}</div></a>{% endfor %}
     </nav>
     <div class="aside-note"><span class="note-mark" aria-hidden="true">✦</span><p><strong>Start simple. Grow from here.</strong>Website details, languages, and appearance can all be changed in your admin panel later.</p></div>
     <div class="palette" aria-hidden="true"><i></i><i></i><i></i></div>
   </aside>
   <div class="form-column">
-  <header class="form-intro"><span class="eyebrow">LET’S GET YOU SET UP</span><h2>A few details. A fresh beginning.</h2><p>Complete the four sections below. Fields marked “Optional” can wait.</p></header>
+  <header class="form-intro"><span class="eyebrow">LET’S GET YOU SET UP</span><h2>A few details. A fresh beginning.</h2><p>Complete the five steps below. Your website will be created only after the final review.</p></header>
   <form method="post" action="/first-run" id="setup-form">
     <input type="hidden" name="setup_token" value="{{ setup_token }}">
     {% if errors %}<div class="error-summary" role="alert" tabindex="-1"><strong>Let’s fix a few things before continuing.</strong><p>{{ errors.get('setup', 'Review the fields below, then enter your password again and try once more.') }}</p><ul>{% for key, message in errors.items() if key != 'setup' %}<li><a href="#{{ 'secondary-language' if key == 'secondary_language' else key }}">{{ message }}</a></li>{% endfor %}</ul></div>{% endif %}
-    <section class="card" aria-labelledby="identity-heading">
-      <div class="card-heading"><span class="step">01</span><div><h2 id="identity-heading">Your website</h2><p>Give your website a name and tell visitors what it is about.</p></div></div>
-      <div class="grid">{{ field('site_name') }}{{ field('site_description') }}</div>
+    <section class="card" id="setup-step-0" data-setup-step>
+      <div class="card-heading"><span class="step">01</span><div><h2>Environment</h2><p>The application is running and ready for storage checks.</p></div></div>
+      <p>Python {{ python_version }} · FastAPI · SQLite</p>
+      <p class="help">These components are loaded by the running application. Storage and database initialization are checked separately.</p>
     </section>
-    <section class="card" aria-labelledby="homepage-heading">
-      <div class="card-heading"><span class="step">02</span><div><h2 id="homepage-heading">Welcome your visitors</h2><p>These texts appear together at the top of your homepage.</p></div></div>
-      <div class="homepage-example" aria-label="Homepage text preview"><div class="preview-bar"><span><i></i><i></i><i></i></span><span>HOMEPAGE TEXT PREVIEW</span></div><div class="preview-content"><small id="preview-kicker">{{ values.get('hero_kicker_en', '') }}</small><strong id="preview-title">{{ values.get('hero_title_en') or values.get('site_name', '') }}</strong><p id="preview-copy">{{ values.get('hero_copy_en', '') }}</p></div><div class="preview-stripe" aria-hidden="true"></div></div>
-      <div class="grid">{{ field('hero_kicker_en') }}{{ field('hero_title_en') }}{{ field('hero_copy_en') }}
-        <div class="field wide"><label for="secondary-language">Add another language <span class="optional">Optional</span></label><select id="secondary-language" name="secondary_language" aria-describedby="secondary-language-help{% if errors.get('secondary_language') %} secondary-language-error{% endif %}" {% if errors.get('secondary_language') %}aria-invalid="true"{% endif %}>{% for code, name in [('', 'English only'), ('tr', 'Turkish'), ('de', 'German'), ('fr', 'French')] %}<option value="{{ code }}" {% if values.secondary_language == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select><p class="help" id="secondary-language-help">English is your website's base language. Add translations so visitors can switch between languages. You can configure more languages after setup.</p>{% if errors.get('secondary_language') %}<p class="error" id="secondary-language-error">{{ errors.secondary_language }}</p>{% endif %}</div>
+    <section class="card" id="setup-step-1" data-setup-step>
+      <div class="card-heading"><span class="step">02</span><div><h2>Storage configuration</h2><p>FriPeri tests actual read and write access using its service account.</p></div></div>
+      <div id="storage-checks" aria-live="polite" data-ready="{{ 'yes' if storage_checks | selectattr('ok','equalto',false) | list | length == 0 else 'no' }}">
+      {% for item in storage_checks %}<div class="storage-check"><strong>{{ item.label }} — {{ 'Ready' if item.ok else 'Action required' }}</strong><p class="help">{{ item.path }}</p>{% if not item.ok %}<p class="error">{{ item.error }}</p>{% if item.command %}<pre>{{ item.command }}</pre>{% endif %}{% endif %}</div>{% endfor %}
       </div>
-      <div class="translations" id="setup-translations"><h3>Homepage translations <span id="translation-language"></span></h3><p class="help">Optional: untranslated fields use the English text.</p><div class="grid">{{ field('hero_kicker_secondary') }}{{ field('hero_title_secondary') }}{{ field('hero_copy_secondary') }}</div></div>
+      <p class="help">If permissions fail, run the suggested commands as a server administrator, then recheck here. FriPeri never runs privileged commands.</p>
+      <button type="button" id="storage-recheck">Recheck storage</button><p id="storage-status" role="status"></p>
     </section>
-    <section class="card" aria-labelledby="personalize-heading">
-      <div class="card-heading"><span class="step">03</span><div><h2 id="personalize-heading">Links and appearance <span class="optional">Optional</span></h2><p>Add ways to connect and a background image, or skip this section.</p></div></div>
-      <div class="info-note"><span aria-hidden="true">i</span><p><strong>Choose what you share.</strong> Your contact email and social links will be visible to visitors. You can leave them blank for now.</p></div><div class="grid">{{ field('social_linkedin_url') }}{{ field('social_twitter_url') }}{{ field('contact_email') }}{{ field('hero_background_image_path') }}
-        <div class="field wide"><label for="hero_background_enabled">Show a homepage background image</label><select id="hero_background_enabled" name="hero_background_enabled" aria-describedby="background-help{% if errors.get('hero_background_enabled') %} background-error{% endif %}" {% if errors.get('hero_background_enabled') %}aria-invalid="true"{% endif %}><option value="0">No background image</option><option value="1" {% if values.hero_background_enabled == '1' %}selected{% endif %}>Use the image above</option></select><p class="help" id="background-help">Display the selected image behind your homepage welcome text.</p>{% if errors.get('hero_background_enabled') %}<p class="error" id="background-error">{{ errors.hero_background_enabled }}</p>{% endif %}</div>
-      </div>
+    <section class="card" id="setup-step-2" data-setup-step>
+      <div class="card-heading"><span class="step">03</span><div><h2>Your website</h2><p>Give your website a name and describe it.</p></div></div>
+      <div class="grid">{{ field('site_name') }}{{ field('site_description') }}
+              <div class="field wide"><label for="secondary-language">Add another language <span class="optional">Optional</span></label><select id="secondary-language" name="secondary_language" aria-describedby="secondary-language-help{% if errors.get('secondary_language') %} secondary-language-error{% endif %}" {% if errors.get('secondary_language') %}aria-invalid="true"{% endif %}>{% for code, name in [('', 'English only'), ('tr', 'Turkish'), ('de', 'German'), ('fr', 'French')] %}<option value="{{ code }}" {% if values.secondary_language == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select><p class="help" id="secondary-language-help">English is your website's base language. Add translations so visitors can switch between languages. You can configure more languages after setup.</p>{% if errors.get('secondary_language') %}<p class="error" id="secondary-language-error">{{ errors.secondary_language }}</p>{% endif %}</div>
+</div>
+      <p class="help">English is the initial base language. Other content and design settings can be changed after installation.</p>
     </section>
-    <section class="card" aria-labelledby="account-heading">
+    <section class="card" id="setup-step-3" data-setup-step aria-labelledby="account-heading">
       <div class="card-heading"><span class="step">04</span><div><h2 id="account-heading">Your administrator account</h2><p>Use this account to publish content and manage your website.</p></div></div>
       <div class="password-required" id="password-required" hidden role="alert">
         <span class="password-required-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg></span>
@@ -88,7 +87,8 @@
       {% endfor %}</div>
     </section>
     <div class="mismatch-warning" id="password-mismatch" hidden role="status"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><p>The passwords you entered do not match. Fix this before creating your website.</p></div>
-    <div class="submit-row"><p>Your next chapter starts here.<span>After setup, sign in with your new admin account.</span></p><button class="primary-button" type="submit">Create my website <span aria-hidden="true">→</span></button></div>
+    <section class="card" id="setup-step-4" data-setup-step><div class="card-heading"><span class="step">05</span><div><h2>Review &amp; install</h2><p>Confirm your website and administrator details.</p></div></div><div id="setup-review"></div><p class="help">Your database will be initialized only when you submit this form.</p></section>
+    <div class="submit-row"><button type="button" id="setup-back" hidden>Back</button><button type="button" id="setup-next" hidden>Continue →</button><p>Your next chapter starts here.<span>After setup, sign in with your new admin account.</span></p><button class="primary-button" type="submit">Create my website <span aria-hidden="true">→</span></button></div>
   </form>
   <footer><span>FriPeri · Personal publishing framework</span><span>Your space. Your stories.</span></footer></div>
 </main>
