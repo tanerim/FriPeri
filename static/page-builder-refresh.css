@@ -1623,3 +1623,40 @@
 .hyperui-admin .page-layout-tile > strong{font-size:13px;line-height:1.3}
 .hyperui-admin .page-layout-tile > small{font-size:11px;line-height:1.4}
 .hyperui-admin .page-layout-tile > .page-layout-palette{margin-top:auto;align-self:flex-start}
+
+
+/* Distinct template compositions in the miniature gallery. */
+.hyperui-admin .mini-section[style*="text-align: center"]{
+  justify-items:center;
+}
+.hyperui-admin .mini-section[style*="text-align: center"] > .mini-button{
+  justify-self:center;
+}
+.hyperui-admin .mini-team,.hyperui-admin .mini-stats{
+  display:flex;gap:2cqw;align-items:stretch;width:100%;
+}
+.hyperui-admin .mini-person,.hyperui-admin .mini-stat{
+  display:flex;flex:1 1 0;min-width:0;flex-direction:column;
+  align-items:center;justify-content:center;gap:1cqw;
+  text-align:center;padding:1.5cqw;
+  border-radius:1cqw;background:#ffffffb0;color:var(--mini-ink);
+  font-size:2.2cqw;line-height:1.2;
+}
+.hyperui-admin .mini-person-photo{
+  display:grid;place-items:center;width:100%;aspect-ratio:1.15;
+  background:color-mix(in srgb,var(--mini-accent) 18%,white);
+  color:var(--mini-accent);border-radius:.8cqw;font-size:5cqw;
+}
+.hyperui-admin .mini-person small,.hyperui-admin .mini-stat small{
+  font-size:1.8cqw;color:var(--mini-ink);
+}
+.hyperui-admin .mini-stat b{font-size:5cqw;color:var(--mini-accent)}
+.hyperui-admin .mini-divider{display:block;width:100%;border-top:1px solid currentColor;opacity:.35}
+.hyperui-admin .mini-quote{font-style:italic}
+.hyperui-admin .mini-section > .mini-image{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--mini-accent) 12%,white),color-mix(in srgb,var(--mini-accent) 32%,white));
+  min-height:18cqw;
+}
+.hyperui-admin .mini-viewport > .mini-section:first-of-type:not(.mini-hero){
+  padding-block:4.5cqw;
+}
