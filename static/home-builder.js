@@ -1449,6 +1449,7 @@
     const unique=colors.filter((entry,i)=>colors.findIndex(other=>other[1].toLowerCase()===entry[1].toLowerCase())===i);
     for(const input of root.querySelectorAll('input[type=color]')){
       if(input.closest('.builder-color-tools'))continue;
+      input.closest('label')?.classList.add('builder-color-field');
       const tools=el('div','builder-color-tools');
       const swatches=el('div','builder-theme-swatches');
       const name=input.closest('label')?.querySelector('span')?.textContent||'Color';
@@ -1462,6 +1463,7 @@
       };
       for(const [label,value] of unique){
         const swatch=button('',()=>{
+          if(input.disabled)return;
           input.value=value;
           input.dispatchEvent(new Event('input',{bubbles:true}));
           input.dispatchEvent(new Event('change',{bubbles:true}));
@@ -1930,6 +1932,7 @@
   function render() {
     if(blockInspector){blockInspector.replaceChildren();inspectedBlock=null;inspectedCard=null;}
     canvas.classList.toggle('is-visual-canvas',Boolean(canvas.closest('.page-builder-refresh') && document.getElementById('builder-section-map')));
+    canvas.querySelectorAll('.builder-block').forEach(card=>card._resizeObserver?.disconnect());
     canvas.replaceChildren();
     if (!blocks().length) { const empty = el('div','builder-empty');empty.append(el('span','builder-block-symbol','＋'),el('h2','',t('empty')),el('p','',t('add_help')));canvas.append(empty); }
     renderBlocks(blocks(),canvas,0);
@@ -2146,6 +2149,107 @@
     const dest={items:blocks(),index:index<0?blocks().length:index,ancestors:[]};
     finishCanvasDrag();commitCanvasDrop(source,dest);
   });
+  // Resize only properties already supported by the persisted block schema.
+  function bindCanvasResize(block,card,body){
+    const specs={
+      image:{selector:'.friperi-image-figure',x:'width_px',y:'height_px',mode:'width_mode'},
+      button:{selector:':scope > .custom-button',x:'width_px',y:'height',mode:'width_mode'},
+      icon_button:{selector:':scope > .custom-icon-button',x:'width_px',y:'height',mode:'width_mode'},
+      section:{selector:null,y:'min_height',heightMode:true}
+    };
+    const spec=specs[block.type];
+    if(!spec)return;
+    const target=spec.selector?body.querySelector(spec.selector):body;
+    if(!target)return;
+    const layer=el('div','builder-resize-layer');
+    layer.setAttribute('aria-label','Resize block');
+    body.append(layer);
+    const handles=spec.x?['e','s','se']:['s'];
+    const limit=(key,value)=>{
+      const definition=appearanceFields[block.type].find(f=>f[0]===key);
+      return Math.round(Math.max(definition[1],Math.min(definition[2],value)));
+    };
+    const position=()=>{
+      if(!target.isConnected)return;
+      const a=target.getBoundingClientRect(),b=body.getBoundingClientRect();
+      layer.style.left=(a.left-b.left+body.scrollLeft-body.clientLeft)+'px';
+      layer.style.top=(a.top-b.top+body.scrollTop-body.clientTop)+'px';
+      layer.style.width=a.width+'px';layer.style.height=a.height+'px';
+    };
+    const apply=(direction,w,h)=>{
+      block.appearance||={};
+      if(direction.includes('e')&&spec.x){
+        block.appearance[spec.mode]='custom';
+        block.appearance[spec.x]=limit(spec.x,w);
+      }
+      if(direction.includes('s')&&spec.y){
+        if(spec.heightMode)block.appearance.height_mode='custom';
+        block.appearance[spec.y]=limit(spec.y,h);
+      }
+      applyAppearance(block,body);position();
+    };
+    const commit=()=>{
+      checkpoint();
+      inspectedBlock=null;inspectedCard=null;
+      // Rebuild inspector fields from saved values, not a parallel resize model.
+      render();
+    };
+    for(const direction of handles){
+      const handle=el('button','builder-resize-handle');
+      handle.type='button';handle.dataset.direction=direction;
+      handle.setAttribute('aria-label',direction==='e'?'Resize width':direction==='s'?'Resize height':'Resize width and height');
+      handle.title=handle.getAttribute('aria-label')+' (arrow keys supported)';
+      layer.append(handle);
+      handle.addEventListener('pointerdown',event=>{
+        if(event.button!==0||busy)return;
+        event.preventDefault();event.stopPropagation();
+        const original=block.appearance?{...block.appearance}:undefined;
+        const start=target.getBoundingClientRect(),x=event.clientX,y=event.clientY;
+        checkpoint();handle.setPointerCapture(event.pointerId);
+        card.classList.add('is-resizing');
+        let moved=false;
+        const move=e=>{
+          const dx=e.clientX-x,dy=e.clientY-y;
+          if(!moved&&Math.abs(dx)+Math.abs(dy)<3)return;
+          moved=true;
+          apply(direction,start.width+dx,start.height+dy);
+        };
+        const finish=e=>{
+          handle.removeEventListener('pointermove',move);
+          handle.removeEventListener('pointerup',finish);
+          handle.removeEventListener('pointercancel',finish);
+          card.classList.remove('is-resizing');
+          if(e.type==='pointercancel'){
+            if(original)block.appearance=original;else delete block.appearance;
+            applyAppearance(block,body);position();updateStatus();
+          }else if(moved)commit();
+        };
+        handle.addEventListener('pointermove',move);
+        handle.addEventListener('pointerup',finish);
+        handle.addEventListener('pointercancel',finish);
+      });
+      handle.addEventListener('keydown',event=>{
+        if(busy||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
+        const dx=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0;
+        const dy=event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0;
+        if((dx&&!direction.includes('e'))||(dy&&!direction.includes('s')))return;
+        event.preventDefault();event.stopPropagation();
+        const rect=target.getBoundingClientRect(),step=event.shiftKey?10:1;
+        checkpoint();apply(direction,rect.width+dx*step,rect.height+dy*step);commit();
+        structureCards.get(block)?.querySelector('.builder-resize-handle[data-direction="'+direction+'"]')?.focus();
+      });
+    }
+    // Selection, viewport changes and panel toggles may all change geometry.
+    card.addEventListener('focusin',position);
+    card.addEventListener('pointerenter',position);
+    if(typeof ResizeObserver!=='undefined'){
+      const observer=new ResizeObserver(position);
+      observer.observe(target);
+      if(target!==body)observer.observe(body);
+      card._resizeObserver=observer;
+    }
+    requestAnimationFrame(position);
+  }
   function renderBlocks(items, container, depth) {
     items.forEach((block,index) => {
       const card = el('section','builder-block'+(!depth && selected===index?' is-selected':''));
@@ -2708,6 +2812,7 @@
       if(imageControls) card.append(imageControls);
       collectInspectorSettings(block,card);
       container.append(card);
+      if(canvas.classList.contains('is-visual-canvas'))bindCanvasResize(block,card,body);
     });
   }
   const palette=canvas.closest('.builder-layout')?.querySelector('.builder-palette');
