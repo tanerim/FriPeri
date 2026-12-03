@@ -1386,6 +1386,43 @@
     return colors[(index+depth*2)%colors.length];
   };
 
+  const inspectorSettings=new WeakMap();
+  let blockInspector=null;
+  let inspectedBlock=null;
+  let inspectedCard=null;
+  function collectInspectorSettings(block,card) {
+    if(!canvas.closest('.page-builder-refresh') || !document.getElementById('builder-section-map'))return;
+    const groups=[];
+    for(const [title,selector] of [
+      ['Section settings',':scope > .builder-section-settings'],
+      ['General style',':scope > .builder-style-controls:not(.builder-appearance-controls)'],
+      ['Appearance',':scope > .builder-appearance-controls, :scope > .builder-image-appearance, :scope > .builder-callout-appearance']
+    ]){
+      const nodes=Array.from(card.querySelectorAll(selector));
+      if(!nodes.length)continue;
+      const group=bindPanelState(block,'inspector:'+title,el('details','builder-inspector-group'),true);
+      group.append(el('summary','',title),...nodes);
+      groups.push(group);
+    }
+    inspectorSettings.set(block,groups);
+  }
+  function updateBlockInspector(block){
+    if(!blockInspector)return;
+    const card=block&&structureCards.get(block);
+    if(!card || !canvas.contains(card))block=null;
+    if(inspectedBlock===block && inspectedCard===card && blockInspector.childElementCount)return;
+    inspectedBlock=block;inspectedCard=card;
+    blockInspector.replaceChildren(el('h3','builder-inspector-heading','Block Inspector'));
+    if(!block){
+      blockInspector.append(el('p','builder-inspector-empty','Select a block on the canvas or in Page Structure to edit its settings.'));
+      return;
+    }
+    blockInspector.append(el('p','builder-inspector-name',t(block.type)+(block.editor_name?' — '+block.editor_name:'')));
+    const groups=inspectorSettings.get(block)||[];
+    if(groups.length)blockInspector.append(...groups);
+    else blockInspector.append(el('p','builder-inspector-empty','Edit this block directly on the canvas.'));
+    blockInspector.scrollTop=0;
+  }
   const structureCards=new WeakMap();
   const structureRows=new WeakMap();
   let activeStructureBlock=null;
@@ -1393,6 +1430,7 @@
     activeStructureBlock=block;
     canvas.querySelectorAll('.is-structure-selected').forEach(node=>node.classList.remove('is-structure-selected'));
     document.querySelectorAll('#builder-section-map .is-active').forEach(node=>{node.classList.remove('is-active');node.setAttribute('aria-pressed','false');});
+    updateBlockInspector(block);
     if(!block)return;
     structureCards.get(block)?.classList.add('is-structure-selected');
     const row=structureRows.get(block);
@@ -1407,6 +1445,12 @@
     if(!nav.parentElement.classList.contains('builder-tree-workspace')){
       const shell=el('div','builder-tree-workspace');
       nav.before(shell);shell.append(nav,canvas);
+    }
+    if(canvas.closest('.page-builder-refresh') && !blockInspector){
+      blockInspector=el('aside','builder-block-inspector');
+      blockInspector.setAttribute('aria-label','Block Inspector');
+      nav.parentElement.classList.add('has-block-inspector');
+      nav.parentElement.append(blockInspector);
     }
     nav.replaceChildren(el('strong','builder-tree-title','Page Structure'),
       el('p','builder-tree-help','Drag to reorder. Move right to nest, left to unnest.'));
@@ -1495,6 +1539,7 @@
   }
 
   function render() {
+    if(blockInspector){blockInspector.replaceChildren();inspectedBlock=null;inspectedCard=null;}
     canvas.replaceChildren();
     if (!blocks().length) { const empty = el('div','builder-empty');empty.append(el('span','builder-block-symbol','＋'),el('h2','',t('empty')),el('p','',t('add_help')));canvas.append(empty); }
     renderBlocks(blocks(),canvas,0);
@@ -1596,7 +1641,7 @@
       chevron.setAttribute('aria-hidden','true');
       const name=el('strong','builder-block-name',label);
       name.title='Double-click to rename this block';
-      name.addEventListener('click',event=>event.stopPropagation());
+      name.addEventListener('click',event=>{event.stopPropagation();highlightStructure(block);});
       name.addEventListener('dblclick',event=>{
         event.preventDefault();event.stopPropagation();
         if(name.querySelector('input'))return;
@@ -2097,6 +2142,7 @@
       card.append(body);
       if(card._sectionAddControls)card.append(card._sectionAddControls);
       if(imageControls) card.append(imageControls);
+      collectInspectorSettings(block,card);
       container.append(card);
     });
   }
