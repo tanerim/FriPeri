@@ -268,8 +268,6 @@ class ProtectedStaticFiles(StaticFiles):
                     gated = private_folder(conn, folder)
                     permitted = not gated or allowed(Request(scope), conn, folder, self._secret(), self._admin)
             except sqlite3.OperationalError:
-                if self._first_run and self._first_run():
-                    return await super().__call__(scope, receive, send)
                 response = Response("Static access temporarily unavailable", status_code=503, headers=HEADERS)
                 await response(scope, receive, send)
                 return
@@ -281,18 +279,23 @@ class ProtectedStaticFiles(StaticFiles):
                     response = Response("Forbidden", status_code=403, headers=HEADERS)
                 await response(scope, receive, send)
                 return
-            if gated:
-                async def private_send(message):
-                    if message["type"] == "http.response.start":
-                        entries = [(key, value) for key, value in message.get("headers", [])
-                                   if key.lower() not in (b"cache-control", b"etag")]
-                        entries += [(b"cache-control", b"private, no-store"),
-                                    (b"vary", b"Cookie"),
-                                    (b"x-content-type-options", b"nosniff")]
-                        message["headers"] = entries
-                    await send(message)
-                return await super().__call__(scope, receive, private_send)
-        return await super().__call__(scope, receive, send)
+        # Public user files may become private at any time. Never allow
+        # a compliant browser/proxy to retain a reusable cached response.
+        async def controlled_send(message):
+            if message["type"] == "http.response.start":
+                entries = [(key, value) for key, value in message.get("headers", [])
+                           if key.lower() not in (b"cache-control", b"etag", b"last-modified", b"expires", b"vary")]
+                entries += [(b"cache-control", b"private, no-store, max-age=0"),
+                            (b"vary", b"Cookie"),
+                            (b"x-content-type-options", b"nosniff")]
+                message["headers"] = entries
+            await send(message)
+        # Ignore conditional requests for resources whose access may change.
+        scope = dict(scope)
+        scope["headers"] = [(k, v) for k, v in scope.get("headers", [])
+                            if k.lower() not in (b"if-none-match", b"if-modified-since")]
+        return await super().__call__(scope, receive, controlled_send)
+
 
 
 def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
@@ -623,6 +626,7 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
             "legacy_proxy_confirmation": os.getenv("PRIVILEGES_STATIC_PROXY_CONFIRMED","0")=="1",
             "proxy_host": request.headers.get("host",""),
             "security_saved": request.query_params.get("security_saved",""),
+            "policy_saved": request.query_params.get("policy_saved") == "1",
         },admin["username"])
 
     def admin_action(request, token):
@@ -699,8 +703,6 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
         mode=str(form.get("mode",""))
         if mode not in ("public","private"):return Response(status_code=400)
         with db() as conn:
-            if mode=="private" and not proxy_status(conn, request)[0]:
-                return RedirectResponse("/admin/privileges?tab=security&security_saved=required", status_code=303)
             previous=private_folder(conn, folder)
             conn.execute("""INSERT INTO privilege_directories(folder,is_private,updated_at) VALUES(?,?,?)
                  ON CONFLICT(folder) DO UPDATE SET is_private=excluded.is_private,updated_at=excluded.updated_at""",
@@ -712,7 +714,7 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
             admin=admin_account(request)
             conn.execute("INSERT INTO privilege_audit(actor,action,folder,account_id,created_at) VALUES(?,?,?,NULL,?)",
                          (admin["username"],"mode:"+mode,folder,now()))
-        return RedirectResponse("/admin/privileges",status_code=303)
+        return RedirectResponse("/admin/privileges?tab=directories&policy_saved=1",status_code=303)
 
     @router.post("/admin/privileges/{folder}/mapping")
     async def mapping_action(request: Request, folder: str):
