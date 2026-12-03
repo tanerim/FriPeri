@@ -35,6 +35,10 @@ FOLDER_RE = re.compile(r"^[^/\\\\\x00-\x1f]{1,120}$")
 
 
 def install_schema(conn):
+    conn.execute("""CREATE TABLE IF NOT EXISTS privilege_proxy_confirmation(
+        id INTEGER PRIMARY KEY CHECK(id=1), confirmed_by TEXT NOT NULL,
+        confirmed_at TEXT NOT NULL, host TEXT NOT NULL, storage_path TEXT NOT NULL
+    )""")
     conn.execute("""CREATE TABLE IF NOT EXISTS privilege_directories(
         folder TEXT PRIMARY KEY, is_private INTEGER NOT NULL DEFAULT 0
         CHECK(is_private IN (0,1)), updated_at TEXT NOT NULL
@@ -583,12 +587,21 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
         response.delete_cookie(COOKIE,path="/")
         return response
 
+    def proxy_status(conn, request):
+        row = conn.execute("SELECT * FROM privilege_proxy_confirmation WHERE id=1").fetchone()
+        host = request.headers.get("host", "").lower()
+        path = str(static_dir.resolve())
+        if row and row["host"] == host and row["storage_path"] == path:
+            return True, dict(row)
+        return os.getenv("PRIVILEGES_STATIC_PROXY_CONFIRMED", "0") == "1", None
+
     @router.get("/admin/privileges")
     async def admin_list(request:Request):
         admin=admin_account(request)
         if not admin or admin["role"]!="admin":return Response(status_code=403)
         # Dedicated template, data kept separate and escaped by Jinja.
         with db() as conn:
+            confirmed, confirmation = proxy_status(conn, request)
             accounts=[dict(r) for r in conn.execute("SELECT id,first_name,last_name,email,created_at FROM privilege_accounts ORDER BY last_name,first_name")]
             mappings=[dict(r) for r in conn.execute("SELECT * FROM privilege_external_mappings ORDER BY relative_path")]
             modes={r["folder"]:bool(r["is_private"]) for r in conn.execute("SELECT * FROM privilege_directories")}
@@ -605,13 +618,43 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
             "created": request.query_params.get("created") == "1",
             "accounts": accounts,
             "settings_token":admin_token(request,admin["username"]),
-            "proxy_confirmed":os.getenv("PRIVILEGES_STATIC_PROXY_CONFIRMED","0")=="1",
+            "proxy_confirmed": confirmed,
+            "proxy_confirmation": confirmation,
+            "legacy_proxy_confirmation": os.getenv("PRIVILEGES_STATIC_PROXY_CONFIRMED","0")=="1",
+            "proxy_host": request.headers.get("host",""),
+            "security_saved": request.query_params.get("security_saved",""),
         },admin["username"])
 
     def admin_action(request, token):
         admin=admin_account(request)
         if not admin or admin["role"]!="admin":return False
         return hmac.compare_digest(str(token),admin_token(request,admin["username"]))
+
+    @router.post("/admin/privileges/security")
+    async def confirm_proxy(request: Request):
+        form = await request.form()
+        if not admin_action(request, form.get("settings_token", "")):
+            return Response(status_code=403)
+        action = str(form.get("action", ""))
+        admin = admin_account(request)
+        with db() as conn:
+            if action == "confirm":
+                if any(form.get(key) != "yes" for key in ("routing", "alternate_paths", "cache", "tested")):
+                    return Response("Complete all proxy verification checks first.", status_code=400)
+                host = request.headers.get("host", "").lower()
+                if not host:
+                    return Response(status_code=400)
+                conn.execute("""INSERT INTO privilege_proxy_confirmation(id,confirmed_by,confirmed_at,host,storage_path)
+                    VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET confirmed_by=excluded.confirmed_by,
+                    confirmed_at=excluded.confirmed_at,host=excluded.host,storage_path=excluded.storage_path""",
+                    (admin["username"], now(), host, str(static_dir.resolve())))
+            elif action == "revoke":
+                conn.execute("DELETE FROM privilege_proxy_confirmation WHERE id=1")
+            else:
+                return Response(status_code=400)
+            conn.execute("INSERT INTO privilege_audit(actor,action,folder,account_id,created_at) VALUES(?,?,?,NULL,?)",
+                         (admin["username"], "proxy:"+action, "", now()))
+        return RedirectResponse("/admin/privileges?tab=security&security_saved="+action, status_code=303)
 
     @router.post("/admin/privileges/create")
     async def create_directory(request: Request):
@@ -655,9 +698,9 @@ def create_router(*, db, static_dir: Path, secret, secure_cookie: bool,
         if not admin_action(request,form.get("settings_token","")):return Response(status_code=403)
         mode=str(form.get("mode",""))
         if mode not in ("public","private"):return Response(status_code=400)
-        if mode=="private" and os.getenv("PRIVILEGES_STATIC_PROXY_CONFIRMED","0")!="1":
-            return Response("Private mode requires PRIVILEGES_STATIC_PROXY_CONFIRMED=1 after verifying the reverse proxy.",status_code=409)
         with db() as conn:
+            if mode=="private" and not proxy_status(conn, request)[0]:
+                return RedirectResponse("/admin/privileges?tab=security&security_saved=required", status_code=303)
             previous=private_folder(conn, folder)
             conn.execute("""INSERT INTO privilege_directories(folder,is_private,updated_at) VALUES(?,?,?)
                  ON CONFLICT(folder) DO UPDATE SET is_private=excluded.is_private,updated_at=excluded.updated_at""",
