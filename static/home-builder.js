@@ -1390,21 +1390,50 @@
   let blockInspector=null;
   let inspectedBlock=null;
   let inspectedCard=null;
+  const inspectorTabs=new WeakMap();
   function collectInspectorSettings(block,card) {
     if(!canvas.closest('.page-builder-refresh') || !document.getElementById('builder-section-map'))return;
-    const groups=[];
-    for(const [title,selector] of [
-      ['Section settings',':scope > .builder-section-settings'],
-      ['General style',':scope > .builder-style-controls:not(.builder-appearance-controls)'],
-      ['Appearance',':scope > .builder-appearance-controls, :scope > .builder-image-appearance, :scope > .builder-callout-appearance']
-    ]){
-      const nodes=Array.from(card.querySelectorAll(selector));
-      if(!nodes.length)continue;
-      const group=bindPanelState(block,'inspector:'+title,el('details','builder-inspector-group'),true);
-      group.append(el('summary','',title),...nodes);
-      groups.push(group);
+    const tabs={content:[],style:[],advanced:[]};
+    const body=card.querySelector(':scope > .custom-block');
+    const group=(tab,title,nodes)=>{
+      if(!nodes.length)return;
+      const panel=bindPanelState(block,'inspector:'+tab+':'+title,el('details','builder-inspector-group'),true);
+      panel.append(el('summary','',title),...nodes);
+      tabs[tab].push(panel);
+    };
+    const direct=selector=>Array.from(card.querySelectorAll(selector));
+    const inBody=selector=>body?Array.from(body.querySelectorAll(selector)):[];
+    const section=card.querySelector(':scope > .builder-section-settings');
+    if(section){
+      const layout=section.querySelector('.builder-section-layout-panel');
+      const anchor=layout?.querySelector(':scope > .builder-field');
+      if(anchor)group('advanced','Section anchor',[anchor]);
+      group('style','Section settings',[section]);
     }
-    inspectorSettings.set(block,groups);
+    const styles=card.querySelector(':scope > .builder-style-controls:not(.builder-appearance-controls)');
+    if(styles && block.type==='heading'){
+      const level=styles.lastElementChild;
+      if(level)group('content','Heading level',[level]);
+    }
+    if(styles)group('style','General style',[styles]);
+    group('style','Appearance',direct(':scope > .builder-appearance-controls, :scope > .builder-image-appearance, :scope > .builder-callout-appearance'));
+    group('content','Text formatting',direct(':scope > .builder-rich-toolbar'));
+    group('content','Inline images',direct(':scope > .builder-inline-images'));
+    group('content','Content settings',inBody(':scope > .builder-field, :scope > .builder-select, :scope > .builder-media-fields, :scope > .builder-image-link-settings, :scope > .builder-callout-media-fields, :scope > .builder-team-grid, :scope > .builder-ordered, :scope > .builder-table-tools, :scope > .builder-legacy-source'));
+    group('style','Divider settings',inBody(':scope > .builder-divider-controls'));
+    group('style','Table cells',inBody(':scope > .builder-cell-controls'));
+    // Rich text and other directly editable content remain on the canvas.
+    // Hero controls stay attached because their advanced-mode toggle owns them.
+    const actions=card.querySelector(':scope > .builder-block-header > .builder-block-actions');
+    if(actions) {
+      const advanced=el('div','builder-inspector-actions');
+      advanced.append(button('Rename block',()=>{
+        const name=card.querySelector(':scope > .builder-block-header .builder-block-name');
+        name?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+      }));
+      group('advanced','Block management',[advanced]);
+    }
+    inspectorSettings.set(block,tabs);
   }
   function updateBlockInspector(block){
     if(!blockInspector)return;
@@ -1418,9 +1447,39 @@
       return;
     }
     blockInspector.append(el('p','builder-inspector-name',t(block.type)+(block.editor_name?' — '+block.editor_name:'')));
-    const groups=inspectorSettings.get(block)||[];
-    if(groups.length)blockInspector.append(...groups);
-    else blockInspector.append(el('p','builder-inspector-empty','Edit this block directly on the canvas.'));
+    const tabs=inspectorSettings.get(block)||{content:[],style:[],advanced:[]};
+    const bar=el('div','builder-inspector-tabs');
+    bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Block settings');
+    const content=el('div','builder-inspector-tab-content');
+    const buttons=[];
+    function activate(key,focus=false){
+      inspectorTabs.set(block,key);
+      buttons.forEach(([id,node])=>{
+        node.setAttribute('aria-selected',String(id===key));
+        node.tabIndex=id===key?0:-1;
+        if(id===key){content.setAttribute('aria-labelledby',node.id);if(focus)node.focus();}
+      });
+      content.replaceChildren(...tabs[key]);
+      if(!tabs[key].length)content.append(el('p','builder-inspector-empty',key==='content'?'Edit the content directly on the canvas.':'No additional settings for this block.'));
+    }
+    content.id='builder-inspector-tab-content';content.setAttribute('role','tabpanel');
+    for(const key of ['content','style','advanced']){
+      const node=button(key[0].toUpperCase()+key.slice(1),()=>activate(key),'builder-inspector-tab');
+      node.id='builder-inspector-tab-'+key;node.setAttribute('role','tab');node.setAttribute('aria-controls',content.id);
+      node.addEventListener('keydown',event=>{
+        const keys=['content','style','advanced'];
+        let next=keys.indexOf(key);
+        if(event.key==='ArrowRight')next=(next+1)%3;
+        else if(event.key==='ArrowLeft')next=(next+2)%3;
+        else if(event.key==='Home')next=0;
+        else if(event.key==='End')next=2;
+        else return;
+        event.preventDefault();activate(keys[next],true);
+      });
+      buttons.push([key,node]);bar.append(node);
+    }
+    blockInspector.append(bar,content);
+    activate(inspectorTabs.get(block)||'content');
     blockInspector.scrollTop=0;
   }
   const structureCards=new WeakMap();
@@ -2147,6 +2206,20 @@
     });
   }
   const palette=canvas.closest('.builder-layout')?.querySelector('.builder-palette');
+  const workspaceTools=canvas.closest('.builder-layout')?.querySelector('.builder-workspace-tools');
+  if(palette && workspaceTools && canvas.closest('.page-builder-refresh')){
+    const layout=canvas.closest('.builder-layout');
+    layout.classList.add('has-top-block-palette');
+    const rows=el('div','builder-top-palette');
+    for(const [label,id] of [['Blocks','builder-add-blocks'],['Templates','builder-section-presets']]){
+      const row=el('div','builder-top-palette-row');
+      row.append(el('strong','builder-top-palette-label',label),document.getElementById(id));
+      rows.append(row);
+    }
+    workspaceTools.append(rows);
+    palette.hidden=true;
+  }
+
   if(palette && typeof ResizeObserver!=='undefined'){
     const measurePalette=()=>palette.style.setProperty('--builder-palette-height',palette.getBoundingClientRect().height+'px');
     new ResizeObserver(measurePalette).observe(palette);
