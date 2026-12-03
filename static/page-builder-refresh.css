@@ -1510,3 +1510,38 @@
 .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .is-resizing > .custom-block > .builder-resize-layer .builder-resize-handle{
   background:#5144c7;outline:2px solid #c7d2fe;
 }
+
+
+/* Two-row section template palette, matching the block inserter. */
+.hyperui-admin .page-builder-refresh .builder-top-palette #builder-section-presets{
+  display:grid;grid-template-columns:repeat(9,minmax(132px,1fr));
+  grid-auto-flow:row;grid-auto-rows:minmax(40px,auto);
+  gap:6px;overflow-x:auto;align-items:stretch;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset{
+  width:100%;min-width:0;white-space:normal;justify-content:flex-start;
+  padding:5px 6px;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset-info{flex:1;min-width:0}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset-label{
+  white-space:normal;overflow-wrap:normal;line-height:1.2;font-size:11px;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset-add{flex:none;margin-left:auto}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset[data-theme^="extra-"] .builder-preset-thumbnail{
+  background:#e5eaf4;color:#334d72;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset[data-theme="extra-profile"] .builder-preset-thumbnail,
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset[data-theme="extra-software"] .builder-preset-thumbnail,
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset[data-theme="extra-updates"] .builder-preset-thumbnail{
+  background:#d4eee2;color:#164e45;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset[data-theme="extra-quote"] .builder-preset-thumbnail,
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset[data-theme="extra-contact"] .builder-preset-thumbnail{
+  background:#ffe7c8;color:#713f12;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset[data-theme="extra-gallery"] .builder-preset-thumbnail{
+  background:#ede9fe;color:#5144c7;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette .builder-preset:is([data-theme="extra-gallery"],[data-theme="extra-metrics"],[data-theme="extra-updates"]) .builder-preset-visual{
+  border:0;background:linear-gradient(90deg,currentColor 0 28%,transparent 28% 36%,currentColor 36% 64%,transparent 64% 72%,currentColor 72%);
+}
