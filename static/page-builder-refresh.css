@@ -1165,3 +1165,29 @@
   content:"Drop into section";top:50%;left:50%;transform:translate(-50%,-50%);
   padding:7px 10px;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;
 }
+
+
+/* The palette supports click-to-create and native desktop drag-to-create. */
+.hyperui-admin .page-builder-refresh .builder-top-palette :is(.builder-add-button,.builder-preset)[draggable=true]{
+  cursor:grab;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette :is(.builder-add-button,.builder-preset)[draggable=true]:active{
+  cursor:grabbing;
+}
+.hyperui-admin .page-builder-refresh .builder-top-palette .is-palette-drag-source{
+  opacity:.55;outline:2px solid #5144c7;outline-offset:1px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-palette-dragging{
+  border-color:#818cf8;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-root-drop{
+  outline:3px dashed #5144c7;outline-offset:-4px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-root-drop > .builder-empty{
+  background:#eef2ff;border-radius:8px;color:#3730a3;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-root-drop > .builder-empty::after{
+  content:"Drop here to add to page";display:block;margin-top:10px;
+  padding:7px 12px;background:#5144c7;color:#fff;border-radius:5px;
+  font-size:12px;font-weight:700;
+}
