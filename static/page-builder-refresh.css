@@ -791,3 +791,48 @@
 .hyperui-admin .page-builder-refresh .builder-block-inspector .builder-section-add-select{
   width:100%;min-width:0;
 }
+
+
+/* Selected-block label and contextual actions: explicitly override theme
+   and nested-section colors so white labels stay readable on indigo. */
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed) > .builder-block-header{
+  background:#4338a8!important;color:#fff!important;
+  border:1px solid #3730a3!important;border-radius:5px;
+  padding:3px 5px;gap:4px;max-width:100%;box-sizing:border-box;
+  box-shadow:0 2px 7px #17243b30;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed) > .builder-block-header .builder-block-toggle,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed) > .builder-block-header .builder-block-name,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed) > .builder-block-header .builder-block-chevron{
+  color:#fff!important;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block > .builder-block-header .builder-block-name{
+  font-size:12px!important;font-weight:750;line-height:1.35;
+  text-transform:none;overflow-wrap:anywhere;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed) > .builder-block-header .builder-block-toggle:hover{
+  background:#3730a3;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block > .builder-block-header .builder-block-rename-input{
+  background:#fff;color:#17243b;font-size:12px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block.is-structure-selected > .builder-block-header .builder-block-actions,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:focus-within > .builder-block-header .builder-block-actions{
+  display:flex;flex-wrap:wrap;gap:3px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header .builder-canvas-action{
+  min-height:27px;padding:4px 7px;font-size:11px;font-weight:650;
+  color:#26334c;background:#fff;border:1px solid #dbe3ef;border-radius:4px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header .builder-canvas-action:hover:not(:disabled){
+  background:#e0e7ff;color:#312e81;border-color:#818cf8;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header .builder-canvas-remove{
+  background:#fee2e2;color:#991b1b;border-color:#fca5a5;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header .builder-canvas-remove:hover:not(:disabled){
+  background:#fecaca;color:#7f1d1d;border-color:#ef4444;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header .builder-canvas-action:focus-visible{
+  outline:2px solid #facc15;outline-offset:1px;
+}
