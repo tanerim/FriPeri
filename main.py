@@ -3304,11 +3304,30 @@ def setup_storage_checks():
                     group = grp.getgrgid(os.getegid()).gr_name
                 except KeyError:
                     group = str(os.getegid())
-                # Only suggest commands for the configured target, never recursive changes.
+                # Only suggest commands for configured targets, never recursive changes.
+                item["repair_group"] = group
                 target = shlex.quote(str(directory))
-                item["command"] = f"sudo mkdir -p -- {target}\nsudo chgrp -- {shlex.quote(group)} {target}\nsudo chmod g+rwx,g+s -- {target}"
+                item["command"] = chr(10).join((
+                    f"sudo mkdir -p -- {target}",
+                    f"sudo chgrp -- {shlex.quote(group)} {target}",
+                    f"sudo chmod g+rwx,g+s -- {target}",
+                ))
         checks.append(item)
     return checks
+
+
+def setup_repair_commands(checks):
+    groups = {}
+    for item in checks:
+        if not item["ok"] and item.get("repair_group"):
+            groups.setdefault(item["repair_group"], []).append(item["path"])
+    lines = []
+    for group, paths in groups.items():
+        targets = " ".join(shlex.quote(path) for path in dict.fromkeys(paths))
+        lines.extend((f"sudo mkdir -p -- {targets}",
+                      f"sudo chgrp -- {shlex.quote(group)} {targets}",
+                      f"sudo chmod g+rwx,g+s -- {targets}"))
+    return chr(10).join(lines)
 
 
 @app.post('/first-run/storage')
@@ -3321,15 +3340,17 @@ async def recheck_setup_storage(request: Request):
     token = str(form.get("setup_token", ""))
     if not valid_contact_token(token) or not hmac.compare_digest(token, request.cookies.get("friperi_setup", "")):
         return JSONResponse({"error": "Setup session expired. Reload the setup page."}, status_code=403)
-    return JSONResponse({"checks": setup_storage_checks()}, headers={"Cache-Control": "no-store"})
+    checks = setup_storage_checks()
+    return JSONResponse({"checks": checks, "commands": setup_repair_commands(checks)}, headers={"Cache-Control": "no-store"})
 
 
 def setup_page(request, values=None, errors=None, status=200):
     token = contact_token()
+    checks = setup_storage_checks()
     response = templates.TemplateResponse(request=request, name='first_run.html', context={
         'values': values if values is not None else setup_defaults(), 'errors': errors or {},
         'fields': SETUP_FIELDS, 'setup_token': token,
-        'storage_checks': setup_storage_checks(), 'python_version': sys.version.split()[0],
+        'storage_checks': checks, 'storage_commands': setup_repair_commands(checks), 'python_version': sys.version.split()[0],
     }, status_code=status)
     response.set_cookie('friperi_setup', token, httponly=True, samesite='strict', secure=request.url.scheme == 'https', max_age=7200)
     response.headers['Cache-Control'] = 'no-store'
