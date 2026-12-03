@@ -1434,3 +1434,79 @@
 .hyperui-admin .page-builder-refresh .builder-button-style-sample[data-variant=underlined]{
   background:transparent;color:inherit;text-decoration:underline;
 }
+
+
+/* Inspector color controls: compact, non-wrapping HEX readout and swatches.
+   Override generic form sizing inside the nested color control. */
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-color-field{
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  align-self:start;gap:5px;min-width:0;min-height:0;height:auto;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-color-tools{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;
+  width:100%;min-width:0;height:auto;align-content:start;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-color-current{
+  display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;
+  gap:6px;min-width:0;height:auto;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-color-current input[type=color]{
+  width:30px!important;min-width:30px!important;max-width:30px!important;
+  height:28px!important;min-height:28px!important;padding:2px;margin:0;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-color-hex{
+  display:block;min-width:0;width:auto;white-space:nowrap;
+  overflow-wrap:normal;word-break:normal;font-size:11px;line-height:1.3;
+  font-family:ui-monospace,monospace;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-theme-swatches{
+  display:flex;flex-wrap:wrap;align-content:start;gap:4px;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-theme-swatch{
+  flex:0 0 20px;width:20px;min-width:20px;height:20px;min-height:20px;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-style-controls{
+  align-items:start;align-content:start;grid-auto-rows:auto;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-svg-colors{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;gap:10px;width:100%;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-svg-colors > *{
+  min-width:0;width:auto;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-color-field:has(input:disabled) .builder-theme-swatches{
+  opacity:.45;pointer-events:none;
+}
+/* Canvas resize controls surround the rendered content, not the toolbar.
+   Inactive layers do not take up layout space or intercept editing clicks. */
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block > .custom-block:has(> .builder-resize-layer){
+  position:relative;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-resize-layer{
+  position:absolute;display:none;pointer-events:none;z-index:12;
+  box-sizing:border-box;border:1px dashed #5144c7;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block.is-structure-selected:not(.is-collapsed) > .custom-block > .builder-resize-layer{
+  display:block;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-resize-handle{
+  position:absolute;display:block;pointer-events:auto;touch-action:none;
+  width:12px;height:12px;min-width:12px;min-height:12px;padding:0;
+  background:#fff;border:2px solid #5144c7;border-radius:3px;
+  box-shadow:0 1px 4px #17243b44;z-index:1;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-resize-handle[data-direction=e]{
+  right:0;top:50%;transform:translate(0,-50%);cursor:ew-resize;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-resize-handle[data-direction=s]{
+  bottom:0;left:50%;transform:translate(-50%,0);cursor:ns-resize;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-resize-handle[data-direction=se]{
+  bottom:0;right:0;cursor:nwse-resize;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-resize-handle:hover,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-resize-handle:focus-visible,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .is-resizing > .custom-block > .builder-resize-layer .builder-resize-handle{
+  background:#5144c7;outline:2px solid #c7d2fe;
+}
