@@ -62,6 +62,7 @@
 @media(max-width:960px){.privileges-app{padding:24px 16px 85px}.privileges-stats{width:100%}.privileges-stat{flex:1}}
 @media(max-width:660px){.privileges-app{padding:18px 12px 75px}.privileges-directory-header,.privileges-section{padding:18px}.privileges-stat{padding:12px}.privileges-table,.privileges-table tbody,.privileges-table tr,.privileges-table td{display:block;width:100%}.privileges-table thead{display:none}.privileges-table tr{border:1px solid #edf0f7;border-radius:10px;margin:0 0 12px;padding:9px}.privileges-table td{border:0;padding:8px 10px}.privileges-table-wrap{overflow:visible}.privileges-mode-form label{flex:1 1 100%}}
 .privileges-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}.privileges-tabs a{display:flex;align-items:center;gap:8px;padding:12px 16px;border:1px solid var(--p-border);border-radius:8px;background:#fff;color:var(--p-ink);font-weight:700;font-size:13px}.privileges-tabs a[aria-current=page]{background:#4338a8;color:#fff;border-color:#4338a8}.privileges-tabs a:hover{text-decoration:none;border-color:#4338a8}.privileges-success{padding:12px;background:#e4f6ed;color:#157450;border-radius:8px}.privileges-section h2{font-size:19px;margin:0 0 12px}.privileges-section>form{margin-top:14px}.privileges-app{max-width:1600px}
+.fm-toolbar{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}.fm-toolbar form{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.fm-toolbar label{display:grid;gap:5px;font-size:12px;font-weight:700}.fm-name{overflow-wrap:anywhere}.fm-row-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fm-row-actions form{display:flex;gap:6px;flex-wrap:wrap}.fm-row-actions input{max-width:180px}.fm-row-actions details{margin:0}.fm-breadcrumb{font-size:13px;overflow-wrap:anywhere}.fm-toolbar input[type=file]{max-width:100%}
 </style>
 {% endblock %}
 {% block content %}
@@ -108,7 +109,7 @@
         </div>
         <p class="privileges-dir-sub">Directory-level access policy</p>
       </div>
-      <a class="privileges-open" href="/user_files/{{ directory.name | urlencode }}/index.html" target="_blank" rel="noopener noreferrer">Open directory ↗</a>
+      <div class="privileges-actions"><a class="privileges-open" href="?tab=directories&amp;manage={{ directory.name | urlencode }}#file-manager"><i class="bi bi-folder2-open"></i> Manage files</a><a class="privileges-open" href="/user_files/{{ directory.name | urlencode }}/index.html" target="_blank" rel="noopener noreferrer">Open directory ↗</a></div>
     </header>
 
 <div class="privileges-section">
@@ -125,7 +126,9 @@
       </form>
       <p class="privileges-hint">Changing a Public directory to Private resets previously approved access requests to Pending.</p>
     </div>
-
+    {% if managed == directory.name %}
+    {% include "admin/user_file_manager.html" %}
+    {% endif %}
 </section>
 {% else %}<div class="privileges-empty">No directories yet. Create one in Directories.</div>{% endfor %}
   {% elif tab == 'users' %}
