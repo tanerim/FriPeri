@@ -110,7 +110,7 @@ def test_private_root_html_js_and_direct_assets_protected(app_site):
     admin_action(client,db,"approve")
     allowed=client.get("/static/video_sorgu/index.html")
     assert allowed.status_code==200
-    assert allowed.headers["cache-control"]=="private, no-store"
+    assert allowed.headers["cache-control"]=="private, no-store, max-age=0"
     assert client.get("/static/video_sorgu/app.js").status_code==200
     admin_action(client,db,"revoke")
     assert client.get("/static/video_sorgu/index.html").status_code==303
@@ -145,13 +145,16 @@ def test_admin_actions_are_csrf_and_role_protected(app_site):
     client.cookies.delete("priv_admin_test")
 
 
-def test_disabled_proxy_confirmation_rejects_private_setting(app_site,monkeypatch):
+def test_private_setting_works_without_proxy_confirmation(app_site,monkeypatch):
     client,db,_=app_site
     monkeypatch.delenv("PRIVILEGES_STATIC_PROXY_CONFIRMED")
     client.cookies.set("priv_admin_test","yes")
     response=client.post("/admin/privileges/video_sorgu/mode",data={
         "settings_token":"admin-csrf","mode":"private"})
-    assert response.status_code==409
+    assert response.status_code==303
+    client.cookies.delete("priv_admin_test")
+    assert client.get("/static/video_sorgu/index.html").status_code==303
+    assert client.get("/static/video_sorgu/app.js").status_code==403
 
 
 def test_registration_csrf_required(app_site):
@@ -265,3 +268,15 @@ def test_access_screen_uses_site_brand_and_hides_internal_paths(app_site):
     assert 'name="csrf"' in response.text
     assert '/access/video_sorgu/register' in response.text
     assert '/access/video_sorgu/login' in response.text
+
+
+def test_public_files_are_not_reusably_cached(app_site):
+    client, db, _ = app_site
+    url = "/static/video_sorgu/app.js"
+    response = client.get(url)
+    assert response.status_code == 200
+    assert "no-store" in response.headers["cache-control"]
+    assert "etag" not in response.headers
+    assert client.get(url, headers={"If-None-Match": "*"}).status_code == 200
+    set_private(client)
+    assert client.get(url, headers={"If-None-Match": "*"}).status_code == 403
