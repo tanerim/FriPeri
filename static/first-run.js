@@ -59,7 +59,8 @@
   storage.after(commands);
   function refreshCommands() {
     const blocks = [...storage.querySelectorAll('pre')];
-    commandText.textContent = blocks.map(node => node.textContent).filter(Boolean).join('\n\n');
+    commandText.textContent = storage.dataset.commands || blocks.map(node => node.textContent).filter(Boolean).join(String.fromCharCode(10,10));
+    commandText.textContent = commandText.textContent.replaceAll(String.fromCharCode(92)+'n'+'sudo', String.fromCharCode(10)+'sudo');
     blocks.forEach(node => node.hidden = true);
     commands.hidden = !commandText.textContent;
     for (const row of storage.querySelectorAll('.storage-check')) {
@@ -128,6 +129,7 @@
         }
         storage.append(row);
       }
+      storage.dataset.commands = result.commands || '';
       refreshCommands();
       storage.dataset.ready = result.checks.every(item=>item.ok) ? 'yes' : 'no';
       status.textContent = storage.dataset.ready === 'yes' ? 'All storage checks passed.' : 'Some directories need attention.';
