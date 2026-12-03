@@ -2624,7 +2624,7 @@
   // Device view is editor-only state: never included in documents or history.
   if(workspaceTools && canvas.closest('.page-builder-refresh') && document.getElementById('builder-section-map')){
     const modes=[
-      {id:'desktop',label:'Desktop',icon:'display',width:1440},
+      {id:'desktop',label:'Desktop',icon:'display',width:null},
       {id:'tablet',label:'Tablet',icon:'tablet',width:768},
       {id:'mobile',label:'Mobile',icon:'phone',width:390}
     ];
@@ -2637,13 +2637,13 @@
     let current=modes[0];
     const measure=()=>{
       const width=Math.round(canvas.getBoundingClientRect().width);
-      readout.textContent=width+' px'+(width<current.width?' · Fit to workspace':'');
-      readout.title='Target: '+current.width+' px; actual canvas: '+width+' px';
+      readout.textContent=width+' px'+(current.width===null?' · Full workspace':width<current.width?' · Fit to workspace':'');
+      readout.title=(current.width===null?'Full workspace':'Target: '+current.width+' px')+'; actual canvas: '+width+' px';
     };
     function activate(mode){
       current=mode;
       canvas.dataset.device=mode.id;
-      canvas.style.setProperty('--builder-device-width',mode.width+'px');
+      canvas.style.setProperty('--builder-device-width',mode.width===null?'none':mode.width+'px');
       controls.forEach(([id,node])=>node.setAttribute('aria-pressed',String(id===mode.id)));
       measure();
     }
@@ -2651,7 +2651,7 @@
       const node=button('',()=>activate(mode),'builder-device-button');
       const icon=el('i','bi bi-'+mode.icon);icon.setAttribute('aria-hidden','true');
       node.append(icon,el('span','',mode.label));
-      node.title=mode.label+' — '+mode.width+' px target';
+      node.title=mode.label+' — '+(mode.width===null?'Full workspace':mode.width+' px target');
       controls.push([mode.id,node]);choices.append(node);
     }
     toolbar.append(el('strong','builder-device-label','Canvas view'),choices,readout);
