@@ -981,6 +981,7 @@
     };
     definitions.forEach(([key,kind,max,fallback]) => {
       const label=el('label','builder-select');
+      label.dataset.setting=key;
       const imageLabels={
         ratio:'Aspect ratio',fit:'Image fitting',position:'Focal position',
         width_mode:'Image width',width_px:'Custom width',height_px:'Fixed height (0 = auto)',
@@ -1436,6 +1437,7 @@
   let inspectedBlock=null;
   let inspectedCard=null;
   const inspectorTabs=new WeakMap();
+  const inspectorPages=new WeakMap();
   function collectInspectorSettings(block,card) {
     if(!canvas.closest('.page-builder-refresh') || !document.getElementById('builder-section-map'))return;
     const tabs={content:[],style:[],advanced:[]};
@@ -1453,7 +1455,20 @@
       const layout=section.querySelector('.builder-section-layout-panel');
       const anchor=layout?.querySelector(':scope > .builder-field');
       if(anchor)group('advanced','Section anchor',[anchor]);
-      group('style','Section settings',[section]);
+      for(const detail of Array.from(section.children)){
+        const title=detail.querySelector(':scope > summary')?.textContent||'Section settings';
+        const nodes=Array.from(detail.children).filter(n=>n.tagName!=='SUMMARY');
+        if(detail.classList.contains('builder-section-background-panel')){
+          const nested=nodes.filter(n=>n.tagName==='DETAILS');
+          group('style','Background',nodes.filter(n=>n.tagName!=='DETAILS'));
+          for(const item of nested){
+            const name=item.querySelector(':scope > summary')?.textContent||'Background designer';
+            // Preserve the SVG details element: its toggle event controls preview generation.
+            group('style',name,[item]);
+          }
+        }else group('style',title,nodes);
+      }
+      section.remove();
     }
     const styles=card.querySelector(':scope > .builder-style-controls:not(.builder-appearance-controls)');
     if(styles && block.type==='heading'){
@@ -1461,7 +1476,38 @@
       if(level)group('content','Heading level',[level]);
     }
     if(styles)group('style','General style',[styles]);
-    group('style','Appearance',direct(':scope > .builder-appearance-controls, :scope > .builder-image-appearance, :scope > .builder-callout-appearance'));
+    const appearance=direct(':scope > .builder-appearance-controls, :scope > .builder-image-appearance, :scope > .builder-callout-appearance');
+    const partitions=[
+      ['Typography',/^(font_|title_(size|weight|style|font|decoration)|body_(size|weight|style|decoration)|value_size|label_size|attribution_size|caption_size)/],
+      ['Highlight',/^accent_(color|opacity|style|new_line)$/],
+      ['Colors',/color|background|button_hover/],
+      ['Size & spacing',/width|height|padding|gap|radius|columns|size/],
+      ['Effects & layout',/./]
+    ];
+    for(const panel of appearance){
+      if(!panel.classList.contains('builder-appearance-controls')){
+        for(const detail of Array.from(panel.children)){
+          if(detail.tagName==='DETAILS'){
+            const title=detail.querySelector(':scope > summary')?.textContent||'Appearance';
+            const nodes=Array.from(detail.children).filter(n=>n.tagName!=='SUMMARY');
+            group(title==='Interaction & performance'?'advanced':'style',title,nodes);
+          }else group('style','Appearance',[detail]);
+        }
+        panel.remove();continue;
+      }
+      const labels=Array.from(panel.querySelectorAll(':scope > label[data-setting]'));
+      const used=new Set();
+      for(const [title,pattern] of partitions){
+        const matches=labels.filter(n=>!used.has(n)&&pattern.test(n.dataset.setting));
+        matches.forEach(n=>used.add(n));
+        if(matches.length){
+          const grid=el('div','builder-style-controls builder-inspector-compact-fields');
+          grid.append(...matches);group('style',title,[grid]);
+        }
+      }
+      const remaining=Array.from(panel.children);
+      group('advanced','Reset appearance',remaining);panel.remove();
+    }
     group('content','Text formatting',direct(':scope > .builder-rich-toolbar'));
     group('content','Inline images',direct(':scope > .builder-inline-images'));
     group('content','Content settings',inBody(':scope > .builder-field, :scope > .builder-select, :scope > .builder-media-fields, :scope > .builder-image-link-settings, :scope > .builder-callout-media-fields, :scope > .builder-team-grid, :scope > .builder-ordered, :scope > .builder-table-tools, :scope > .builder-legacy-source'));
@@ -1521,7 +1567,30 @@
         node.tabIndex=id===key?0:-1;
         if(id===key){content.setAttribute('aria-labelledby',node.id);if(focus)node.focus();}
       });
-      content.replaceChildren(...tabs[key]);
+      content.replaceChildren();
+      const groups=tabs[key];
+      if(groups.length){
+        const menu=el('div','builder-inspector-pages');
+        const stage=el('div','builder-inspector-stage');
+        let state=inspectorPages.get(block);
+        if(!state){state={};inspectorPages.set(block,state);}
+        const show=index=>{
+          state[key]=index;
+          Array.from(menu.children).forEach((node,i)=>node.setAttribute('aria-pressed',String(i===index)));
+          const panel=groups[index];
+          panel.open=true;
+          stage.replaceChildren(panel);
+          stage.scrollTop=0;
+        };
+        groups.forEach((panel,index)=>{
+          const name=panel.querySelector(':scope > summary')?.textContent||'Settings';
+          const item=button(name,()=>show(index),'builder-inspector-page');
+          menu.append(item);
+        });
+        if(groups.length>1)content.append(menu);
+        content.append(stage);
+        show(Math.min(state[key]||0,groups.length-1));
+      }
       if(!tabs[key].length)content.append(el('p','builder-inspector-empty',key==='content'?'Edit the content directly on the canvas.':'No additional settings for this block.'));
     }
     content.id='builder-inspector-tab-content';content.setAttribute('role','tabpanel');
