@@ -61,6 +61,7 @@
 .privileges-identity-note{font-size:12px;color:#7b6470;margin:17px 0 0}
 @media(max-width:960px){.privileges-app{padding:24px 16px 85px}.privileges-stats{width:100%}.privileges-stat{flex:1}}
 @media(max-width:660px){.privileges-app{padding:18px 12px 75px}.privileges-directory-header,.privileges-section{padding:18px}.privileges-stat{padding:12px}.privileges-table,.privileges-table tbody,.privileges-table tr,.privileges-table td{display:block;width:100%}.privileges-table thead{display:none}.privileges-table tr{border:1px solid #edf0f7;border-radius:10px;margin:0 0 12px;padding:9px}.privileges-table td{border:0;padding:8px 10px}.privileges-table-wrap{overflow:visible}.privileges-mode-form label{flex:1 1 100%}}
+.privileges-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}.privileges-tabs a{display:flex;align-items:center;gap:8px;padding:12px 16px;border:1px solid var(--p-border);border-radius:8px;background:#fff;color:var(--p-ink);font-weight:700;font-size:13px}.privileges-tabs a[aria-current=page]{background:#4338a8;color:#fff;border-color:#4338a8}.privileges-tabs a:hover{text-decoration:none;border-color:#4338a8}.privileges-success{padding:12px;background:#e4f6ed;color:#157450;border-radius:8px}.privileges-section h2{font-size:19px;margin:0 0 12px}.privileges-section>form{margin-top:14px}.privileges-app{max-width:1600px}
 </style>
 {% endblock %}
 {% block content %}
@@ -80,6 +81,25 @@
   {% if not proxy_confirmed %}
   <div class="privilege-banner" role="alert"><strong>Proxy protection required.</strong> Confirm that Nginx forwards all <code>/user_files/</code> requests to FastAPI, set <code>PRIVILEGES_STATIC_PROXY_CONFIRMED=1</code>, then restart FriPeri. Private mode stays disabled until confirmed.</div>
   {% endif %}
+
+  {% set tab = active_tab if active_tab in ('directories','users','requests','mappings','security') else 'directories' %}
+  <nav class="privileges-tabs" aria-label="Access management">
+    {% for key, label, icon in [('directories','Directories','folder'),('users','Users','people'),('requests','Access requests','inbox'),('mappings','External mappings','link-45deg'),('security','Security','shield-check')] %}
+    <a href="/admin/privileges?tab={{ key }}" {% if tab == key %}aria-current="page"{% endif %}><i class="bi bi-{{ icon }}" aria-hidden="true"></i> {{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if tab == 'directories' %}
+  {% if created %}<p class="privileges-success" role="status">Directory created successfully.</p>{% endif %}
+  {% if create_error %}<p class="privilege-banner" role="alert">{{ {'invalid_name':'Use 1–80 letters, numbers, hyphens or underscores; start with a letter or number. Reserved names are not allowed.','exists':'A file or directory with that name already exists.','filesystem':'Could not create the directory. Check server filesystem permissions.','records':'Existing access records or a database error prevented creation.'}.get(create_error,'Could not create directory.') }}</p>{% endif %}
+  <section class="privileges-card privileges-section">
+    <h2>Create directory</h2>
+    <p class="privileges-hint">New directories are empty and Public by default. Set the access policy before adding sensitive files.</p>
+    <form method="post" action="/admin/privileges/create" class="privileges-mode-form">
+      <input type="hidden" name="settings_token" value="{{ settings_token }}">
+      <label>Directory name<input name="name" required maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,79}" placeholder="research-resources"></label>
+      <button type="submit" class="action-primary">+ Create directory</button>
+    </form>
+  </section>
   {% for directory in directories %}
   <section class="privileges-card" aria-label="Access settings for {{ directory.name }}">
     <header class="privileges-directory-header">
@@ -91,7 +111,8 @@
       </div>
       <a class="privileges-open" href="/user_files/{{ directory.name | urlencode }}/index.html" target="_blank" rel="noopener noreferrer">Open directory ↗</a>
     </header>
-    <div class="privileges-section">
+
+<div class="privileges-section">
       <div class="privileges-section-head"><h3>Access policy</h3></div>
       <form class="privileges-mode-form" method="post" action="/admin/privileges/{{ directory.name | urlencode }}/mode">
         <input type="hidden" name="settings_token" value="{{ settings_token }}">
@@ -105,36 +126,33 @@
       </form>
       <p class="privileges-hint">Changing a Public directory to Private resets previously approved access requests to Pending.</p>
     </div>
-    <div class="privileges-section">
-      <div class="privileges-section-head"><h3>External directory mappings</h3></div>
-      <p class="privileges-hint">Create the symbolic link on the server first. Only explicitly approved targets are served. Leave extensions empty to allow all regular files; use a narrow list for media.</p>
-      {% for mapping in directory.mappings %}
-      <details class="privileges-reset">
-        <summary>{{ mapping.relative_path }} — {{ 'Enabled' if mapping.enabled else 'Disabled' }}</summary>
-        <form class="privileges-mode-form" method="post" action="/admin/privileges/{{ directory.name | urlencode }}/mapping">
-          <input type="hidden" name="settings_token" value="{{ settings_token }}">
-          <input type="hidden" name="mapping_id" value="{{ mapping.id }}">
-          <label>Relative directory<input name="relative_path" required value="{{ mapping.relative_path }}"></label>
-          <label>External directory path<input name="target_path" required value="{{ mapping.target_path }}"></label>
-          <label>Allowed extensions<input name="allowed_extensions" value="{{ mapping.allowed_extensions }}"></label>
-          <button class="action-primary" name="action" value="save">Save / enable</button>
-          <button name="action" value="disable" formnovalidate>Disable</button>
-          <button class="action-danger" name="action" value="delete" formnovalidate>Remove</button>
-        </form>
-      </details>
-      {% endfor %}
-      <details class="privileges-reset">
-        <summary>Add external mapping</summary>
-        <form class="privileges-mode-form" method="post" action="/admin/privileges/{{ directory.name | urlencode }}/mapping">
-          <input type="hidden" name="settings_token" value="{{ settings_token }}">
-          <label>Relative directory<input name="relative_path" required placeholder="media"></label>
-          <label>External directory path<input name="target_path" required placeholder="/srv/archive"></label>
-          <label>Allowed extensions<input name="allowed_extensions" placeholder="jpg,png,mp4"></label>
-          <button class="action-primary" name="action" value="save">Save mapping</button>
-        </form>
-      </details>
-    </div>
-    <div class="privileges-section">
+
+</section>
+{% else %}<div class="privileges-empty">No directories yet. Create one in Directories.</div>{% endfor %}
+  {% elif tab == 'users' %}
+  <section class="privileges-card privileges-section">
+    <h2>Registered accounts <span class="privileges-count">{{ accounts | length }}</span></h2>
+    <div class="privileges-table-wrap"><table class="privileges-table">
+    <thead><tr><th>Account</th><th>Directory access</th><th>Registered</th></tr></thead><tbody>
+    {% for account in accounts %}<tr><td><span class="privileges-user">{{ account.first_name }} {{ account.last_name }}</span><span class="privileges-email">{{ account.email }}</span></td>
+    <td>{% for directory in directories %}{% for item in directory.requests if item.account_id == account.id %}<div>{{ directory.name }} — <span class="privileges-pill privileges-pill-{{ item.status }}">{{ item.status | capitalize }}</span></div>{% endfor %}{% endfor %}</td><td>{{ account.created_at }}</td></tr>
+    {% else %}<tr><td colspan="3">No registered accounts yet.</td></tr>{% endfor %}
+    </tbody></table></div><p class="privileges-hint">Manage directory grants and reset passwords in Access requests. These accounts are separate from CMS administrators.</p>
+  </section>
+  {% elif tab == 'requests' %}
+  {% for directory in directories %}
+  <section class="privileges-card" aria-label="Access settings for {{ directory.name }}">
+    <header class="privileges-directory-header">
+      <div>
+        <div class="privileges-dir-title"><h2>/user_files/{{ directory.name }}/</h2>
+          <span class="privileges-pill {{ 'privileges-pill-private' if directory.private else 'privileges-pill-public' }}">{{ 'Private' if directory.private else 'Public' }}</span>
+        </div>
+        <p class="privileges-dir-sub">Directory-level access policy</p>
+      </div>
+      <a class="privileges-open" href="/user_files/{{ directory.name | urlencode }}/index.html" target="_blank" rel="noopener noreferrer">Open directory ↗</a>
+    </header>
+
+<div class="privileges-section">
       <div class="privileges-section-head"><h3>Access requests <span class="privileges-count">{{ directory.requests | length }}</span></h3></div>
       {% if directory.requests %}
       <div class="privileges-table-wrap">
@@ -189,9 +207,61 @@
       {% endif %}
       <p class="privileges-identity-note">Email addresses are not automatically verified. Confirm each applicant's identity before approving.</p>
     </div>
+
+</section>
+{% else %}<div class="privileges-empty">No directories yet. Create one in Directories.</div>{% endfor %}
+  {% elif tab == 'mappings' %}
+  {% for directory in directories %}
+  <section class="privileges-card" aria-label="Access settings for {{ directory.name }}">
+    <header class="privileges-directory-header">
+      <div>
+        <div class="privileges-dir-title"><h2>/user_files/{{ directory.name }}/</h2>
+          <span class="privileges-pill {{ 'privileges-pill-private' if directory.private else 'privileges-pill-public' }}">{{ 'Private' if directory.private else 'Public' }}</span>
+        </div>
+        <p class="privileges-dir-sub">Directory-level access policy</p>
+      </div>
+      <a class="privileges-open" href="/user_files/{{ directory.name | urlencode }}/index.html" target="_blank" rel="noopener noreferrer">Open directory ↗</a>
+    </header>
+
+<div class="privileges-section">
+      <div class="privileges-section-head"><h3>External directory mappings</h3></div>
+      <p class="privileges-hint">Create the symbolic link on the server first. Only explicitly approved targets are served. Leave extensions empty to allow all regular files; use a narrow list for media.</p>
+      {% for mapping in directory.mappings %}
+      <details class="privileges-reset">
+        <summary>{{ mapping.relative_path }} — {{ 'Enabled' if mapping.enabled else 'Disabled' }}</summary>
+        <form class="privileges-mode-form" method="post" action="/admin/privileges/{{ directory.name | urlencode }}/mapping">
+          <input type="hidden" name="settings_token" value="{{ settings_token }}">
+          <input type="hidden" name="mapping_id" value="{{ mapping.id }}">
+          <label>Relative directory<input name="relative_path" required value="{{ mapping.relative_path }}"></label>
+          <label>External directory path<input name="target_path" required value="{{ mapping.target_path }}"></label>
+          <label>Allowed extensions<input name="allowed_extensions" value="{{ mapping.allowed_extensions }}"></label>
+          <button class="action-primary" name="action" value="save">Save / enable</button>
+          <button name="action" value="disable" formnovalidate>Disable</button>
+          <button class="action-danger" name="action" value="delete" formnovalidate>Remove</button>
+        </form>
+      </details>
+      {% endfor %}
+      <details class="privileges-reset">
+        <summary>Add external mapping</summary>
+        <form class="privileges-mode-form" method="post" action="/admin/privileges/{{ directory.name | urlencode }}/mapping">
+          <input type="hidden" name="settings_token" value="{{ settings_token }}">
+          <label>Relative directory<input name="relative_path" required placeholder="media"></label>
+          <label>External directory path<input name="target_path" required placeholder="/srv/archive"></label>
+          <label>Allowed extensions<input name="allowed_extensions" placeholder="jpg,png,mp4"></label>
+          <button class="action-primary" name="action" value="save">Save mapping</button>
+        </form>
+      </details>
+    </div>
+
+</section>
+{% else %}<div class="privileges-empty">No directories yet. Create one in Directories.</div>{% endfor %}
+  {% elif tab == 'security' %}
+  <section class="privileges-card privileges-section">
+    <h2>Proxy protection</h2>
+    <p><strong>{{ 'Operator confirmation recorded' if proxy_confirmed else 'Confirmation required' }}</strong></p>
+    <p class="privileges-hint">Forward all <code>/user_files/</code> requests to FastAPI. Do not serve protected files directly through Nginx aliases, alternate routes or caches. Verify anonymous HTML and asset requests before setting <code>PRIVILEGES_STATIC_PROXY_CONFIRMED=1</code> and restarting FriPeri. This flag is an operator confirmation, not an automatic proxy test.</p>
+    <h3>Access controls</h3><p class="privileges-hint">Private grants are directory-scoped. Confirm applicant identity before approval. Keep external mappings limited to administrator-controlled files.</p>
   </section>
-  {% else %}
-  <div class="privileges-empty">No eligible directories found under <code>/static</code>.</div>
-  {% endfor %}
+  {% endif %}
 </main>
 {% endblock %}
