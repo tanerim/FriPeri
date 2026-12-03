@@ -134,7 +134,7 @@
   }
   function add(type) {
     if (blockCount(blocks()) >= 80) return message(t('limit'), true);
-    mutate(() => { const index = selected < 0 ? blocks().length : selected + 1; blocks().splice(index,0,newBlock(type)); selected = index; });
+    mutate(() => { const index = selected < 0 ? blocks().length : selected + 1; const created=newBlock(type); blocks().splice(index,0,created); selected = index; activeStructureBlock=created; });
     canvas.children[selected]?.scrollIntoView({block:'nearest',behavior:'smooth'});
     canvas.children[selected]?.querySelector('[contenteditable],input')?.focus({preventScroll:true});
   }
@@ -156,6 +156,7 @@
     mutate(()=>{
       selected=selected<0?blocks().length:selected+1;
       blocks().splice(selected,0,section);
+      activeStructureBlock=section;
     });
     canvas.children[selected]?.scrollIntoView({block:'nearest',behavior:'smooth'});
   };
@@ -1334,7 +1335,7 @@
     generator.classList.add('builder-section-svg-panel');
     background.append(generator);
     tools.append(layout,background);
-    if (hero) card.append(editHero(hero));
+    if (hero && !canvas.closest('.page-builder-refresh')) card.append(editHero(hero));
     // Section-level configuration belongs above the general block style row.
     card.insertBefore(tools,card.querySelector(':scope > .builder-style-controls'));
     const content = el('div','section-content builder-section-content');
@@ -1368,7 +1369,7 @@
       },'builder-section-add-button');
       addControls.append(addSection);
     }
-    if (hero) {
+    if (hero && !canvas.closest('.page-builder-refresh')) {
       const advanced=el('details','builder-section-panel builder-hero-advanced');
       advanced.append(el('summary','',t('hero_advanced')),content,addControls);
       advanced.open=advancedHeroes.has(block);
@@ -1466,11 +1467,14 @@
     group('content','Content settings',inBody(':scope > .builder-field, :scope > .builder-select, :scope > .builder-media-fields, :scope > .builder-image-link-settings, :scope > .builder-callout-media-fields, :scope > .builder-team-grid, :scope > .builder-ordered, :scope > .builder-table-tools, :scope > .builder-legacy-source'));
     group('style','Divider settings',inBody(':scope > .builder-divider-controls'));
     group('style','Table cells',inBody(':scope > .builder-cell-controls'));
-    // Rich text and other directly editable content remain on the canvas.
-    // Hero controls stay attached because their advanced-mode toggle owns them.
+    if(body && block.type==='legacy_html'){const preview=el('div','builder-legacy-preview','HTML block — edit source in Content.');body.append(preview);}
+    group('content','Add to section',direct(':scope > .builder-section-add-controls'));
+    if(body && ['list','table','team','stats','faq'].includes(block.type))group('content','Manage items',inBody(':scope > button'));
+    // Keep editable text on the canvas, with formatting and configuration in the inspector.
     const actions=card.querySelector(':scope > .builder-block-header > .builder-block-actions');
     if(actions) {
       const advanced=el('div','builder-inspector-actions');
+      advanced.append(...Array.from(actions.children));
       advanced.append(button('Rename block',()=>{
         const name=card.querySelector(':scope > .builder-block-header .builder-block-name');
         name?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
@@ -1643,6 +1647,7 @@
 
   function render() {
     if(blockInspector){blockInspector.replaceChildren();inspectedBlock=null;inspectedCard=null;}
+    canvas.classList.toggle('is-visual-canvas',Boolean(canvas.closest('.page-builder-refresh') && document.getElementById('builder-section-map')));
     canvas.replaceChildren();
     if (!blocks().length) { const empty = el('div','builder-empty');empty.append(el('span','builder-block-symbol','＋'),el('h2','',t('empty')),el('p','',t('add_help')));canvas.append(empty); }
     renderBlocks(blocks(),canvas,0);
@@ -1705,8 +1710,22 @@
     items.forEach((block,index) => {
       const card = el('section','builder-block'+(!depth && selected===index?' is-selected':''));
       structureCards.set(block,card);
+      if(canvas.classList.contains('is-visual-canvas')){
+        card.dataset.visualBlock=block.type;
+        card.tabIndex=0;
+        card.setAttribute('aria-label',t(block.type)+' block');
+        card.addEventListener('keydown',event=>{
+          if(event.target===card && (event.key==='Enter'||event.key===' ')){
+            event.preventDefault();highlightStructure(block);
+          }
+        });
+      }
       const selectCard=event=>{
         if(event.target.closest('.builder-block')!==card)return;
+        if(canvas.classList.contains('is-visual-canvas')){
+          let root=card;while(root.parentElement && root.parentElement!==canvas){const parent=root.parentElement.closest('.builder-block');if(!parent)break;root=parent;}
+          selected=Array.from(canvas.children).indexOf(root);
+        }
         highlightStructure(block);
       };
       card.addEventListener('click',selectCard);
