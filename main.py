@@ -13,6 +13,8 @@ import shutil
 import zipfile
 import sqlite3
 import tempfile
+import shlex
+import sys
 import time
 import xml.etree.ElementTree as ET
 from contextlib import asynccontextmanager
@@ -88,8 +90,11 @@ async def lifespan(application: FastAPI):
             moved = migrate_user_folders(STATIC_DIR, USER_FILES_DIR, conn)
         if moved:
             logging.getLogger(__name__).info("Migrated Privileges directories to user_files: %s", moved)
-    USER_FILES_DIR.mkdir(parents=True, exist_ok=True)
-    ROOT_FILES_DIR.mkdir(parents=True, exist_ok=True)
+    for directory in (USER_FILES_DIR, ROOT_FILES_DIR, BACKUP_DIR):
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            logging.getLogger(__name__).warning("Storage unavailable: %s", directory, exc_info=True)
     if is_initialized(DB_PATH):
         with get_db() as conn:
             install_root_file_schema(conn)
@@ -1190,7 +1195,7 @@ async def unblock_contact_sender(request: Request) -> Response:
 # ===========================
 
 BACKUP_DIR = BASE_DIR / "backups"
-BACKUP_DIR.mkdir(exist_ok=True)
+
 PROJECT_ROOT = BASE_DIR
 
 
@@ -3252,7 +3257,7 @@ async def first_run_gate(request: Request, call_next):
     if path.rstrip('/') == '/first-run':
         if initialized:
             return RedirectResponse('/', status_code=303) if request.method in ('GET', 'HEAD') else HTMLResponse('FriPeri is already initialized.', status_code=409)
-    elif not initialized and not path.startswith(('/static/', '/user_files/')):
+    elif not initialized and not path.startswith('/static/') and path != '/first-run/storage':
         return RedirectResponse('/first-run', status_code=303)
     return await call_next(request)
 
@@ -3274,11 +3279,57 @@ SETUP_FIELDS = (
 )
 
 
+def setup_storage_checks():
+    """Test actual writes as the running service, not the shell user."""
+    checks = []
+    for label, directory in (
+        ("Database", DB_PATH.parent), ("Media / uploads", UPLOAD_DIR),
+        ("User files", USER_FILES_DIR), ("Root files", ROOT_FILES_DIR),
+        ("Backups", BACKUP_DIR), ("Generated images", STATIC_DIR / "images"),
+    ):
+        item = {"label": label, "path": str(directory), "ok": False, "error": "", "command": ""}
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix=".friperi-check-", dir=directory) as probe:
+                path = Path(probe) / "write-test"
+                path.write_bytes(b"FriPeri")
+                if path.read_bytes() != b"FriPeri":
+                    raise OSError("Read-back check failed")
+            item["ok"] = True
+        except OSError as exc:
+            item["error"] = exc.strerror or str(exc)
+            if isinstance(exc, PermissionError) and hasattr(os, "getegid"):
+                import grp
+                try:
+                    group = grp.getgrgid(os.getegid()).gr_name
+                except KeyError:
+                    group = str(os.getegid())
+                # Only suggest commands for the configured target, never recursive changes.
+                target = shlex.quote(str(directory))
+                item["command"] = f"sudo mkdir -p -- {target}\\nsudo chgrp -- {shlex.quote(group)} {target}\\nsudo chmod g+rwx,g+s -- {target}"
+        checks.append(item)
+    return checks
+
+
+@app.post('/first-run/storage')
+async def recheck_setup_storage(request: Request):
+    if is_initialized(DB_PATH):
+        return JSONResponse({"error": "Already initialized"}, status_code=409)
+    if not _same_origin_admin_request(request):
+        return JSONResponse({"error": "Invalid origin"}, status_code=403)
+    form = await request.form()
+    token = str(form.get("setup_token", ""))
+    if not valid_contact_token(token) or not hmac.compare_digest(token, request.cookies.get("friperi_setup", "")):
+        return JSONResponse({"error": "Setup session expired. Reload the setup page."}, status_code=403)
+    return JSONResponse({"checks": setup_storage_checks()}, headers={"Cache-Control": "no-store"})
+
+
 def setup_page(request, values=None, errors=None, status=200):
     token = contact_token()
     response = templates.TemplateResponse(request=request, name='first_run.html', context={
         'values': values if values is not None else setup_defaults(), 'errors': errors or {},
         'fields': SETUP_FIELDS, 'setup_token': token,
+        'storage_checks': setup_storage_checks(), 'python_version': sys.version.split()[0],
     }, status_code=status)
     response.set_cookie('friperi_setup', token, httponly=True, samesite='strict', secure=request.url.scheme == 'https', max_age=7200)
     response.headers['Cache-Control'] = 'no-store'
@@ -3300,9 +3351,14 @@ async def create_friperi(request: Request):
         return setup_page(request, errors={'setup': 'The setup form expired. Please try again.'}, status=403)
     values = setup_defaults()
     for key, *_ in SETUP_FIELDS:
-        values[key] = str(form.get(key, '')).strip()
+        if key in form:
+            values[key] = str(form.get(key, '')).strip()
+    if 'hero_title_en' not in form:
+        values['hero_title_en'] = values['site_name']
     values['secondary_language'] = str(form.get('secondary_language', ''))
     values['hero_background_enabled'] = str(form.get('hero_background_enabled', '0'))
+    if not all(item['ok'] for item in setup_storage_checks()):
+        return setup_page(request, values, {'setup': 'Storage checks failed. Resolve the listed errors and recheck.'}, 400)
     try:
         initialize_database(DB_PATH, values, values['admin_username'],
                             str(form.get('admin_password', '')), str(form.get('password_confirmation', '')))
