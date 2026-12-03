@@ -3326,14 +3326,78 @@
       return [name,description,()=>story(name,palette),key];
     });
 
+    // Derive miniature page previews from the same block factory as insertion.
+    // No live content, external assets, editable controls or network requests.
+    function miniaturePage(doc,palette){
+      const preview=el('span','page-layout-miniature');
+      preview.setAttribute('aria-hidden','true');
+      preview.style.setProperty('--mini-paper',palette.paper);
+      preview.style.setProperty('--mini-ink',palette.dark);
+      preview.style.setProperty('--mini-accent',palette.primary);
+      const browser=el('span','mini-browser');
+      browser.append(el('span','mini-browser-dots','● ● ●'),el('span','mini-browser-address'));
+      preview.append(browser);
+      const viewport=el('span','mini-viewport');
+      const header=el('span','mini-site-header');
+      header.append(el('span','mini-brand','●'),el('span','mini-nav','Home   About   Contact'));
+      viewport.append(header);
+      function miniature(block,depth=0){
+        const node=el('span','mini-block mini-'+block.type);
+        const a=block.appearance||{};
+        if(block.foreground)node.style.color=block.foreground;
+        if(block.type==='section'){
+          node.dataset.layout=a.layout||'stack';
+          if(block.background)node.style.background=block.background;
+          else if(block.tone==='white')node.style.background='#ffffff';
+          else if(block.tone==='soft')node.style.background=palette.light;
+          if(a.svg_pattern&&a.svg_pattern!=='none'){
+            node.classList.add('mini-art');
+            node.style.setProperty('--mini-art',a.svg_primary||palette.primary);
+          }
+          if(a.edge==='wave')node.classList.add('mini-wave');
+          if(a.height_mode==='viewport'||a.landing_style==='hero')node.classList.add('mini-hero');
+          for(const child of block.children||[])node.append(miniature(child,depth+1));
+        }else if(block.type==='heading'){
+          node.classList.add('mini-'+(block.level||'h2'));
+          node.textContent=block.text||'';
+          if(block.accent){
+            const accent=el('span','mini-heading-accent',block.accent);
+            accent.style.color=a.accent_color||palette.highlight;
+            node.append(accent);
+          }
+        }else if(block.type==='text'){
+          const parsed=new DOMParser().parseFromString(block.html||'','text/html');
+          node.textContent=parsed.body.textContent||'';
+        }else if(block.type==='button'||block.type==='icon_button'){
+          node.textContent=block.text||'Explore more';
+          node.style.background=a.variant==='outline'?'transparent':a.button_background||palette.primary;
+          node.style.color=a.variant==='outline'?(block.foreground||'inherit'):a.button_text||'#ffffff';
+          if(a.variant==='outline')node.style.border='1px solid currentColor';
+        }else if(block.type==='brand_logo'){
+          node.append(el('span','mini-logo-mark','F'),el('span','mini-logo-title','FriPeri'));
+        }else if(block.type==='image'||block.type==='video'){
+          node.append(el('span','mini-image-mark','▧'));
+        }else if(block.type==='faq'){
+          for(const item of (block.items||[]).slice(0,3))node.append(el('span','mini-faq-row',(item.question||'Question')+'  +'));
+        }else{
+          for(const item of (block.items||[]).slice(0,4))node.append(el('span','mini-text-line',typeof item==='string'?item:item.label||item.name||item.value||''));
+        }
+        return node;
+      }
+      // Show all sections as a compact overview, clipping naturally at the frame.
+      for(const block of doc)viewport.append(miniature(block));
+      preview.append(viewport);
+      return preview;
+    }
+
     themedLayouts.forEach(([name,description,build,paletteId],i)=>{
       const item=button('',()=>{},'page-layout-tile');
       item.dataset.layoutIndex=String(i);
       const sketch=el('span','page-layout-sketch sketch-'+i);
       const palette=paletteLibrary[paletteId];
       item.dataset.palette=paletteId;
-      sketch.style.background='linear-gradient(135deg,'+palette.dark+','+palette.deep+')';
-      for(let k=0;k<4;k++){const piece=el('i');piece.style.background=[palette.accent,palette.light,palette.highlight,palette.paper][k];sketch.append(piece);}
+      sketch.className='page-layout-preview';
+      sketch.append(miniaturePage(build(),palette));
       item.append(sketch,el('strong','',name),el('small','',description));
       const paletteTag=el('span','page-layout-palette',palette.name);
       item.append(paletteTag);
