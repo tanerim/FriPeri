@@ -1693,8 +1693,30 @@
       nav.parentElement.classList.add('has-block-inspector');
       nav.parentElement.append(blockInspector);
     }
+    const shell=nav.parentElement;
+    if(canvas.closest('.page-builder-refresh') && !shell.querySelector(':scope > .builder-structure-toggle')){
+      const toggle=button('Page Structure',()=>{
+        const collapsed=shell.classList.toggle('is-structure-hidden');
+        toggle.setAttribute('aria-expanded',String(!collapsed));
+        toggle.title=collapsed?'Show Page Structure':'Hide Page Structure';
+        nav.hidden=collapsed;
+      },'builder-structure-toggle');
+      toggle.setAttribute('aria-controls',nav.id);
+      toggle.setAttribute('aria-expanded','true');
+      toggle.title='Hide Page Structure';
+      shell.prepend(toggle);
+      shell.classList.add('has-structure-toggle');
+    }
     nav.replaceChildren(el('strong','builder-tree-title','Page Structure'),
       el('p','builder-tree-help','Drag to reorder. Move right to nest, left to unnest.'));
+    if(shell.classList.contains('has-structure-toggle')){
+      const close=button('‹',()=>{
+        shell.querySelector(':scope > .builder-structure-toggle').click();
+        shell.querySelector(':scope > .builder-structure-toggle').focus();
+      },'builder-structure-close');
+      close.title='Hide Page Structure';close.setAttribute('aria-label','Hide Page Structure');
+      nav.prepend(close);
+    }
     const rows=[];
     function flatten(items,depth=0,parents=[]){
       items.forEach((block,index)=>{
