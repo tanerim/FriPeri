@@ -446,3 +446,19 @@
     grid-row:2;
   }
 }
+
+/* Highlight the optional focus-mode action in every page editor. */
+.hyperui-admin .page-builder-refresh #builder-focus.admin-secondary{
+  background:#5144c7;color:#fff;border:1px solid #4338a8;
+  font-weight:700;box-shadow:0 2px 5px #5144c726;
+}
+.hyperui-admin .page-builder-refresh #builder-focus.admin-secondary:hover{
+  background:#4338a8;color:#fff;border-color:#392da0;
+}
+.hyperui-admin .page-builder-refresh #builder-focus.admin-secondary[aria-pressed="true"]{
+  background:#312e81;color:#fff;border-color:#312e81;
+  box-shadow:inset 0 0 0 1px #ffffff55;
+}
+.hyperui-admin .page-builder-refresh #builder-focus.admin-secondary:focus-visible{
+  outline:3px solid #818cf8;outline-offset:3px;
+}
