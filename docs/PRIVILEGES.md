@@ -25,15 +25,9 @@ Verify all other Nginx `location` precedence, redirects, CDN rules and caches.
 Purge any cached private asset URLs. Ensure the underlying static directory is
 not exposed via a second vhost, file server or alternate URL.
 
-**Only after verification**, configure the FriPeri systemd service:
+Private mode is applied directly in the administration dashboard. No environment flag, manual confirmation or service restart is required. The deployment operator must still ensure that all protected file requests pass through FriPeri. The application cannot prevent a separately configured web server from exposing the underlying filesystem.
 
-```ini
-Environment=PRIVILEGES_STATIC_PROXY_CONFIRMED=1
-```
-
-Reload systemd and restart the app. Without this switch, the admin UI refuses
-to enable Private mode with HTTP 409. This setting records the operator's
-verification; it cannot inspect remote Nginx settings itself.
+All user-file responses are sent with no-store cache directives, including Public files that may later become Private. Purge previously cached responses; previously downloaded copies cannot be revoked.
 
 ## Test checklist
 
@@ -49,7 +43,7 @@ verification; it cannot inspect remote Nginx settings itself.
 7. Reset the password through Admin; old login sessions must be invalidated.
 8. Confirm `/user_files/images/` and other Public folders remain reachable.
 
-Private assets return `Cache-Control: private, no-store`.
+User-file responses return `Cache-Control: private, no-store, max-age=0`.
 
 ## Operational notes
 
