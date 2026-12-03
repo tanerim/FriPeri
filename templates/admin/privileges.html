@@ -79,7 +79,7 @@
     </div>
   </header>
   {% if not proxy_confirmed %}
-  <div class="privilege-banner" role="alert"><strong>Proxy protection required.</strong> Confirm that Nginx forwards all <code>/user_files/</code> requests to FastAPI, set <code>PRIVILEGES_STATIC_PROXY_CONFIRMED=1</code>, then restart FriPeri. Private mode stays disabled until confirmed.</div>
+  <div class="privilege-banner" role="alert"><strong>Proxy protection required.</strong> Complete the <a href="/admin/privileges?tab=security">Security verification checklist</a> before enabling Private mode.</div>
   {% endif %}
 
   {% set tab = active_tab if active_tab in ('directories','users','requests','mappings','security') else 'directories' %}
@@ -256,11 +256,31 @@
 </section>
 {% else %}<div class="privileges-empty">No directories yet. Create one in Directories.</div>{% endfor %}
   {% elif tab == 'security' %}
+  {% if security_saved == 'required' %}<div class="privilege-banner" role="alert">Complete proxy verification before enabling Private mode.</div>{% elif security_saved == 'confirm' %}<p class="privileges-success" role="status">Administrator confirmation saved. Private mode can now be enabled.</p>{% elif security_saved == 'revoke' %}<p class="privileges-success" role="status">Stored confirmation removed. Existing private policies remain private.</p>{% endif %}
   <section class="privileges-card privileges-section">
-    <h2>Proxy protection</h2>
+    <h2>Reverse proxy verification</h2>
     <p><strong>{{ 'Operator confirmation recorded' if proxy_confirmed else 'Confirmation required' }}</strong></p>
-    <p class="privileges-hint">Forward all <code>/user_files/</code> requests to FastAPI. Do not serve protected files directly through Nginx aliases, alternate routes or caches. Verify anonymous HTML and asset requests before setting <code>PRIVILEGES_STATIC_PROXY_CONFIRMED=1</code> and restarting FriPeri. This flag is an operator confirmation, not an automatic proxy test.</p>
-    <h3>Access controls</h3><p class="privileges-hint">Private grants are directory-scoped. Confirm applicant identity before approval. Keep external mappings limited to administrator-controlled files.</p>
+    <p class="privileges-hint">Website host: {{ proxy_host }}. This is a manual administrator attestation, not an automated security scan.</p>
+    {% if proxy_confirmation %}<p class="privileges-hint">Confirmed by {{ proxy_confirmation.confirmed_by }} on {{ proxy_confirmation.confirmed_at }}.</p>{% elif legacy_proxy_confirmation %}<p class="privileges-hint">Legacy environment confirmation is active. Remove the environment flag from your deployment to disable that override.</p>{% endif %}
+    <h3>Deployment checklist</h3>
+    <p class="privileges-hint">On every reverse proxy, forward /user_files/ requests to FriPeri. Never use a file alias, direct static origin or public cache for protected content. Example: adapt this location to your actual upstream.</p>
+    <pre style="white-space:pre-wrap;background:#f3f6fa;padding:14px;border-radius:8px">location ^~ /user_files/ {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+}</pre>
+    <p class="privileges-hint">Before confirming, inspect the active configuration on every proxy and test a harmless public file through the website. Verify that there is no second route to the underlying files. After enabling Private on a test folder, verify anonymous HTML redirects to login and anonymous asset requests return 403. Do not add sensitive files before those tests pass.</p>
+    <form method="post" action="/admin/privileges/security">
+      <input type="hidden" name="settings_token" value="{{ settings_token }}">
+      {% for key, label in [('routing','All /user_files/ requests pass through FriPeri, including nested assets.'),('alternate_paths','No aliases, alternate hosts or direct file routes expose protected storage.'),('cache','Proxy and CDN caching cannot expose protected responses; old cached content has been purged.'),('tested','I inspected the active configuration, tested harmless public access and will verify anonymous Private access before adding sensitive files.')] %}
+      <label style="display:flex;gap:10px;align-items:center;margin:12px 0;font-size:13px"><input type="checkbox" name="{{ key }}" value="yes" required style="min-height:auto">{{ label }}</label>
+      {% endfor %}
+      <button name="action" value="confirm" class="action-primary">Confirm proxy configuration</button>
+      {% if proxy_confirmation %}<button name="action" value="revoke" formnovalidate class="action-danger">Remove confirmation</button>{% endif %}
+    </form>
+    <p class="privileges-hint">Removing confirmation blocks new Private policies unless a legacy environment override is active. It never changes an existing Private directory to Public. Reverify after deployment or proxy changes.</p>
   </section>
   {% endif %}
 </main>
