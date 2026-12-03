@@ -280,3 +280,37 @@ def test_public_files_are_not_reusably_cached(app_site):
     assert client.get(url, headers={"If-None-Match": "*"}).status_code == 200
     set_private(client)
     assert client.get(url, headers={"If-None-Match": "*"}).status_code == 403
+
+
+def test_admin_file_manager_workflow(app_site):
+    client, db, folder = app_site
+    endpoint = "/admin/privileges/video_sorgu/files"
+    assert client.get(endpoint, params={"name": "app.js"}).status_code == 403
+    assert client.post(endpoint, data={"action": "mkdir", "name": "assets"}).status_code == 403
+    client.cookies.set("priv_admin_test", "yes")
+    def action(**values):
+        return client.post(endpoint, data={"settings_token": "admin-csrf", **values})
+    assert client.post(endpoint, data={"action": "mkdir", "name": "assets"}).status_code == 403
+    assert action(action="mkdir", name="assets").status_code == 303
+    assert (folder / "assets").is_dir()
+    response = client.post(endpoint, data={"settings_token": "admin-csrf", "action": "upload", "path": "assets"},
+                           files=[("files", ("test.txt", b"hello")), ("files", ("second.txt", b"world"))])
+    assert "file_saved=1" in response.headers["location"]
+    assert (folder / "assets/test.txt").read_bytes() == b"hello"
+    response = client.get(endpoint, params={"path": "assets", "name": "test.txt"})
+    assert response.content == b"hello"
+    assert response.headers["content-disposition"].startswith("attachment")
+    assert "file_saved=1" in action(action="rename", path="assets", name="test.txt", new_name="renamed.txt").headers["location"]
+    assert not (folder / "assets/test.txt").exists()
+    assert "file_error=" in action(action="rename", path="assets", name="renamed.txt", new_name="second.txt").headers["location"]
+    assert "file_error=" in action(action="delete", path="assets", name="renamed.txt").headers["location"]
+    assert "file_saved=1" in action(action="delete", path="assets", name="renamed.txt", confirm="yes").headers["location"]
+    assert not (folder / "assets/renamed.txt").exists()
+    assert "file_error=" in action(action="mkdir", path="../public_pages", name="escape").headers["location"]
+    (folder / "external").symlink_to(folder.parent / "public_pages", target_is_directory=True)
+    assert client.get(endpoint, params={"path":"external","name":"index.html"}).status_code == 404
+    assert "file_error=" in action(action="mkdir", path="external", name="escape").headers["location"]
+    assert not (folder.parent / "public_pages/escape").exists()
+    client.cookies.delete("priv_admin_test")
+    set_private(client)
+    assert client.get("/static/video_sorgu/assets/second.txt").status_code == 403
