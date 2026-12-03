@@ -1518,6 +1518,24 @@
             // Preserve the SVG details element: its toggle event controls preview generation.
             group('style',name,[item]);
           }
+        }else if(detail===layout){
+          const controls=nodes.find(n=>n.classList.contains('builder-appearance-controls'));
+          if(controls){
+            for(const [name,keys] of [
+              ['Layout',['layout','vertical_align']],
+              ['Dimensions',['surface','height_mode','content_width','min_height']],
+              ['Spacing',['padding_y','padding_x','gap','radius']]
+            ]){
+              const grid=el('div','builder-style-controls builder-inspector-compact-fields');
+              for(const key of keys){
+                const field=controls.querySelector('[data-setting="'+key+'"]');
+                if(field)grid.append(field);
+              }
+              group('style',name,[grid]);
+            }
+            group('advanced','Reset layout',Array.from(controls.children));
+          }
+          group('style','Other layout settings',nodes.filter(n=>n!==controls));
         }else group('style',title,nodes);
       }
       section.remove();
@@ -1641,11 +1659,31 @@
           panel.open=true;
           stage.replaceChildren(panel);
           visualInspectorChoices(panel);
+          if(block.type==='section'){
+            const refresh=()=>{
+              const mode=block.appearance?.height_mode;
+              const height=panel.querySelector('[data-setting="min_height"]');
+              if(height)height.hidden=mode!=='custom' && !Number(block.appearance?.min_height);
+            };
+            refresh();
+            panel.onchange=refresh;
+          }
           stage.scrollTop=0;
         };
         groups.forEach((panel,index)=>{
           const name=panel.querySelector(':scope > summary')?.textContent||'Settings';
-          const item=button(name,()=>show(index),'builder-inspector-page');
+          const item=button('',()=>show(index),'builder-inspector-page');
+          const iconMap={
+            'Layout':'grid-3x3-gap','Dimensions':'aspect-ratio','Spacing':'bounding-box',
+            'Background':'palette','Background image':'image','SVG background designer':'bezier2',
+            'General style':'sliders','Typography':'type','Highlight':'highlighter',
+            'Colors':'palette','Size & spacing':'arrows-angle-expand','Effects & layout':'stars',
+            'Content settings':'pencil-square','Text formatting':'text-paragraph',
+            'Heading level':'type-h1','Block management':'gear','Add to section':'plus-square',
+            'Reset layout':'arrow-counterclockwise','Reset appearance':'arrow-counterclockwise'
+          };
+          const icon=el('i','bi bi-'+(iconMap[name]||'sliders'));icon.setAttribute('aria-hidden','true');
+          item.append(icon,el('span','',name));item.title=name;
           menu.append(item);
         });
         if(groups.length>1)content.append(menu);
