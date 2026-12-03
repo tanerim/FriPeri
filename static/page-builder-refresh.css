@@ -1048,3 +1048,60 @@
     grid-template-columns:repeat(3,minmax(0,1fr));
   }
 }
+
+
+/* Collapsible structure tree. A narrow edge tab replaces the tree column,
+   without changing the canvas or inspector's data and selection state. */
+.hyperui-admin .page-builder-refresh .builder-tree-workspace.has-structure-toggle{
+  position:relative;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace > .builder-structure-toggle{
+  position:absolute;left:0;top:0;display:none;
+  writing-mode:vertical-rl;text-orientation:mixed;
+  background:#263746;color:#fff;border:1px solid #263746;
+  border-radius:0 8px 8px 0;padding:13px 7px;
+  min-width:30px;min-height:118px;font-size:12px;font-weight:700;
+  letter-spacing:.04em;cursor:pointer;z-index:6;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace > .builder-structure-toggle:focus-visible,
+.hyperui-admin .page-builder-refresh .builder-structure-close:focus-visible{
+  outline:3px solid #818cf8;outline-offset:2px;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace > .builder-structure-toggle:hover{
+  background:#4338a8;border-color:#4338a8;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace.is-structure-hidden > .builder-structure-toggle{
+  display:block;position:sticky;top:12px;grid-column:1;grid-row:1;
+  align-self:start;justify-self:start;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace.is-structure-hidden > .builder-section-map{
+  display:none!important;
+}
+.hyperui-admin .page-builder-refresh .builder-layout .builder-tree-workspace.has-block-inspector.is-structure-hidden{
+  grid-template-columns:30px minmax(0,1fr) minmax(250px,28%);
+  gap:10px;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace.has-block-inspector.is-structure-hidden > #builder-canvas{
+  grid-column:2;grid-row:1;
+}
+.hyperui-admin .page-builder-refresh .builder-tree-workspace.has-block-inspector.is-structure-hidden > .builder-block-inspector{
+  grid-column:3;grid-row:1;
+}
+.hyperui-admin .page-builder-refresh .builder-structure-close{
+  float:right;display:inline-flex;align-items:center;justify-content:center;
+  width:27px;height:27px;min-height:27px;padding:0;margin:0 0 5px 8px;
+  background:#263746;color:#fff;border:0;border-radius:5px;
+  font-size:23px;line-height:1;cursor:pointer;
+}
+.hyperui-admin .page-builder-refresh .builder-structure-close:hover{background:#4338a8}
+@media(max-width:1050px){
+  .hyperui-admin .page-builder-refresh .builder-layout .builder-tree-workspace.has-block-inspector.is-structure-hidden{
+    grid-template-columns:30px minmax(0,1fr);
+  }
+  .hyperui-admin .page-builder-refresh .builder-tree-workspace.has-block-inspector.is-structure-hidden > .builder-block-inspector{
+    grid-column:2;grid-row:1;
+  }
+  .hyperui-admin .page-builder-refresh .builder-tree-workspace.has-block-inspector.is-structure-hidden > #builder-canvas{
+    grid-column:2;grid-row:2;
+  }
+}
