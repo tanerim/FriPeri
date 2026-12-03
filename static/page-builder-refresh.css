@@ -901,3 +901,24 @@
 .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header > .builder-block-actions{
   margin-inline-start:auto;justify-content:flex-end;
 }
+
+
+/* Selected block toolbar participates in normal layout, never covers content.
+   Unselected expanded blocks reserve no editor chrome space. The selected
+   toolbar can wrap naturally in narrow/nested blocks without overlap. */
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed) > .builder-block-header{
+  position:static;inset:auto;display:none;
+  width:100%;max-width:100%;min-width:0;
+  box-sizing:border-box;margin:0;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block.is-structure-selected:not(.is-collapsed) > .builder-block-header,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed):focus-visible > .builder-block-header{
+  display:flex;visibility:visible;pointer-events:auto;
+  margin-bottom:8px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block > .builder-block-header > .builder-block-toggle{
+  min-width:0;max-width:100%;flex:0 1 auto;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block > .builder-block-header > .builder-block-actions{
+  min-width:0;max-width:100%;flex-wrap:wrap;
+}
