@@ -1599,7 +1599,15 @@
     if(!card || !canvas.contains(card))block=null;
     if(inspectedBlock===block && inspectedCard===card && blockInspector.childElementCount)return;
     inspectedBlock=block;inspectedCard=card;
-    blockInspector.replaceChildren(el('h3','builder-inspector-heading','Block Inspector'));
+    const title=el('div','builder-inspector-titlebar');
+    title.append(el('h3','builder-inspector-heading','Block Inspector'));
+    const close=button('›',()=>{
+      const toggle=blockInspector.parentElement.querySelector(':scope > .builder-inspector-toggle');
+      toggle?.click();toggle?.focus();
+    },'builder-structure-close builder-inspector-close');
+    close.title='Hide Block Inspector';close.setAttribute('aria-label',close.title);
+    title.append(close);
+    blockInspector.replaceChildren(title);
     if(!block){
       blockInspector.append(el('p','builder-inspector-empty','Select a block on the canvas or in Page Structure to edit its settings.'));
       return;
@@ -1691,7 +1699,19 @@
       blockInspector=el('aside','builder-block-inspector');
       blockInspector.setAttribute('aria-label','Block Inspector');
       nav.parentElement.classList.add('has-block-inspector');
-      nav.parentElement.append(blockInspector);
+      blockInspector.id='builder-block-inspector';
+      const shell=nav.parentElement;
+      const toggle=button('Block Inspector',()=>{
+        const collapsed=shell.classList.toggle('is-inspector-hidden');
+        toggle.setAttribute('aria-expanded',String(!collapsed));
+        toggle.title=collapsed?'Show Block Inspector':'Hide Block Inspector';
+        blockInspector.hidden=collapsed;
+        if(!collapsed)blockInspector.querySelector('.builder-inspector-close')?.focus();
+      },'builder-inspector-toggle');
+      toggle.setAttribute('aria-controls',blockInspector.id);
+      toggle.setAttribute('aria-expanded','true');
+      toggle.title='Hide Block Inspector';
+      shell.append(blockInspector,toggle);
     }
     const shell=nav.parentElement;
     if(canvas.closest('.page-builder-refresh') && !shell.querySelector(':scope > .builder-structure-toggle')){
@@ -1862,10 +1882,96 @@
     document.body.append(dialog);dialog.showModal();picker.focus();
   }
 
+  // Canvas drag uses the same block objects and undo checkpoints as tree moves.
+  let canvasDrag=null;
+  const canvasLocations=new WeakMap();
+  function clearCanvasDrop(){
+    canvas.querySelectorAll('[data-canvas-drop]').forEach(node=>delete node.dataset.canvasDrop);
+  }
+  function finishCanvasDrag(){
+    clearCanvasDrop();
+    canvas.classList.remove('is-canvas-dragging');
+    canvasDrag?.card.classList.remove('is-canvas-drag-source');
+    canvasDrag=null;
+  }
+  function canvasDropDestination(event,block,card,items){
+    if(!canvasDrag||canvasDrag.block===block||canvasDrag.card.contains(card))return null;
+    const source=canvasDrag;
+    const allowed=moveDestinations(source.block,source.items);
+    const rect=card.getBoundingClientRect();
+    const parent=card.parentElement.closest('.builder-block');
+    const parentLayout=parent?.querySelector(':scope > .custom-section')?.dataset.layout;
+    const horizontal=['two','three','six','split','reverse_split','actions'].includes(parentLayout)
+      && (getComputedStyle(card.parentElement).display==='flex'||getComputedStyle(card.parentElement).gridTemplateColumns.trim().split(/\s+/).length>1);
+    const fraction=horizontal?(event.clientX-rect.left)/Math.max(rect.width,1):(event.clientY-rect.top)/Math.max(rect.height,1);
+    const inside=block.type==='section'&&fraction>.25&&fraction<.75;
+    let destinationItems=inside?block.children:items;
+    let index=inside?destinationItems.length:items.indexOf(block)+(fraction>=.5?1:0);
+    let ancestors;
+    if(destinationItems===source.items){
+      ancestors=source.ancestors;
+    }else{
+      const dest=allowed.find(entry=>entry.items===destinationItems);
+      if(!dest)return null;
+      ancestors=dest.ancestors;
+    }
+    return {items:destinationItems,index,ancestors,mode:inside?'inside':horizontal?(fraction>=.5?'right':'left'):(fraction>=.5?'after':'before')};
+  }
+  function bindCanvasDrag(block,card,items,header){
+    const grip=el('button','builder-canvas-grip','⠿');
+    grip.type='button';grip.draggable=true;
+    grip.title='Drag block to reorder or move into a section';
+    grip.setAttribute('aria-label',grip.title);
+    header.prepend(grip);
+    grip.addEventListener('dragstart',event=>{
+      if(busy)return event.preventDefault();
+      event.stopPropagation();
+      const ancestors=[];
+      let parent=card.parentElement.closest('.builder-block');
+      while(parent){const entry=canvasLocations.get(parent);if(entry)ancestors.unshift(entry.block);parent=parent.parentElement.closest('.builder-block');}
+      canvasDrag={block,card,items,ancestors};
+      event.dataTransfer.effectAllowed='move';
+      event.dataTransfer.setData('text/plain','FriPeri block');
+      card.classList.add('is-canvas-drag-source');
+      canvas.classList.add('is-canvas-dragging');
+    });
+    grip.addEventListener('dragend',finishCanvasDrag);
+    card.addEventListener('dragover',event=>{
+      if(!canvasDrag||event.target.closest('.builder-block')!==card)return;
+      event.stopPropagation();event.preventDefault();
+      clearCanvasDrop();
+      const dest=canvasDropDestination(event,block,card,items);
+      event.dataTransfer.dropEffect=dest?'move':'none';
+      if(dest)card.dataset.canvasDrop=dest.mode;
+    });
+    card.addEventListener('dragleave',event=>{
+      if(!card.contains(event.relatedTarget))delete card.dataset.canvasDrop;
+    });
+    card.addEventListener('drop',event=>{
+      if(!canvasDrag||event.target.closest('.builder-block')!==card)return;
+      event.stopPropagation();event.preventDefault();
+      const source=canvasDrag;
+      const dest=canvasDropDestination(event,block,card,items);
+      finishCanvasDrag();
+      if(!dest)return;
+      const old=source.items.indexOf(source.block);
+      if(old<0)return;
+      const index=dest.index-(dest.items===source.items&&old<dest.index?1:0);
+      if(dest.items===source.items&&index===old)return;
+      mutate(()=>{
+        source.items.splice(old,1);
+        dest.items.splice(index,0,source.block);
+        dest.ancestors.forEach(b=>collapsedBlocks.delete(b));
+        activeStructureBlock=source.block;
+        selected=blocks().indexOf(dest.ancestors[0]||source.block);
+      });
+    });
+  }
   function renderBlocks(items, container, depth) {
     items.forEach((block,index) => {
       const card = el('section','builder-block'+(!depth && selected===index?' is-selected':''));
       structureCards.set(block,card);
+      canvasLocations.set(card,{block,items});
       if(canvas.classList.contains('is-visual-canvas')){
         card.dataset.visualBlock=block.type;
         card.tabIndex=0;
@@ -1993,6 +2099,7 @@
       transfer.disabled=moveDestinations(block,items).length===0;
       actions.append(up,down,transfer,copy,remove);
       header.append(actions); card.append(header);
+      if(canvas.classList.contains('is-visual-canvas'))bindCanvasDrag(block,card,items,header);
       const styles=el('div','builder-style-controls');
       for (const [key,values] of [['tone',['plain','soft','accent','dark','white','page','navigation','secondary','custom']],['align',['left','center','right']],['width',['normal','wide']]]) {
           const label=value=>{
