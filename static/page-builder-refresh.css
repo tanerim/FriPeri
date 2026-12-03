@@ -687,3 +687,107 @@
   grid-column:1/-1;height:9px;border:0;
   background:linear-gradient(90deg,currentColor 0 28%,transparent 28% 36%,currentColor 36% 64%,transparent 64% 72%,currentColor 72%);
 }
+
+
+/* Visual canvas: editor wrappers no longer impose white cards and form spacing
+   on the published composition. Inspector owns configuration and actions. */
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas{
+  background:var(--color-page-bg,#fff);padding:10px;min-height:500px;
+  border:1px solid #cbd5e1;border-radius:10px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block{
+  position:relative;min-width:0;max-width:100%;margin:0;
+  padding:0;border:0;border-radius:0;background:transparent;color:inherit;
+  overflow:visible;box-shadow:none;outline:1px solid transparent;outline-offset:-1px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:hover{
+  outline-color:#818cf866;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block.is-structure-selected{
+  outline:2px solid #5144c7;outline-offset:-2px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:focus-visible{
+  outline:2px solid #5144c7;outline-offset:-2px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed) > .builder-block-header{
+  position:absolute;top:0;left:0;z-index:5;
+  width:max-content;max-width:100%;padding:0;margin:0;
+  background:#5144c7;color:#fff;border:0;border-radius:0 0 5px 0;
+  visibility:hidden;pointer-events:none;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block.is-structure-selected > .builder-block-header,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:focus-visible > .builder-block-header{
+  visibility:visible;pointer-events:auto;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header .builder-block-toggle{
+  min-height:22px;padding:3px 7px;color:inherit;gap:4px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block-header .builder-block-name{
+  color:inherit;font-size:10px;font-weight:650;letter-spacing:0;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block:not(.is-collapsed) > .builder-block-header .builder-block-actions{
+  display:none;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block.is-collapsed > .builder-block-header{
+  position:static;visibility:visible;pointer-events:auto;
+  background:#eef2f7;color:#334155;border:1px solid #cbd5e1;
+  padding:5px 8px;border-radius:5px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block > .custom-block{
+  box-sizing:border-box;max-width:100%;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-section-content > .builder-block > .custom-block{
+  width:100%;max-width:none;margin:0;color:var(--text-color,inherit);
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-section-content > .builder-block > .custom-block.tone-plain:not(.custom-section):not(.custom-divider){
+  padding:0;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-section-content > .builder-block > .custom-section.tone-plain{
+  padding-block:min(var(--block-padding-y,0px),12vw);
+  padding-inline:min(var(--block-padding-x,0px),8vw);
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section > .builder-section-content{
+  width:min(100%,var(--block-content-width,1240px));max-width:none;
+  margin-inline:auto;min-width:0;gap:var(--block-gap,24px);
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-section-content > .builder-block{
+  width:auto;min-width:0;max-width:100%;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-layout=actions] > .builder-section-content > .builder-block > .custom-block{
+  width:auto;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-editable:not(:focus){
+  outline:none;border-color:transparent;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-repeat-item{
+  border:0;padding:0;background:transparent;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-repeat-item > .builder-tool,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-list li > .builder-tool{
+  opacity:0;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block.is-structure-selected > .custom-block .builder-tool,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-tool:focus-visible{
+  opacity:1;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-canvas .builder-media-placeholder,
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-media-placeholder{
+  min-height:120px;font-size:16px;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-legacy-preview{
+  padding:18px;border:1px dashed #94a3b8;color:#475569;background:#f8fafc;
+  font-size:12px;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-inspector-actions{
+  display:flex;flex-wrap:wrap;gap:6px;padding:10px;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-section-add-controls{
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;
+  padding:10px;min-width:0;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-section-add-label{
+  display:grid;gap:5px;min-width:0;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-section-add-select{
+  width:100%;min-width:0;
+}
