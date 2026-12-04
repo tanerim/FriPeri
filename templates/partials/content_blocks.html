@@ -95,7 +95,7 @@
         </div>
       </div>
     {% elif block.type == 'stats' %}
-      <dl class="custom-stats-grid">{% for item in block['items'] %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}</dl>
+      <dl class="custom-stats-grid"{% if appearance.get('count_up') == 'yes' %} data-count-up="yes"{% endif %}>{% for item in block['items'] %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}</dl>
     {% elif block.type == 'team' %}
       <div class="custom-team-grid">
         {% for member in block['items'] %}
