@@ -137,7 +137,7 @@ APPEARANCE_FIELDS = {
     'quote': {'font_size': (12, 72), 'attribution_size': (10, 36), 'quote_color': 'color',
               'attribution_color': 'color', 'border_color': 'color', 'border_width': (0, 12),
               'font_style': ('normal', 'italic')},
-    'stats': {'value_color': 'color', 'label_color': 'color', 'card_background': 'color',
+    'stats': {'count_up': ('yes', 'no'), 'value_color': 'color', 'label_color': 'color', 'card_background': 'color',
               'value_size': (16, 120), 'label_size': (10, 48), 'columns': (1, 4),
               'gap': (0, 64), 'padding': (0, 64)},
 }
