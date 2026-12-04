@@ -422,7 +422,9 @@
     dialog.showModal();search.focus();load();
   }
   function libraryButton(callback) {
-    return button('Choose from Media Library',()=>chooseMedia(callback));
+    const pick=button('',()=>chooseMedia(callback),'builder-tool builder-media-library-button');
+    const icon=el('i','bi bi-images');icon.setAttribute('aria-hidden','true');
+    pick.append(icon,el('span','','Choose from Media Library'));return pick;
   }
   async function upload(file, block, onUploaded = null) {
     if (!file) return;
@@ -916,7 +918,7 @@
       ['ratio',['original','square','four_three','three_two','wide','portrait','cinema']],
       ['fit',['cover','contain','fill','scale-down']],
       ['position',['center','top','bottom','left','right','top_left','top_right','bottom_left','bottom_right']],
-      ['width_mode',['auto','full','custom']],['width_px',100,1920,640],
+      ['width_mode',['auto','full','custom','percent']],['width_percent',1,100,50],['width_px',100,1920,640],
       ['height_px',0,1200,0],['radius',0,120,14],
       ['border_width',0,16,0],['border_color','color','#dae3ec'],
       ['frame_background','color','#ffffff'],['padding',0,80,0],
@@ -962,7 +964,7 @@
       const variable = '--block-'+key.replaceAll('_','-');
       if (value === undefined) body.style.removeProperty(variable);
       else {
-        const unit = key.endsWith('_opacity') ? '%' : typeof value === 'number' && key !== 'columns' ? 'px' : '';
+        const unit = (key.endsWith('_opacity') || key==='width_percent') ? '%' : typeof value === 'number' && key !== 'columns' ? 'px' : '';
         body.style.setProperty(variable, value + unit);
       }
     }
@@ -1099,7 +1101,7 @@
       label.dataset.setting=key;
       const imageLabels={
         ratio:'Aspect ratio',fit:'Image fitting',position:'Focal position',
-        width_mode:'Image width',width_px:'Custom width',height_px:'Fixed height (0 = auto)',
+        width_mode:'Image width',width_percent:'Image width',width_px:'Custom width',height_px:'Fixed height (0 = auto)',
         radius:'Corner radius',border_width:'Border width',border_color:'Border color',
         frame_background:'Frame background',padding:'Frame padding',shadow:'Shadow',
         hover:'Hover effect',image_action:'Click action',caption_align:'Caption alignment',
@@ -1126,7 +1128,7 @@
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
         block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
-      label.append(el('span','',labelText+(typeof kind === 'number' && key !== 'columns' ? (key.endsWith('_opacity') ? ' (%)' : ' (px)') : '')));
+      label.append(el('span','',labelText+(typeof kind === 'number' && key !== 'columns' ? ((key.endsWith('_opacity') || key==='width_percent') ? ' (%)' : ' (px)') : '')));
       let input;
       if(Array.isArray(kind)) {
         input=el('select'); input.add(new Option(key==='accent_new_line'?'Theme default — new line':t('theme_default'),''));
@@ -1135,7 +1137,7 @@
           three_two:'Photo (3:2)',wide:'Widescreen (16:9)',portrait:'Portrait (3:4)',
           cinema:'Cinematic (21:9)',scale_down:'Scale down',top_left:'Top left',
           top_right:'Top right',bottom_left:'Bottom left',bottom_right:'Bottom right',
-          auto:'Automatic',custom:'Custom pixels',link:'Open URL',
+          auto:'Automatic',custom:'Custom pixels',percent:'Percentage',link:'Open URL',
           lightbox:'Open image lightbox',eager:'Eager (above the fold)',
           lazy:'Lazy (recommended)',high:'High',low:'Low'
         };
@@ -1180,9 +1182,10 @@
   }
   function imageAppearanceControls(block,body) {
     const groups=[
-      ['Size & crop', ['ratio','fit','position','width_mode','width_px','height_px']],
+      ['Size & crop', ['ratio','fit','position','width_mode','width_percent','width_px','height_px']],
       ['Frame & effects', ['radius','border_width','border_color','frame_background','padding','shadow','hover']],
-      ['Interaction & performance', ['image_action','caption_align','caption_size','loading','decoding','fetch_priority']]
+      ['Caption', ['caption_align','caption_size']],
+      ['Interaction & performance', ['image_action','loading','decoding','fetch_priority']]
     ];
     const wrapper=el('div','builder-image-appearance');
     for(const [title,names] of groups){
@@ -1633,6 +1636,7 @@
       if(values.length>8||selectNode.multiple)continue;
       const wrapper=el('div','builder-visual-choice-field');
       if(field.dataset.setting)wrapper.dataset.setting=field.dataset.setting;
+      if(field.dataset.generalSetting)wrapper.dataset.generalSetting=field.dataset.generalSetting;
       const label=field.querySelector(':scope > span')?.textContent||'Options';
       wrapper.append(el('span','builder-visual-choice-label',label));
       const choices=el('div','builder-visual-choices'+(key==='layout'?' is-layout-choice':''));
@@ -1736,7 +1740,7 @@
       const level=styles.lastElementChild;
       if(level)group('content','Heading level',[level]);
     }
-    if(styles)group('style','General style',[styles]);
+    if(styles){styles.classList.add('builder-general-style');group('style','General style',[styles]);}
     const appearance=direct(':scope > .builder-appearance-controls, :scope > .builder-image-appearance, :scope > .builder-callout-appearance');
     const partitions=[
       ['Typography',/^(font_|title_(size|weight|style|font|decoration)|body_(size|weight|style|decoration)|value_size|label_size|attribution_size|caption_size)/],
@@ -1751,7 +1755,7 @@
           if(detail.tagName==='DETAILS'){
             const title=detail.querySelector(':scope > summary')?.textContent||'Appearance';
             const nodes=Array.from(detail.children).filter(n=>n.tagName!=='SUMMARY');
-            group(title==='Interaction & performance'?'advanced':'style',title,nodes);
+            group('style',title,nodes);
           }else group('style','Appearance',[detail]);
         }
         panel.remove();continue;
@@ -1876,6 +1880,15 @@
             refresh();
             panel.onchange=refresh;
           }
+          if(block.type==='image'){
+            const refreshImageWidth=()=>{
+              const mode=block.appearance?.width_mode||'auto';
+              for(const [key,show] of [['width_px',mode==='custom'],['width_percent',mode==='percent']]){
+                const node=panel.querySelector('[data-setting="'+key+'"]');if(node)node.hidden=!show;
+              }
+            };
+            refreshImageWidth();panel.addEventListener('change',refreshImageWidth);
+          }
           stage.scrollTop=0;
         };
         groups.forEach((panel,index)=>{
@@ -1887,7 +1900,7 @@
             'General style':'sliders','Typography':'type','Highlight':'highlighter',
             'Colors':'palette','Size & spacing':'arrows-angle-expand','Effects & layout':'stars',
             'Content settings':'pencil-square','Text formatting':'text-paragraph',
-            'Heading level':'type-h1','Block management':'gear','Add to section':'plus-square',
+            'Size & crop':'aspect-ratio','Frame & effects':'bounding-box','Caption':'card-text','Interaction & performance':'speedometer2','Heading level':'type-h1','Block management':'gear','Add to section':'plus-square',
             'Reset layout':'arrow-counterclockwise','Reset appearance':'arrow-counterclockwise'
           };
           const icon=el('i','bi bi-'+(iconMap[name]||'sliders'));icon.setAttribute('aria-hidden','true');
@@ -2539,7 +2552,7 @@
       header.append(actions); card.append(header);
       if(canvas.classList.contains('is-visual-canvas'))bindCanvasDrag(block,card,items,header);
       const styles=el('div','builder-style-controls');
-      for (const [key,values] of [['tone',['plain','soft','accent','dark','white','page','navigation','secondary','custom']],['align',['left','center','right']],['width',['normal','wide']]]) {
+      for (const [key,values] of [['tone',['plain','soft','accent','dark','white','page','navigation','secondary','custom']],['width',['normal','wide']],['align',['left','center','right']]]) {
           const label=value=>{
             if(key!=='tone')return t(value);
             return ({
@@ -2548,9 +2561,10 @@
               navigation:'Theme navigation color',secondary:'Theme secondary accent',custom:'Custom color'
             })[value]||t(value);
           };
-          styles.append(select(t(key),block[key],values.map(v=>[v,label(v)]),v=>{
-            block[key]=v;
-          }));
+          const control=select(t(key),block[key],values.map(v=>[v,label(v)]),v=>{block[key]=v;});
+          control.dataset.generalSetting=key;
+          if(key==='tone')control.querySelector('span').textContent='Background';
+          styles.append(control);
         }
       // Text/color picker — always available for any block type
       if(block.type!=='divider'){
