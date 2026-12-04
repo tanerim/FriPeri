@@ -154,7 +154,17 @@ APPEARANCE_FIELDS = {
               'font_style': ('normal', 'italic')},
     'stats': {'count_up': ('yes', 'no'), 'value_color': 'color', 'label_color': 'color', 'card_background': 'color',
               'value_size': (16, 120), 'label_size': (10, 48), 'columns': (1, 4),
-              'gap': (0, 64), 'padding': (0, 64)},
+              'gap': (0, 64), 'padding': (0, 64),
+              'stats_style': ('classic', 'minimal', 'band', 'cards', 'editorial'),
+              'stats_align': ('inherit', 'left', 'center', 'right'),
+              'value_weight': ('normal', 'medium', 'semibold', 'bold', 'heavy'),
+              'label_weight': ('normal', 'medium', 'semibold', 'bold'),
+              'value_family': ('inherit', 'sans', 'serif', 'monospace'),
+              'label_family': ('inherit', 'sans', 'serif', 'monospace'),
+              'stats_divider': ('none', 'line'), 'divider_color': 'color',
+              'border_width': (0, 8), 'border_color': 'color', 'radius': (0, 80),
+              'shadow': ('none', 'soft', 'medium'), 'icon_color': 'color', 'icon_size': (12, 80),
+              'mobile_columns': ('one', 'two')},
 }
 
 
@@ -526,7 +536,7 @@ def _validate_blocks(data, depth, remaining, anchors):
             items = item.get('items', [])
             if not isinstance(items, list) or len(items) > (8 if kind in {'stats', 'team'} else 20):
                 raise ValueError('Invalid block items')
-            fields = ({'value': 100, 'label': 500} if kind == 'stats'
+            fields = ({'value': 100, 'label': 500, 'prefix': 30, 'suffix': 30} if kind == 'stats'
                       else {'name': 200, 'title': 300} if kind == 'team'
                       else {'question': 500, 'answer': 5000})
             block['items'] = []
@@ -534,6 +544,9 @@ def _validate_blocks(data, depth, remaining, anchors):
                 if not isinstance(entry, dict):
                     raise ValueError('Invalid block item')
                 member = {key: text(entry.get(key, ''), limit) for key, limit in fields.items()}
+                if kind == 'stats':
+                    icon = entry.get('icon', '')
+                    member['icon'] = icon if icon in ICON_BUTTON_NAMES else ''
                 if kind == 'team':
                     raw_photo = text(entry.get('photo', ''), 2048)
                     member['photo'] = safe_url(raw_photo, media=True)
