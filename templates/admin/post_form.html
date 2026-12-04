@@ -1,6 +1,6 @@
 {% extends "admin/about.html" %}
 {% block content %}
-<main id="admin-content" class="admin-settings-page post-content-builder" tabindex="-1">
+<main id="admin-content" class="admin-settings-page page-content-builder post-content-builder page-builder-refresh post-builder-refresh" tabindex="-1">
  <div class="admin-settings-container">
   <form id="page-details" class="settings-form-v3 content-editor-form" method="post" action="{{ action }}" enctype="multipart/form-data">
    <input type="hidden" name="creation_key" value="{{ creation_key }}">
@@ -71,8 +71,8 @@
             </div>
           </div>
         </section>
-   {% include 'admin/custom_home.html' %}
   </form>
+  <div class="settings-form-v3 homepage-settings-form">{% include 'admin/custom_home.html' %}</div>
  </div>
 </main>
 {% endblock %}
