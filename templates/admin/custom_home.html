@@ -33,13 +33,12 @@
       <div class="builder-actions"><button type="button" class="admin-secondary" id="builder-undo">↶ {{ t(lang, 'builder.undo') }}</button><button type="button" class="admin-secondary" id="builder-redo">↷ {{ t(lang, 'builder.redo') }}</button><span id="builder-dirty">{{ t(lang, 'builder.ready') }}</span></div>
     </div>
 {% else %}
-    <div class="builder-topbar">
-      <label>{{ t(lang, 'language.title') }} <select id="builder-language">{% for language in languages %}<option value="{{ language.suffix }}">{{ language.name }}</option>{% endfor %}</select></label>
+    <div class="builder-topbar page-compact-toolbar">
+      <label class="page-compact-language">{{ t(lang, 'language.title') }} <select id="builder-language">{% for language in languages %}<option value="{{ language.suffix }}">{{ language.name }}</option>{% endfor %}</select></label>
       <div class="builder-actions"><button type="button" class="admin-secondary" id="builder-undo">↶ {{ t(lang, 'builder.undo') }}</button><button type="button" class="admin-secondary" id="builder-redo">↷ {{ t(lang, 'builder.redo') }}</button><span id="builder-dirty">{{ t(lang, 'builder.ready') }}</span></div>
     </div>
 {% endif %}
     <div class="builder-layout">
-      {% if builder_page|default('home') != 'post' %}
         <div class="builder-workspace-tools" role="toolbar" aria-label="Page builder tools">
           <div class="builder-workspace-tools-main">
             <strong>Page structure</strong>
@@ -52,7 +51,6 @@
             <button type="button" class="admin-secondary" id="builder-focus" aria-pressed="false" aria-controls="builder-canvas">Focus canvas</button>
           </div>
         </div>
-      {% endif %}
       <aside class="admin-card builder-palette">
         <h2>{{ t(lang, 'builder.add') }}</h2><p>{{ t(lang, 'builder.add_help') }}</p>
         <div id="builder-section-presets" class="builder-section-presets"></div>
@@ -62,9 +60,7 @@
         <p class="builder-help">{{ t(lang, 'builder.media_help') }}</p>
       </aside>
       <div class="builder-workspace">
-        {% if builder_page|default('home') != 'post' %}
         <nav class="builder-section-map" id="builder-section-map" aria-label="Jump to page section"></nav>
-        {% endif %}
         <div id="builder-canvas" class="builder-canvas" style="--color-accent: {{ design_vars.color_accent_primary }}; --color-nav: {{ design_vars.color_nav }}; --color-nav-hover: {{ design_vars.color_nav_hover }}; --color-feature-bg: {{ design_vars.color_feature_bg }}; --color-feature-text: {{ design_vars.color_feature_text }}; --color-accent-secondary: {{ design_vars.color_accent_secondary }}; --color-page-bg: {{ design_vars.color_page_bg }}; --color-feature-border: {{ design_vars.color_feature_border }}; --color-separator-1: {{ design_vars.color_separator_1 }}; --color-separator-2: {{ design_vars.color_separator_2 }}; --color-separator-3: {{ design_vars.color_separator_3 }};"></div></div>
     </div>
   <dialog id="builder-remove-dialog" aria-labelledby="builder-remove-title" aria-describedby="builder-remove-help">
