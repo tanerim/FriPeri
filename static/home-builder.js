@@ -4144,11 +4144,13 @@
     saveButton.click();
   });
   saveButton.addEventListener('click',async()=>{
+    const requestedAction = forcedPostStatus || 'publish';
+    forcedPostStatus = null;
     if(busy) return;
     if (page === 'post' && details) {
       const statusField = details.querySelector('[name="status"]');
       if (statusField) {
-        statusField.value = forcedPostStatus || 'published';
+        statusField.value = requestedAction === 'draft' ? 'draft' : 'published';
         statusField.dispatchEvent(new Event('change', {bubbles: true}));
       }
       forcedPostStatus = null;
@@ -4161,6 +4163,7 @@
     }
     checkpoint();const data=formData(),sent=snapshot(),sentMetadata=metadata();
     if(details) new FormData(details).forEach((value,key)=>data.set(key,value));
+    if(page === 'page') data.set('save_action',requestedAction);
     Object.entries(documents).forEach(([suffix,doc])=>data.set(contentPrefix+suffix,JSON.stringify(doc)));
     busy++;updateStatus();message(t('saving'));
     try {const response=await fetch(endpoint,{method:'POST',body:data});const result=await responseJSON(response);if(!response.ok)throw new Error(result.error||t('error'));saved=sent;savedMetadata=sentMetadata;message(result.message);
@@ -4171,7 +4174,7 @@
           savedMetadata=metadata();
         }
       }
-      if(result.url && page === 'page'){const link=document.getElementById('page-public-link');link.href=result.url;link.hidden=false;}if(page === 'home') document.dispatchEvent(new CustomEvent('homepage:saved', {detail:'custom'}));}
+      if(result.url && page === 'page'){const link=document.getElementById('page-public-link');link.href=result.url;link.hidden=false;if(saveDraftButton)saveDraftButton.hidden=true;}if(page === 'home') document.dispatchEvent(new CustomEvent('homepage:saved', {detail:'custom'}));}
     catch(error){message(error.message||t('error'),true);}finally{busy--;updateStatus();}
   });
   const dialog=document.getElementById('builder-preview-dialog'),frame=document.getElementById('builder-preview-frame');
