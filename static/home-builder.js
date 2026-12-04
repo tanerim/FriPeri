@@ -1011,7 +1011,7 @@
       ['title_font',['inherit','sans','serif','monospace']]
     ],
     quote: [['font_size',12,72,28],['attribution_size',10,36,14],['quote_color','color','#17243b'],['attribution_color','color','#65738a'],['border_color','color','#65738a'],['border_width',0,12,3],['font_style',['normal','italic']]],
-    stats: [['value_color','color','#17243b'],['label_color','color','#65738a'],['card_background','color','#ffffff'],['value_size',16,120,48],['label_size',10,48,14],['columns',1,4,3],['gap',0,64,24],['padding',0,64,0]]
+    stats: [['stats_style',['classic','minimal','band','cards','editorial']],['stats_align',['inherit','left','center','right']],['value_weight',['normal','medium','semibold','bold','heavy']],['value_family',['inherit','sans','serif','monospace']],['label_weight',['normal','medium','semibold','bold']],['label_family',['inherit','sans','serif','monospace']],['stats_divider',['none','line']],['divider_color','color','#dbe3ec'],['border_width',0,8,1],['border_color','color','#dbe3ec'],['radius',0,80,12],['shadow',['none','soft','medium']],['icon_color','color','#286e7a'],['icon_size',12,80,28],['mobile_columns',['one','two']],['value_color','color','#17243b'],['label_color','color','#65738a'],['card_background','color','#ffffff'],['value_size',16,120,48],['label_size',10,48,14],['columns',1,4,3],['gap',0,64,24],['padding',0,64,0]]
   };
   function applyAppearance(block, body) {
     for (const [key] of appearanceFields[block.type] || []) {
@@ -1055,6 +1055,10 @@
     }
     body.dataset.buttonWidth = block.appearance?.width_mode || 'auto';
     body.dataset.statsColumns = block.appearance?.columns ?? '';
+    if(block.type==='stats'){
+      const a=block.appearance||{};
+      for(const [key,def] of Object.entries({stats_style:'classic',stats_align:'inherit',value_weight:'bold',value_family:'inherit',label_weight:'normal',label_family:'inherit',stats_divider:'default',shadow:'default',mobile_columns:'one'}))body.dataset[key.replace(/_([a-z])/g,(_,v)=>v.toUpperCase())]=a[key]||def;
+    }
     if(block.type==='team'){
       const settings=block.appearance||{};
       body.dataset.teamDirection=settings.direction||'vertical';
@@ -1195,7 +1199,8 @@
         line_color:'Divider color',text_color:'Text color'
       };
       const highlightLabels={font_family:'Font family',font_style:'Font style',line_height:'Line height',letter_spacing:'Letter spacing',text_transform:'Letter case',max_width:'Heading max width',accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
-      const labelText=({edge:'Legacy bottom edge',edge_color:'Legacy edge color'}[key]) || ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')] && /^edge_(top|bottom)_/.test(key) ? ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')]) : undefined) || ({layer_mode:'Position mode',layer_overlap:'Overlap previous section',layer_x:'Horizontal offset',layer_y:'Vertical offset',layer_order:'Layer order',surface_opacity:'Background opacity',layer_mobile:'On narrow screens',grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
+      const statsLabels={stats_style:'Statistics layout',stats_align:'Item alignment',value_weight:'Value weight',value_family:'Value font',label_weight:'Label weight',label_family:'Label font',stats_divider:'Item dividers',divider_color:'Divider color',mobile_columns:'Mobile columns',radius:'Card radius',shadow:'Card shadow',icon_size:'Icon size',icon_color:'Icon color',border_width:'Card border width',border_color:'Card border color'};
+      const labelText=(block.type==='stats'?statsLabels[key]:undefined) || ({edge:'Legacy bottom edge',edge_color:'Legacy edge color'}[key]) || ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')] && /^edge_(top|bottom)_/.test(key) ? ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')]) : undefined) || ({layer_mode:'Position mode',layer_overlap:'Overlap previous section',layer_x:'Horizontal offset',layer_y:'Vertical offset',layer_order:'Layer order',surface_opacity:'Background opacity',layer_mobile:'On narrow screens',grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
         block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
@@ -1219,7 +1224,9 @@
           'arrow-right-light':'Right Arrow — Light','arrow-right-heavy':'Right Arrow — Heavy'
         };
         kind.forEach(value=>input.add(new Option(
-          key==='layer_mode' ? ({normal:'Normal flow',overlap:'Overlap / offset'}[value])
+          key==='stats_style' ? ({classic:'Classic (original)',minimal:'Minimal',band:'Statistics band',cards:'Statistics cards',editorial:'Editorial'}[value])
+          : key==='mobile_columns' ? ({one:'One column',two:'Two columns'}[value])
+          : key==='layer_mode' ? ({normal:'Normal flow',overlap:'Overlap / offset'}[value])
           : key==='layer_order' ? ({back:'Behind',normal:'Normal',front:'In front'}[value])
           : key==='layer_mobile' ? ({reset:'Reset offsets',keep:'Keep offsets'}[value])
           : key==='accent_type' ? ({line:'Classic line',double:'Double line',gradient:'Soft gradient'}[value]||value)
@@ -3133,6 +3140,18 @@
         const keys=block.type==='stats'?['value','label']:['question','answer'];
         block.items.forEach((item,i)=>{
           const row=el('div','builder-repeat-item');
+          if(block.type==='stats'){
+            const decoration=el('div','builder-stat-decoration');
+            const icon=el('i','bi custom-stat-icon');
+            const refresh=()=>{icon.className='bi custom-stat-icon'+(item.icon?' bi-'+item.icon:'');icon.hidden=!item.icon;};refresh();icon.setAttribute('aria-hidden','true');
+            const options=['','people','globe','graph-up','bar-chart','star','heart','check-circle','clock','download','book','database','lightning-charge','shield-check','mortarboard','gear'];
+            const picker=select('Icon',item.icon||'',options.map(v=>[v,v||'None']),v=>{item.icon=v;refresh();change();});
+            decoration.append(picker,field('Prefix',item.prefix||'',v=>{item.prefix=v;prefix.textContent=v;change();}),field('Suffix',item.suffix||'',v=>{item.suffix=v;suffix.textContent=v;change();}));
+            const prefix=el('span','custom-stat-prefix',item.prefix||'');const suffix=el('span','custom-stat-suffix',item.suffix||'');
+            const value=el('div','custom-stat-value');value.append(prefix,editable('span',item.value,t('value'),v=>{item.value=v;}),suffix);
+            row.append(icon,value,editable('p',item.label,t('stat_label'),v=>{item.label=v;}));row.lastElementChild.classList.add('custom-stat-label');
+            row.append(decoration,button(t('remove'),()=>mutate(()=>block.items.splice(i,1))));group.append(row);return;
+          }
           keys.forEach(key=>{const itemNode=editable(key==='value'?'strong':'p',item[key],t(key==='label'?'stat_label':key),v=>{item[key]=v;});if(block.type==='stats')itemNode.classList.add('custom-stat-'+key);row.append(itemNode);});
           row.append(button(t('remove'),()=>mutate(()=>block.items.splice(i,1))));group.append(row);
         });
