@@ -87,9 +87,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const fileNameLabel = document.getElementById('file-upload-name');
   const clearBtn = document.getElementById('clear-image-btn');
 
+  const libraryURL = document.getElementById('cover-media-url');
   let originalImage = imagePreviewImg?.getAttribute('src') || '';
   let cropSource = originalImage, applyingCrop = false;
+  document.addEventListener('content:image-library-selected', event => {
+    if (!libraryURL || !imageInput) return;
+    imageInput.value = ''; libraryURL.value = event.detail; cropSource = event.detail;
+    if (imagePreviewImg) imagePreviewImg.src = event.detail;
+    if (fileNameLabel) fileNameLabel.textContent = event.detail.split('/').pop();
+    if (imagePreviewContainer) imagePreviewContainer.classList.remove('is-hidden');
+    libraryURL.dispatchEvent(new Event('change',{bubbles:true}));
+  });
   document.addEventListener('content:image-saved', event => {
+    if (libraryURL) libraryURL.value = '';
     originalImage = cropSource = event.detail || '';
     if (imageInput) imageInput.value = '';
     if (imagePreviewImg) imagePreviewImg.src = originalImage;
@@ -115,6 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
     imageInput.addEventListener('change', () => {
       const file = imageInput.files && imageInput.files[0];
       if (file) {
+        if (libraryURL) libraryURL.value = '';
         if (!applyingCrop) cropSource = file;
         if (fileNameLabel) fileNameLabel.textContent = file.name;
         const reader = new FileReader();
@@ -132,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (clearBtn && imageInput) {
     clearBtn.addEventListener('click', () => {
       imageInput.value = ''; cropSource = originalImage;
+      if (libraryURL) libraryURL.value = '';
       if (fileNameLabel) fileNameLabel.textContent = 'No file selected';
       if (imagePreviewImg) imagePreviewImg.src = originalImage;
       if (imagePreviewContainer) imagePreviewContainer.classList.toggle('is-hidden', !originalImage);
