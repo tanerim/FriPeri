@@ -1,7 +1,7 @@
 {% extends 'admin/base.html' %}
 {% block extra_head %}
 <style>
-.pages-app{--p-ink:#192944;--p-muted:#6b7890;--p-border:#dce4f0;--p-accent:#4f46df;max-width:1400px;margin:0 auto;padding:36px 30px 90px;color:var(--p-ink)}
+.pages-app{--p-ink:#192944;--p-muted:#6b7890;--p-border:#dce4f0;--p-accent:#4f46df;width:100%;max-width:1400px;margin:0 auto;padding:36px 30px 90px;color:var(--p-ink)}
 .pages-app *{box-sizing:border-box}
 .pages-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
 .pages-hero h1{font-size:clamp(30px,3vw,40px);letter-spacing:-.045em;line-height:1.15;margin:0 0 7px;font-weight:800}
@@ -22,6 +22,7 @@
 .pages-list-head h2{font-size:16px;margin:0}
 .pages-table-wrap{overflow-x:auto}
 .pages-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.pages-table th:first-child{width:48%}
 .pages-table th{background:#f8faff;color:#62728a;font-size:11px;font-weight:700;padding:11px 20px;border-bottom:1px solid #e8edf5;white-space:nowrap}
 .pages-table td{padding:13px 20px;border-bottom:1px solid #edf1f7;vertical-align:middle}
 .pages-table tbody tr:last-child td{border-bottom:0}
@@ -44,6 +45,7 @@
 .pages-app :is(a,button,input):focus-visible{outline:2px solid var(--p-accent);outline-offset:3px}
 @media(max-width:800px){.pages-app{padding:22px 14px 70px}.pages-table th,.pages-table td{padding:12px}.pages-create{gap:10px}}
 @media(max-width:580px){.pages-stats{width:100%}.pages-stat{flex:1}.pages-create label{flex-basis:100%}.pages-create button{width:100%}.pages-table,.pages-table tbody,.pages-table tr,.pages-table td{display:block;width:100%}.pages-table thead{display:none}.pages-table tr{padding:12px;border-bottom:1px solid #e8edf5}.pages-table td{border:0;padding:5px 0}.pages-table td[data-label]::before{content:attr(data-label) ': ';font-size:11px;color:var(--p-muted);margin-right:5px}.pages-actions{justify-content:flex-start}}
+ .pages-search{display:flex;align-items:center;gap:8px;border:1px solid #d3ddeb;border-radius:8px;padding:5px 10px;color:#62728a}.pages-search input{border:0;background:transparent;min-width:0;width:210px;max-width:100%;outline-offset:2px;font-size:13px}.pages-table tr[hidden]{display:none!important}
 </style>
 {% endblock %}
 {% block content %}
@@ -63,13 +65,13 @@
     <button class="settings-primary" type="submit"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t(lang, 'pages.create') }}</button>
   </form>
   <section class="pages-card">
-    <header class="pages-list-head"><h2>{{ t(lang, 'admin.pages') }} · {{ pages|length }}</h2></header>
+    <header class="pages-list-head"><h2>{{ t(lang, 'admin.pages') }} · <span id="pages-visible-count">{{ pages|length }}</span></h2><label class="pages-search"><i class="bi bi-search" aria-hidden="true"></i><input id="pages-search" type="search" placeholder="Search pages" aria-label="Search pages"></label></header>
     <div class="pages-table-wrap">
       <table class="pages-table">
         <thead><tr><th scope="col">{{ t(lang, 'pages.title') }}</th><th scope="col">Status</th><th scope="col">{{ t(lang, 'common.menu') }}</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
         <tbody>
         {% for page in pages %}
-        <tr>
+        <tr data-page-search="{{ page.title }} {{ page.slug }}">
           <td><div class="pages-name"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><div><a href="/admin/pages/{{ page.id }}">{{ page.title }}</a><small>/pages/{{ page.slug }}</small></div></div></td>
           <td data-label="Status"><span class="pages-pill {{ 'pages-published' if page.published else 'pages-draft' }}">{{ t(lang, 'pages.published' if page.published else 'pages.draft') }}</span></td>
           <td data-label="{{ t(lang, 'common.menu') }}"><span class="pages-pill {{ 'pages-menu' if page.show_in_menu else 'pages-hidden' }}">{{ t(lang, 'common.menu' if page.show_in_menu else 'common.hidden') }}</span></td>
@@ -88,4 +90,8 @@
     </div>
   </section>
 </main>
+<script>
+const pageSearch=document.getElementById("pages-search");
+pageSearch.addEventListener("input",()=>{const q=pageSearch.value.trim().toLocaleLowerCase();let count=0;document.querySelectorAll("[data-page-search]").forEach(row=>{row.hidden=!row.dataset.pageSearch.toLocaleLowerCase().includes(q);if(!row.hidden)count++;});document.getElementById("pages-visible-count").textContent=count;});
+</script>
 {% endblock %}
