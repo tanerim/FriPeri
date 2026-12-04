@@ -376,6 +376,54 @@
     if (['vimeo.com','www.vimeo.com','player.vimeo.com'].includes(host)) { id = url.pathname.split('/').filter(Boolean).pop(); if (/^\d{1,12}$/.test(id)) return {kind:'iframe',url:'https://player.vimeo.com/video/'+id}; }
     return /\.(mp4|webm|ogg)$/i.test(url.pathname) ? {kind:'video',url:value} : null;
   }
+  // One reusable picker for every image field; never uploads a second copy.
+  function chooseMedia(onSelected) {
+    const dialog=el('dialog','builder-media-picker');
+    dialog.setAttribute('aria-label','Choose from Media Library');
+    dialog.style.cssText='width:min(920px,94vw);max-height:88vh;overflow:auto;border:1px solid #dce4f0;border-radius:14px;padding:20px;background:#fff;color:#192944';
+    const head=el('div','');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px';
+    head.append(el('h2','','Choose from Media Library'),button('Close',()=>dialog.close()));
+    const search=el('input');search.type='search';search.placeholder='Search images';search.setAttribute('aria-label','Search images');
+    search.style.cssText='width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:12px 0';
+    const notice=el('p','');notice.setAttribute('role','status');
+    const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px';
+    const nav=el('div','');nav.style.cssText='display:flex;justify-content:center;align-items:center;gap:12px;margin-top:16px';
+    let requestId=0, delay, selectedURL='';
+    const style=el('style');style.textContent='.builder-media-picker::backdrop{background:rgba(15,23,42,.65)}';
+    dialog.append(style,head,search,notice,grid,nav);
+    document.body.append(dialog);
+    async function load(page=1) {
+      const id=++requestId;
+      grid.replaceChildren();nav.replaceChildren();notice.textContent='Loading images…';
+      try {
+        const params=new URLSearchParams({q:search.value,page:String(page)});
+        const response=await fetch('/admin/media/picker?'+params,{credentials:'same-origin',cache:'no-store'});
+        if(!response.ok)throw new Error('Could not load Media Library.');
+        const data=await response.json();
+        if(id!==requestId || !dialog.open)return;
+        notice.textContent=data.count ? data.count+' images' : 'No matching images.';
+        for(const item of data.images) {
+          if(!/^\/static\/uploads\/[\w.-]+$/.test(item.url) || !safeURL(item.url,true))continue;
+          const tile=button('',()=>{selectedURL=item.url;dialog.close();});
+          tile.style.cssText='display:flex;flex-direction:column;gap:8px;align-items:stretch;white-space:normal;text-align:left;padding:8px;border:1px solid #dce4f0;border-radius:8px;background:#fff;color:#192944;min-width:0';
+          const image=el('img');image.src=item.url;image.alt='';image.loading='lazy';image.style.cssText='width:100%;aspect-ratio:4/3;object-fit:contain;background:#eef2f7;border-radius:5px';
+          const label=el('span','',item.name);label.style.cssText='font-size:12px;overflow-wrap:anywhere';
+          tile.append(image,label);grid.append(tile);
+        }
+        if(data.page>1)nav.append(button('Previous',()=>load(data.page-1)));
+        nav.append(el('span','','Page '+data.page+' of '+data.pages));
+        if(data.page<data.pages)nav.append(button('Next',()=>load(data.page+1)));
+      } catch(error) {
+        if(id===requestId && dialog.open)notice.textContent=error.message;
+      }
+    }
+    search.addEventListener('input',()=>{++requestId;clearTimeout(delay);grid.replaceChildren();nav.replaceChildren();delay=setTimeout(()=>load(),250);});
+    dialog.addEventListener('close',()=>{++requestId;clearTimeout(delay);dialog.remove();if(selectedURL)onSelected(selectedURL);},{once:true});
+    dialog.showModal();search.focus();load();
+  }
+  function libraryButton(callback) {
+    return button('Choose from Media Library',()=>chooseMedia(callback));
+  }
   async function upload(file, block, onUploaded = null) {
     if (!file) return;
     const limit = (block.type === 'image' ? 25 : 40) * 1024 * 1024;
@@ -781,7 +829,10 @@
     });
     const actions=el('div','builder-actions');
     actions.append(apply,remove);
-    panel.append(controls,feedback,actions,el('p','builder-help',
+    panel.append(controls,libraryButton(value=>{
+      if(!editor.isConnected)return;
+      url.value=value;try{insertImage(value);}catch(error){message(error.message,true);}
+    }),feedback,actions,el('p','builder-help',
       'Place the cursor in the paragraph where the image belongs. '+
       'Upload or apply the image; choose Left or Right to wrap text around it. '+
       'Click an existing image in the text to update it.'));
@@ -817,6 +868,7 @@
       try { const cropped=await window.cropContentImage(source);if(cropped)await upload(cropped,block); }
       finally {busy--;updateStatus();}
     }));uploadField.append(file);controls.append(uploadField);
+    if(block.type==='image')controls.append(libraryButton(value=>mutate(()=>{block.url=value;})));
     controls.append(field(t('alt'),block.alt,value=>{block.alt=value;}),field(t('caption'),block.caption,value=>{block.caption=value;}));
     if(block.type==='image'){
       const link=el('div','builder-image-link-settings');
@@ -1381,7 +1433,7 @@
       checkpoint();
     }));
     uploadField.append(el('span','',t('upload')),file);
-    mediaFields.append(urlField,uploadField);
+    mediaFields.append(urlField,uploadField,libraryButton(url=>{mutate(()=>{block.image=url;});}));
     const imagePanel = bindPanelState(block,'section:background-image',el('details','builder-section-panel'));
     imagePanel.append(el('summary','','Background image'),mediaFields);
     background.append(imagePanel);
@@ -2585,7 +2637,10 @@
           if((block.appearance?.image_position||'none')==='none')block.appearance={...block.appearance,image_position:'right'};
           renderCalloutImage();change();
         }));
-        uploadLabel.append(file);fields.append(uploadLabel);
+        uploadLabel.append(file);fields.append(uploadLabel,libraryButton(value=>mutate(()=>{
+          block.image_url=value;
+          if((block.appearance?.image_position||'none')==='none')block.appearance={...block.appearance,image_position:'right'};
+        })));
         fields.append(field('Image alternative text',block.image_alt||'',v=>{
           block.image_alt=v;content.querySelector('.friperi-callout-media img')?.setAttribute('alt',v);
         }));
@@ -2701,7 +2756,7 @@
           file.addEventListener('change',()=>upload(file.files[0],{type:'image'},url=>{
             mutate(()=>{item.photo=url;item.zoom=1;item.focal_x=50;item.focal_y=50;});
           }));
-          uploader.append(file);controls.append(uploader);
+          uploader.append(file);controls.append(uploader,libraryButton(url=>mutate(()=>{item.photo=url;item.zoom=1;item.focal_x=50;item.focal_y=50;})));
           controls.append(select(t('team_shape'),item.shape||'rectangle',[
             ['rectangle',t('team_rectangle')],['circle',t('team_circle')]
           ],value=>{item.shape=value;}));
