@@ -52,6 +52,8 @@
             <div class="content-publishing-field">
               <span class="field-label">{{ t(lang, "content.image") }} / {{ t(lang, 'common.preview') }}</span>
               <div class="modern-file-upload">
+                <input type="hidden" name="cover_media_url" id="cover-media-url" value="">
+                <button type="button" class="admin-secondary" id="post-cover-library">Media Library</button>
                 <input type="file" id="content-image-input" name="image" accept="image/png,image/jpeg,image/webp" class="file-input-hidden" />
                 <label for="content-image-input" class="file-upload-btn">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -72,7 +74,7 @@
           </div>
         </section>
   </form>
-  <div class="settings-form-v3 homepage-settings-form">{% include 'admin/custom_home.html' %}</div>
+  <div class="settings-form-v3 homepage-settings-form">{% include 'admin/page_layout_library.html' %}{% include 'admin/custom_home.html' %}</div>
  </div>
 </main>
 {% endblock %}
