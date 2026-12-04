@@ -19,3 +19,13 @@
   <path d="M0 45C240 8 360 68 670 42S1190 14 1440 45V80H0Z"/>
 </svg>
 {% endmacro %}
+
+{% macro shape_divider(side, shape, appearance) %}
+{% set paths = {'wave':'M0 45C240 8 360 68 670 42S1190 14 1440 45V80H0Z','diagonal':'M0 0L1440 80H0Z','reverse_diagonal':'M0 80L1440 0V80Z','curve':'M0 0Q720 130 1440 0V80H0Z','triangle':'M0 80L720 0L1440 80Z','double_wave':'M0 46C360 4 440 74 780 40S1200 12 1440 48V80H0Z'} %}
+{% if shape in paths %}
+<svg class="section-shape-divider" data-side="{{ side }}" data-flip="{{ appearance.get('edge_' ~ side ~ '_flip', 'no') }}" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" style="--shape-height:{{ appearance.get('edge_' ~ side ~ '_height', 64) }}px;--shape-opacity:{{ appearance.get('edge_' ~ side ~ '_opacity',100) }}%;--shape-color:{{ appearance.get('edge_' ~ side ~ '_color','#ffffff') }};--shape-secondary:{{ appearance.get('edge_' ~ side ~ '_secondary','#68b6b9') }}">
+{% if shape == 'double_wave' %}<path class="shape-secondary" d="M0 22C360 0 440 49 780 20S1200 0 1440 25V80H0Z"/>{% endif %}
+<path class="shape-primary" d="{{ paths[shape] }}"/>
+</svg>
+{% endif %}
+{% endmacro %}
