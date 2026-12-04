@@ -570,6 +570,9 @@ def _validate_blocks(data, depth, remaining, anchors):
                 raise ValueError('Table rows must have the same number of cells')
             block['rows'] = [[text(cell, 1000) for cell in row] for row in rows]
             block['caption'] = text(item.get('caption', ''), 500)
+            if 'header' in item and not isinstance(item['header'], bool):
+                raise ValueError('Invalid table header setting')
+            block['header'] = item.get('header', True)
             if 'cell_styles' in item:
                 styles = item['cell_styles']
                 if not isinstance(styles, list) or len(styles) != len(rows):
