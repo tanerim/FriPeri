@@ -1,35 +1,91 @@
 {% extends 'admin/base.html' %}
+{% block extra_head %}
+<style>
+.pages-app{--p-ink:#192944;--p-muted:#6b7890;--p-border:#dce4f0;--p-accent:#4f46df;max-width:1400px;margin:0 auto;padding:36px 30px 90px;color:var(--p-ink)}
+.pages-app *{box-sizing:border-box}
+.pages-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.pages-hero h1{font-size:clamp(30px,3vw,40px);letter-spacing:-.045em;line-height:1.15;margin:0 0 7px;font-weight:800}
+.pages-hero p{font-size:14px;color:var(--p-muted);margin:0}
+.pages-stats{display:flex;gap:8px;flex-wrap:wrap}
+.pages-stat{background:#fff;border:1px solid var(--p-border);border-radius:10px;padding:12px 16px;min-width:95px}
+.pages-stat strong{display:block;font-size:23px;line-height:1.15}
+.pages-stat span{font-size:11px;color:var(--p-muted)}
+.pages-card{background:#fff;border:1px solid var(--p-border);border-radius:14px;overflow:hidden;margin-bottom:16px;box-shadow:0 4px 18px #19294408}
+.pages-create{display:flex;align-items:center;gap:16px;padding:16px 20px;flex-wrap:wrap}
+.pages-create h2{font-size:16px;margin:0;white-space:nowrap}
+.pages-create label{display:flex;align-items:center;gap:10px;flex:1 1 220px;min-width:0;font-size:12px;font-weight:650}
+.pages-create input:not([type=hidden]){flex:1;min-width:0;width:100%;height:40px;border:1px solid #d3ddeb;border-radius:8px;padding:8px 12px;font:inherit;background:white;color:var(--p-ink)}
+.pages-app :is(button,a.settings-secondary){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 12px;border-radius:7px;font-size:12px;font-weight:650;white-space:nowrap;text-decoration:none}
+.pages-app .settings-primary{background:var(--p-accent);color:#fff;border:1px solid var(--p-accent)}
+.pages-app .settings-primary:hover{background:#4338a8}
+.pages-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid #e8edf5}
+.pages-list-head h2{font-size:16px;margin:0}
+.pages-table-wrap{overflow-x:auto}
+.pages-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.pages-table th{background:#f8faff;color:#62728a;font-size:11px;font-weight:700;padding:11px 20px;border-bottom:1px solid #e8edf5;white-space:nowrap}
+.pages-table td{padding:13px 20px;border-bottom:1px solid #edf1f7;vertical-align:middle}
+.pages-table tbody tr:last-child td{border-bottom:0}
+.pages-table tbody tr:hover{background:#fafbff}
+.pages-name{display:flex;align-items:center;gap:12px;min-width:0}
+.pages-name > i{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:8px;background:#eef0ff;color:#5144c7;font-size:16px}
+.pages-name a{display:block;color:var(--p-ink);font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.pages-name a:hover{color:var(--p-accent)}
+.pages-name small{display:block;margin-top:3px;font-size:12px;color:var(--p-muted);overflow-wrap:anywhere}
+.pages-pill{display:inline-block;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.pages-published{background:#e4f6ed;color:#157450}
+.pages-draft{background:#fff1d5;color:#926012}
+.pages-menu{background:#edf0ff;color:#4338a8}
+.pages-hidden{background:#edf0f4;color:#526078}
+.pages-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap}
+.pages-actions form{margin:0}
+.pages-actions .settings-danger{background:#fff;border:1px solid #efd0d8;color:#af344b}
+.pages-actions .settings-danger:hover{background:#fff0f3}
+.pages-empty{padding:30px;text-align:center;color:var(--p-muted)}
+.pages-app :is(a,button,input):focus-visible{outline:2px solid var(--p-accent);outline-offset:3px}
+@media(max-width:800px){.pages-app{padding:22px 14px 70px}.pages-table th,.pages-table td{padding:12px}.pages-create{gap:10px}}
+@media(max-width:580px){.pages-stats{width:100%}.pages-stat{flex:1}.pages-create label{flex-basis:100%}.pages-create button{width:100%}.pages-table,.pages-table tbody,.pages-table tr,.pages-table td{display:block;width:100%}.pages-table thead{display:none}.pages-table tr{padding:12px;border-bottom:1px solid #e8edf5}.pages-table td{border:0;padding:5px 0}.pages-table td[data-label]::before{content:attr(data-label) ': ';font-size:11px;color:var(--p-muted);margin-right:5px}.pages-actions{justify-content:flex-start}}
+</style>
+{% endblock %}
 {% block content %}
-<main id="admin-content" class="admin-settings-page" tabindex="-1">
-  <div class="admin-settings-container">
-    <header class="settings-page-header"><div><h1>{{ t(lang, 'admin.pages') }}</h1><p>{{ t(lang, 'pages.intro') }}</p></div></header>
-    <div class="categories-admin-grid">
-      <form class="admin-card" method="post" action="/admin/pages">
-        <input type="hidden" name="editor_token" value="{{ editor_token }}">
-        <h2>{{ t(lang, 'pages.new') }}</h2>
-        <div class="settings-grid-v3 single-col"><label><span>{{ t(lang, 'pages.title') }}</span><input name="title" maxlength="200" required></label></div>
-        <div class="page-actions"><button class="settings-primary" type="submit">{{ t(lang, 'pages.create') }}</button></div>
-      </form>
-      <section class="admin-card">
-        <h2>{{ t(lang, 'admin.pages') }}</h2>
-        <div class="category-list-admin">
-          {% for page in pages %}
-          <div class="category-row-admin">
-            <div><strong>{{ page.title }}</strong><span>/pages/{{ page.slug }}</span></div>
-            <div>{{ t(lang, 'pages.published' if page.published else 'pages.draft') }} · {{ t(lang, 'common.menu' if page.show_in_menu else 'common.hidden') }}</div>
-            <div class="category-row-actions">
-              <a class="settings-secondary" href="/admin/pages/{{ page.id }}">{{ t(lang, 'common.edit') }}</a>
-              {% if page.published %}<a class="settings-secondary" href="/pages/{{ page.slug }}" target="_blank" rel="noopener noreferrer">{{ t(lang, 'pages.view') }}</a>{% endif %}
-              <form method="post" action="/admin/pages/{{ page.id }}/delete" data-confirm="{{ t(lang, 'pages.delete_confirm') }}">
-                <input type="hidden" name="editor_token" value="{{ editor_token }}">
-                <button type="submit" class="settings-danger">{{ t(lang, 'common.delete') }}</button>
-              </form>
-            </div>
-          </div>
-          {% else %}<p>{{ t(lang, 'common.empty') }}</p>{% endfor %}
-        </div>
-      </section>
+<main id="admin-content" class="pages-app" tabindex="-1">
+  <header class="pages-hero">
+    <div><h1>{{ t(lang, 'admin.pages') }}</h1><p>{{ t(lang, 'pages.intro') }}</p></div>
+    <div class="pages-stats">
+      <div class="pages-stat"><strong>{{ pages|length }}</strong><span>{{ t(lang, 'admin.pages') }}</span></div>
+      <div class="pages-stat"><strong>{{ pages|selectattr('published')|list|length }}</strong><span>{{ t(lang, 'pages.published') }}</span></div>
+      <div class="pages-stat"><strong>{{ pages|rejectattr('published')|list|length }}</strong><span>{{ t(lang, 'pages.draft') }}</span></div>
     </div>
-  </div>
+  </header>
+  <form class="pages-card pages-create" method="post" action="/admin/pages">
+    <input type="hidden" name="editor_token" value="{{ editor_token }}">
+    <h2>{{ t(lang, 'pages.new') }}</h2>
+    <label><span>{{ t(lang, 'pages.title') }}</span><input name="title" maxlength="200" required></label>
+    <button class="settings-primary" type="submit"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ t(lang, 'pages.create') }}</button>
+  </form>
+  <section class="pages-card">
+    <header class="pages-list-head"><h2>{{ t(lang, 'admin.pages') }} · {{ pages|length }}</h2></header>
+    <div class="pages-table-wrap">
+      <table class="pages-table">
+        <thead><tr><th scope="col">{{ t(lang, 'pages.title') }}</th><th scope="col">Status</th><th scope="col">{{ t(lang, 'common.menu') }}</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
+        <tbody>
+        {% for page in pages %}
+        <tr>
+          <td><div class="pages-name"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><div><a href="/admin/pages/{{ page.id }}">{{ page.title }}</a><small>/pages/{{ page.slug }}</small></div></div></td>
+          <td data-label="Status"><span class="pages-pill {{ 'pages-published' if page.published else 'pages-draft' }}">{{ t(lang, 'pages.published' if page.published else 'pages.draft') }}</span></td>
+          <td data-label="{{ t(lang, 'common.menu') }}"><span class="pages-pill {{ 'pages-menu' if page.show_in_menu else 'pages-hidden' }}">{{ t(lang, 'common.menu' if page.show_in_menu else 'common.hidden') }}</span></td>
+          <td><div class="pages-actions">
+            <a class="settings-secondary" href="/admin/pages/{{ page.id }}"><i class="bi bi-pencil-square" aria-hidden="true"></i>{{ t(lang, 'common.edit') }}</a>
+            {% if page.published %}<a class="settings-secondary" href="/pages/{{ page.slug }}" target="_blank" rel="noopener noreferrer">{{ t(lang, 'pages.view') }} ↗</a>{% endif %}
+            <form method="post" action="/admin/pages/{{ page.id }}/delete" data-confirm="{{ t(lang, 'pages.delete_confirm') }}">
+              <input type="hidden" name="editor_token" value="{{ editor_token }}">
+              <button type="submit" class="settings-danger"><i class="bi bi-trash" aria-hidden="true"></i>{{ t(lang, 'common.delete') }}</button>
+            </form>
+          </div></td>
+        </tr>
+        {% else %}<tr><td colspan="4" class="pages-empty">{{ t(lang, 'common.empty') }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </main>
 {% endblock %}
