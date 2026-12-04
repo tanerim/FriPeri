@@ -1997,3 +1997,13 @@
 @container friperi-section (max-width:540px){
   .hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-layer-mode=overlap][data-layer-mobile=reset]{margin-top:0;left:auto;top:auto;z-index:auto}
 }
+
+/* Shape choices and canvas padding parity. */
+.hyperui-admin .page-builder-refresh .builder-shape-swatch{display:block;width:100%;height:26px;border-radius:3px;overflow:hidden}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-shape-top]:not([data-shape-top=none]){padding-top:calc(min(var(--block-padding-y,68px),12vw) + var(--block-edge-top-height,64px))}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-shape-bottom]:not([data-shape-bottom=none]){padding-bottom:calc(min(var(--block-padding-y,68px),12vw) + var(--block-edge-bottom-height,64px))}
+@container friperi-canvas (max-width:540px){
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section > .section-shape-divider{height:min(var(--shape-height,64px),64px)}
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-shape-top]:not([data-shape-top=none]){padding-top:calc(min(var(--block-padding-y,30px),12cqw) + min(var(--block-edge-top-height,64px),64px))}
+  .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-shape-bottom]:not([data-shape-bottom=none]){padding-bottom:calc(min(var(--block-padding-y,30px),12cqw) + min(var(--block-edge-bottom-height,64px),64px))}
+}
