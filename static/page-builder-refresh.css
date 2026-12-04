@@ -1819,3 +1819,32 @@
 .hyperui-admin .page-builder-refresh .builder-block-inspector .builder-callout-media-fields{display:grid;gap:8px;padding:2px 0;min-width:0}
 .hyperui-admin .page-builder-refresh .builder-callout-media-fields h4{font-size:13px;font-weight:700;margin:0;color:#3730a3}
 .hyperui-admin .page-builder-refresh .builder-callout-media-fields .builder-field{margin:0;min-width:0}
+
+/* Pages: compact metadata and editor navigation in one responsive toolbar. */
+.hyperui-admin .page-builder-refresh .settings-page-header.page-compact-publish{
+  display:contents;
+}
+.hyperui-admin .page-builder-refresh .builder-topbar.page-compact-toolbar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;
+}
+.hyperui-admin .page-compact-heading{flex:0 0 auto}
+.hyperui-admin .page-compact-heading h2{display:flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap;margin:0}
+.hyperui-admin .page-compact-details{flex:1 1 360px;min-width:0;margin:0;padding:0}
+.hyperui-admin .page-compact-fields{display:grid;grid-template-columns:minmax(100px,1fr) minmax(100px,1fr) auto;align-items:end;gap:8px}
+.hyperui-admin .page-compact-fields > label{display:grid;gap:3px;min-width:0;margin:0;font-size:11px;font-weight:600}
+.hyperui-admin .page-compact-fields input:not([type=checkbox]){width:100%;min-width:0;height:32px;min-height:32px;padding:5px 8px;box-sizing:border-box;font-size:12px}
+.hyperui-admin .page-compact-fields > .settings-check{display:flex;align-items:center;gap:5px;min-height:32px;padding:0 6px;white-space:nowrap}
+.hyperui-admin .page-compact-fields .settings-check input[type=checkbox]{width:14px;height:14px;min-width:14px;min-height:14px;margin:0;padding:0;flex:none}
+.hyperui-admin .page-compact-toolbar .page-compact-language{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px}
+.hyperui-admin .page-compact-toolbar .page-compact-language select{min-height:32px;padding:4px 6px;font-size:12px;width:auto}
+.hyperui-admin .page-builder-refresh .page-compact-toolbar .page-actions,
+.hyperui-admin .page-compact-toolbar .builder-actions{display:flex;align-items:center;gap:5px;margin:0;flex-wrap:nowrap}
+.hyperui-admin .page-compact-toolbar :is(.settings-secondary,.admin-secondary){min-height:32px;padding:5px 8px;font-size:11px;white-space:nowrap}
+.hyperui-admin .page-compact-toolbar #builder-dirty{font-size:10px;white-space:nowrap}
+.hyperui-admin .page-editor-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important;border:0!important}
+.hyperui-admin .page-compact-toolbar [hidden]{display:none!important}
+@media(max-width:760px){
+  .hyperui-admin .page-compact-details{flex-basis:100%}
+  .hyperui-admin .page-compact-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hyperui-admin .page-compact-fields > .settings-check{grid-column:1/-1}
+}
