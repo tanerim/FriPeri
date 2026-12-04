@@ -22,13 +22,18 @@ def test_shared_gallery_is_used_by_all_three_editors():
     assert "builder_page|default('home') != 'post'" in about
 
 
-def test_builder_styles_and_bulk_collapse_shared_except_posts():
+def test_builder_styles_and_bulk_collapse_shared_with_posts():
     about = read("templates/admin/about.html")
     custom = read("templates/admin/custom_home.html")
     assert "page-builder-refresh.css" in about
     assert "page-builder-refresh" in about
     assert "builder-collapse-all" in custom
-    assert "builder_page|default('home') != 'post'" in custom
+    assert 'id="builder-section-map"' in custom
+    post = read('templates/admin/post_form.html')
+    assert 'page-builder-refresh post-builder-refresh' in post
+    assert post.index('</form>') < post.index("include 'admin/custom_home.html'")
+    for control in ('builder-save-draft', 'builder-save', 'builder-preview'):
+        assert post.count(f'id="{control}"') == 1
 
 
 def test_layouts_never_modify_global_design_settings():
