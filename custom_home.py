@@ -54,7 +54,7 @@ APPEARANCE_FIELDS = {
              'font_style': ('normal', 'italic')},
     'table': dict.fromkeys(('cell_background', 'cell_color', 'header_background', 'header_color'), 'color'),
     'button': {'button_background': 'color', 'button_hover': 'color', 'button_text': 'color',
-               'button_hover_text': 'color', 'font_size': (10, 48), 'width_mode': ('auto', 'full', 'custom'),
+               'button_hover_text': 'color', 'font_size': (10, 48), 'font_weight': ('normal', 'italic', 'medium', 'semibold', 'semibold_italic', 'bold', 'heavy'), 'width_mode': ('auto', 'full', 'custom'),
                'width_px': (40, 1200), 'height': (24, 240), 'radius': (0, 120),
                'variant': ('plain', 'solid', 'outline', 'ghost', 'text_link', 'underlined'),
                'icon': ('external','arrow','none','arrow-up-light','arrow-up-heavy',
@@ -101,6 +101,7 @@ APPEARANCE_FIELDS = {
     },
     'callout': {
         'accent_side': ('left', 'right', 'top', 'bottom', 'none'),
+        'accent_type': ('line', 'double', 'gradient'),
         'accent_color': 'color', 'accent_width': (0, 24),
         'shadow': ('none', 'soft', 'medium', 'strong'),
         'background_color': 'color', 'border_color': 'color',
