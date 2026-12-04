@@ -1856,6 +1856,78 @@
     }
     inspectorSettings.set(block,tabs);
   }
+  // Inspector presentation is local UI state, never part of a page document.
+  const inspectorStorageKey='friperi.inspector.v1';
+  let inspectorView={mode:'docked',x:null,y:null,width:480,height:620};
+  try{
+    const saved=JSON.parse(localStorage.getItem(inspectorStorageKey)||'null');
+    if(saved&&['docked','floating','expanded'].includes(saved.mode)){
+      inspectorView.mode=saved.mode;
+      for(const key of ['x','y','width','height'])if(typeof saved[key]==='number'&&Number.isFinite(saved[key]))inspectorView[key]=saved[key];
+    }
+  }catch(_){}
+  function saveInspectorView(){try{localStorage.setItem(inspectorStorageKey,JSON.stringify(inspectorView));}catch(_){}}
+  function positionInspector(){
+    if(!blockInspector)return;
+    const margin=12,availableWidth=Math.max(1,window.innerWidth-2*margin),availableHeight=Math.max(1,window.innerHeight-2*margin);
+    const expanded=inspectorView.mode==='expanded';
+    const w=Math.min(availableWidth,expanded?Math.min(880,Math.round(window.innerWidth*.64)):Math.max(300,inspectorView.width));
+    const h=Math.min(availableHeight,expanded?Math.max(300,Math.round(window.innerHeight*.85)):Math.max(260,inspectorView.height));
+    const x=Math.max(margin,Math.min(window.innerWidth-w-margin,inspectorView.x??(window.innerWidth-w-margin)));
+    const y=Math.max(margin,Math.min(window.innerHeight-h-margin,inspectorView.y??72));
+    Object.entries({width:w,height:h,left:x,top:y}).forEach(([key,value])=>blockInspector.style.setProperty('--inspector-'+key,value+'px'));
+  }
+  function setInspectorMode(mode){
+    inspectorView.mode=mode;
+    const shell=blockInspector.parentElement;
+    shell.dataset.inspectorMode=mode;
+    blockInspector.dataset.inspectorMode=mode;
+    positionInspector();
+    blockInspector.querySelectorAll('[data-inspector-mode-choice]').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.inspectorModeChoice===mode)));
+    saveInspectorView();
+  }
+  function inspectorModeControls(title){
+    const modes=el('div','builder-inspector-mode-controls');
+    for(const [mode,label,symbol] of [['docked','Dock to sidebar','▥'],['floating','Float inspector','▣'],['expanded','Expand inspector','⛶']]){
+      const control=button(symbol,()=>setInspectorMode(mode),'builder-inspector-mode-button');
+      control.title=label;control.setAttribute('aria-label',label);control.dataset.inspectorModeChoice=mode;
+      control.setAttribute('aria-pressed',String(inspectorView.mode===mode));modes.append(control);
+    }
+    title.append(modes);
+    const grip=el('span','builder-inspector-drag-handle','⠿');
+    grip.title='Drag to move the floating inspector';grip.setAttribute('aria-hidden','true');
+    title.prepend(grip);
+    title.addEventListener('pointerdown',event=>{
+      if(inspectorView.mode==='docked'||event.button!==0||event.target.closest('button,input,select,textarea,a'))return;
+      event.preventDefault();
+      const bounds=blockInspector.getBoundingClientRect(),sx=event.clientX,sy=event.clientY;
+      title.setPointerCapture(event.pointerId);
+      const move=e=>{inspectorView.x=bounds.left+e.clientX-sx;inspectorView.y=bounds.top+e.clientY-sy;positionInspector();};
+      const finish=()=>{title.removeEventListener('pointermove',move);title.removeEventListener('lostpointercapture',finish);saveInspectorView();};
+      title.addEventListener('pointermove',move);title.addEventListener('lostpointercapture',finish);
+    });
+  }
+  function inspectorResizeHandle(){
+    const handle=button('◢',()=>{},'builder-inspector-resize');
+    handle.title='Resize floating inspector (arrow keys)';handle.setAttribute('aria-label',handle.title);
+    handle.addEventListener('keydown',event=>{
+      if(inspectorView.mode!=='floating'||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
+      event.preventDefault();
+      const b=blockInspector.getBoundingClientRect();
+      inspectorView.width=b.width+({ArrowLeft:-20,ArrowRight:20}[event.key]||0);
+      inspectorView.height=b.height+({ArrowUp:-20,ArrowDown:20}[event.key]||0);
+      positionInspector();saveInspectorView();
+    });
+    handle.addEventListener('pointerdown',event=>{
+      if(inspectorView.mode!=='floating'||event.button!==0)return;
+      event.preventDefault();handle.setPointerCapture(event.pointerId);
+      const b=blockInspector.getBoundingClientRect(),sx=event.clientX,sy=event.clientY;
+      const move=e=>{inspectorView.width=Math.max(300,b.width+e.clientX-sx);inspectorView.height=Math.max(260,b.height+e.clientY-sy);positionInspector();};
+      const finish=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('lostpointercapture',finish);saveInspectorView();};
+      handle.addEventListener('pointermove',move);handle.addEventListener('lostpointercapture',finish);
+    });
+    return handle;
+  }
   function updateBlockInspector(block){
     if(!blockInspector)return;
     const card=block&&structureCards.get(block);
@@ -1869,8 +1941,9 @@
       toggle?.click();toggle?.focus();
     },'builder-structure-close builder-inspector-close');
     close.title='Hide Block Inspector';close.setAttribute('aria-label',close.title);
+    inspectorModeControls(title);
     title.append(close);
-    blockInspector.replaceChildren(title);
+    blockInspector.replaceChildren(title,inspectorResizeHandle());
     if(!block){
       blockInspector.append(el('p','builder-inspector-empty','Select a block on the canvas or in Page Structure to edit its settings.'));
       return;
@@ -2025,6 +2098,11 @@
       toggle.setAttribute('aria-expanded','true');
       toggle.title='Hide Block Inspector';
       shell.append(blockInspector,toggle);
+      setInspectorMode(inspectorView.mode);
+      window.addEventListener('resize',positionInspector);
+      blockInspector.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&inspectorView.mode!=='docked'&&!event.defaultPrevented){event.stopPropagation();toggle.click();toggle.focus();}
+      });
     }
     const shell=nav.parentElement;
     if(canvas.closest('.page-builder-refresh') && !shell.querySelector(':scope > .builder-structure-toggle')){
