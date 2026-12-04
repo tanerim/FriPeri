@@ -3904,6 +3904,44 @@
       }
       return null;
     }
+    // Premium layouts are composed exclusively of regular, editable blocks.
+    function premiumPage(kind,q){
+      const H=(value,size=44,level='h2',align='left',color)=>({...slogan(value,level,size,color),align});
+      const P=(value,align='left')=>({...p(value),align});
+      const B=(value,url,outline=false)=>({...themedButton(value,url,q,outline),align:'center'});
+      const S=(id,children,opts={},overrides={})=>({...decorated(children,q,{paddingY:56,gap:22,...opts}),anchor:id,editor_name:id.replaceAll('-',' '),appearance:{...decorated([],q,{paddingY:56,gap:22,...opts}).appearance,mobile_padding_x:20,mobile_padding_y:32,mobile_gap:18,...overrides}});
+      const C=(children,opts={},overrides={})=>({...decorated(children,q,{background:q.paper,paddingY:24,gap:12,...opts}),appearance:{...decorated([],q,{paddingY:24,gap:12,...opts}).appearance,surface:'standard',radius:18,padding_x:24,mobile_padding_x:16,mobile_padding_y:20,...overrides}});
+      const grid=(children,first=60,second=40)=>C(children,{layout:'custom',background:q.paper,paddingY:0,gap:18},{grid_columns:2,grid_first:first,grid_second:second,padding_x:0,mobile_layout:'stack'});
+      const row=(children)=>({...presetSection(children,'actions','plain',{padding_x:0,padding_y:0,gap:12,mobile_layout:'stack'}),align:'center'});
+      const card=(icon,title,body,style='soft')=>({...newBlock('callout'),title,text:body,card_icon:icon,align:'left',width:'wide',appearance:{card_style:style,card_align:'left',card_min_height:200,card_hover:'lift',accent_side:'none',background_color:style==='filled'?q.deep:q.light,title_color:style==='filled'?'#ffffff':q.dark,body_color:style==='filled'?'#ffffff':q.dark,icon_color:style==='filled'?q.highlight:q.primary,icon_size:34,icon_frame:'rounded',icon_background:style==='filled'?q.dark:'#ffffff',title_size:26,body_size:16,padding:24,radius:18}});
+      const stats=(items,style='band')=>({...newBlock('stats'),width:'wide',align:'center',items:items.map(([value,label,icon])=>({value,label,icon:icon||'',prefix:'',suffix:''})),appearance:{stats_style:style,stats_align:'center',columns:items.length,value_size:48,value_color:q.primary,label_color:q.dark,card_background:q.paper,gap:12,padding:18,mobile_columns:'two',count_up:'no'}});
+      const art=(alt,shape='default')=>({...newBlock('image'),width:'wide',alt,appearance:{width_mode:'full',ratio:'four_three',fit:'cover',image_shape:shape,backplate:'solid',backplate_color:q.accent,backplate_x:12,backplate_y:12,image_mobile:'reset',radius:18}});
+      const end=(title,body)=>S('contact',[H(title,48,'h2','center'),P(body,'center'),row([B('Contact us','/contact'),B('Explore more','/about',true)])],{background:q.light,align:'center',art:'waves',opacity:20},{padding_y:72,edge_top_shape:'wave',edge_top_color:q.paper,edge_top_height:35});
+      if(kind==='product')return [
+        S('welcome',[C([H('Ideas deserve a home.',72,'h1','left','#ffffff'),P('Build your next website with FriPeri.'),B('Explore the builder','#features')],{background:q.dark,text:'#ffffff'},{padding_x:18}),{...newBlock('brand_logo'),width:'wide',align:'center'}],{dark:true,hero:true,layout:'custom',art:'orbits',opacity:24},{grid_columns:2,grid_first:58,grid_second:42,mobile_layout:'stack',mobile_min_height:0,height_mode:'viewport',edge_bottom_shape:'diagonal',edge_bottom_color:q.paper,edge_bottom_height:48}),
+        S('features',[H('One canvas. Many possibilities.',52),grid([card('layers','Visual composition','Arrange editable sections and blocks.','filled'),C([card('image','Media library','Reuse your images.'),card('bar-chart','Data storytelling','Present statistics and charts.')],{paddingY:0,gap:12},{padding_x:0})],64,36)],{background:q.paper}),
+        S('workflow',[H('From idea to publication.',46),stats([['01','Create','palette'],['02','Customize','gear'],['03','Publish','check-circle']],'cards')],{background:q.light},{edge_top_shape:'curve',edge_top_color:q.paper,edge_top_height:28}),
+        end('Make your next idea visible.','Create a page that reflects your work.')
+      ];
+      if(kind==='research')return [
+        S('overview',[C([H('Explore language through evidence.',68,'h1','left','#ffffff'),P('TS Corpus / Illustrative research portal'),B('Explore the resources','#resources')],{background:q.deep,text:'#ffffff'}),C([H('Data at a glance',30),stats([['12K','Example texts'],['4','Sample themes']],'minimal'),P('All figures are illustrative.')],{background:q.paper})],{dark:true,layout:'custom',art:'grid',opacity:18},{grid_columns:2,grid_first:65,grid_second:35,mobile_layout:'stack'}),
+        S('resources',[H('From corpus to insight',48),C([card('database','Collections','Organize and document your data.'),card('search','Search','Explore patterns and context.'),card('graph-up','Analysis','Communicate findings clearly.')],{layout:'three',paddingY:0},{padding_x:0,mobile_layout:'stack',tablet_layout:'two'})],{background:q.paper}),
+        S('methods',[H('A transparent research workflow',42),grid([C([H('Collect. Analyze. Interpret.',36),P('Describe sources, methods and limitations.')],{background:q.light}),{...newBlock('chart'),width:'wide',chart_type:'column',title:'Illustrative distribution',legend:true,show_values:true,chart_data:[{label:'A',value:42,color:q.primary},{label:'B',value:31,color:q.accent},{label:'C',value:18,color:q.warm}]}],45,55)],{background:q.light}),
+        end('Research grows through collaboration.','Share your questions and research ideas.')
+      ];
+      if(kind==='lexicon')return [
+        S('welcome',[H('LexiTR',88,'h1','center'),H('Discover the structure of language.',42,'h2','center'),P('A demonstration resource portal for lexical exploration.','center'),row([B('Browse resources','#resources'),B('About','/about',true)])],{background:q.light,align:'center',art:'dots',opacity:22},{padding_y:90,edge_bottom_shape:'double_wave',edge_bottom_color:q.paper,edge_bottom_secondary:q.accent,edge_bottom_height:42}),
+        S('resources',[H('Explore the collection',48),grid([card('book','Lexical resources','Browse documented resources and examples.','filled'),C([card('database','Datasets','Explore sample collections.'),card('code-slash','Tools','Discover reusable workflows.')],{paddingY:0},{padding_x:0})],58,42)],{background:q.paper}),
+        S('guide',[H('A practical starting point',40),{...newBlock('table'),width:'wide',header:true,caption:'Illustrative resource catalogue',rows:[['Resource','Type'],['Lexical frequency','Dataset'],['Corpus preparation','Guide'],['Text analysis','Tool']],appearance:{header_background:q.deep,header_color:'#ffffff',cell_background:q.paper,cell_color:q.dark}}],{background:q.light}),
+        end('Keep exploring.','Find the resources that support your next project.')
+      ];
+      return [
+        S('profile',[C([H('Jane Doe',76,'h1'),P('Researcher · Language and digital society'),P('An illustrative academic portfolio exploring language, data and culture.'),B('Get in touch','/contact')],{background:q.paper},{padding_x:20}),art('Add a portrait of Jane Doe','arch')],{background:q.light,layout:'custom'},{grid_columns:2,grid_first:65,grid_second:35,mobile_layout:'stack',padding_y:76}),
+        S('work',[H('Selected work',52),grid([card('journal-text','TS Corpus','Illustrative corpus research project.'),card('book','LexiTR','Illustrative lexical resource project.')],65,35)],{background:q.paper}),
+        S('interests',[H('Research interests',44),C([card('people','Digital society','Explore language in social contexts.'),card('code-slash','Computational methods','Build transparent analytical workflows.')],{layout:'two',paddingY:0},{padding_x:0,mobile_layout:'stack'})],{background:q.light}),
+        end('Let us collaborate.','Research visits, joint projects and interdisciplinary discussions.')
+      ];
+    }
     const originalLayouts=layouts.map(item=>item.slice());
     const themedLayouts=originalLayouts.map(([name,description,build],index)=>{
       const key=pagePalettes[index],palette=paletteLibrary[key];
@@ -3930,6 +3968,10 @@
     });
 
     themedLayouts.unshift(
+      ['Premium — FriPeri Product','Asymmetric product hero, feature composition and CTA',()=>premiumPage('product',paletteLibrary['friperi-world']),'friperi-world'],
+      ['Premium — TS Corpus Research','Data-led research portal with metrics and analysis',()=>premiumPage('research',paletteLibrary['electric-orchid']),'electric-orchid'],
+      ['Premium — LexiTR Resources','Editorial resource portal with asymmetric cards',()=>premiumPage('lexicon',paletteLibrary['tidal-ember']),'tidal-ember'],
+      ['Premium — Academic Portfolio','Jane Doe profile with editorial typography and portrait composition',()=>premiumPage('portfolio',paletteLibrary['scholarly-grove']),'scholarly-grove'],
       ['FriPeri — One Page Landing','Six full-height product sections with statistics, charts, table and FAQ',()=>completeSite('FriPeri — One Page Landing',paletteLibrary['friperi-world']),'friperi-world'],
       ['Analytics Dashboard','KPI cards, three chart types and a project progress table',()=>completeSite('Analytics Dashboard',paletteLibrary['electric-orchid']),'electric-orchid']
     );
@@ -3958,6 +4000,7 @@
         if(block.align)node.style.textAlign=block.align;
         if(block.type==='section'){
           node.dataset.layout=a.layout||'stack';
+          if(a.layout==='custom')node.style.gridTemplateColumns=[a.grid_first||70,a.grid_second||30,...(a.grid_columns===3?[a.grid_third||30]:[])].map(v=>'minmax(0,'+v+'fr)').join(' ');
           if(block.background)node.style.background=block.background;
           else if(block.tone==='white')node.style.background='#ffffff';
           else if(block.tone==='soft')node.style.background=palette.light;
@@ -3984,6 +4027,8 @@
           node.style.background=a.variant==='outline'?'transparent':a.button_background||palette.primary;
           node.style.color=a.variant==='outline'?(block.foreground||'inherit'):a.button_text||'#ffffff';
           if(a.variant==='outline')node.style.border='1px solid currentColor';
+        }else if(block.type==='callout'){
+          node.style.background=a.background_color||palette.light;node.style.color=a.body_color||palette.dark;node.style.borderRadius='4px';node.style.padding='5px';node.append(el('span','mini-text-line',block.card_icon?'◆':''),el('strong','mini-heading',block.title||''),el('small','mini-text',block.text||''));
         }else if(block.type==='brand_logo'){
           node.append(el('span','mini-logo-mark','F'),el('span','mini-logo-title','FriPeri'));
         }else if(block.type==='image'||block.type==='video'){
