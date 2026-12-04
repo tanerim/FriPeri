@@ -3917,6 +3917,45 @@
       const stats=(items,style='band')=>({...newBlock('stats'),width:'wide',align:'center',items:items.map(([value,label,icon])=>({value,label,icon:icon||'',prefix:'',suffix:''})),appearance:{stats_style:style,stats_align:'center',columns:items.length,value_size:48,value_color:q.primary,label_color:q.dark,card_background:q.paper,gap:12,padding:18,mobile_columns:'two',count_up:'no'}});
       const art=(alt,shape='default')=>({...newBlock('image'),width:'wide',alt,appearance:{width_mode:'full',ratio:'four_three',fit:'cover',image_shape:shape,backplate:'solid',backplate_color:q.accent,backplate_x:12,backplate_y:12,image_mobile:'reset',radius:18}});
       const end=(title,body)=>S('contact',[H(title,48,'h2','center'),P(body,'center'),row([B('Contact us','/contact'),B('Explore more','/about',true)])],{background:q.light,align:'center',art:'waves',opacity:20},{padding_y:72,edge_top_shape:'wave',edge_top_color:q.paper,edge_top_height:35});
+      // Edge-to-edge color panels, using native Section grids with zero gutters.
+      const panel=(children,bg,opts={})=>C(children,{background:bg,text:contrastText(bg),align:opts.align||'center',paddingY:40,gap:14},{radius:0,padding_x:28,min_height:opts.height||420,vertical_align:'center',edge:'flat',mobile_min_height:260,mobile_padding_x:24,mobile_padding_y:36,...opts.appearance});
+      const colorHead=(value,bg,size=48,level='h2')=>H(value,size,level,'center',contrastText(bg));
+      const colorButton=(value,url,bg)=>({...B(value,url),appearance:{...B(value,url).appearance,button_background:contrastText(bg),button_text:bg,button_hover:bg,button_hover_text:contrastText(bg),border_width:1,border_color:contrastText(bg),hover_effect:'color'}});
+      const flush=(id,children,weights,extra={})=>S(id,children,{layout:'custom',background:q.paper,paddingY:0,gap:0},{surface:'full',radius:0,padding_x:0,padding_y:0,gap:0,content_width:1920,grid_columns:weights.length,grid_first:weights[0],grid_second:weights[1],grid_third:weights[2]||30,grid_align:'stretch',mobile_layout:'stack',mobile_gap:0,mobile_padding_x:0,mobile_padding_y:0,...extra});
+      if(kind==='chromatic'){
+        const violet='#3f119c',cyan='#46c4e0',magenta='#b41491';
+        return [
+          flush('welcome',[
+            panel([colorHead('Ideas in full color.',violet,58,'h1'),P('Build your next idea with FriPeri.','center'),colorButton('Explore','#projects',violet)],violet,{height:620,appearance:{height_mode:'viewport',mobile_min_height:320}}),
+            panel([colorHead('At a glance',cyan,30),{...stats([['100+','Example users'],['50+','Example projects']],'minimal'),appearance:{stats_style:'minimal',stats_align:'center',columns:1,value_size:58,value_color:'#301078',label_color:'#24134c',gap:12,padding:0,count_up:'no'}},P('Illustrative figures.','center')],cyan,{height:620,appearance:{height_mode:'viewport',mobile_min_height:280}}),
+            panel([{...newBlock('brand_logo'),width:'wide',align:'center'},colorHead('Create without limits.',magenta,32),colorButton('Get in touch','/contact',magenta)],magenta,{height:620,appearance:{height_mode:'viewport',mobile_min_height:320}})
+          ],[1,1,1],{tablet_layout:'three'}),
+          flush('projects',[
+            panel([colorHead('FriPeri','#f4eafa',38),P('Visual publishing and flexible layouts.','center')],'#f4eafa',{height:280}),
+            panel([colorHead('TS Corpus','#14263f',38),P('Explore corpus-based research.','center')],'#14263f',{height:280}),
+            panel([colorHead('LexiTR','#c6f0e4',38),P('Discover lexical resources.','center')],'#c6f0e4',{height:280})
+          ],[1,1,1],{tablet_layout:'three'}),
+          end('Make something distinctive.','Shape the next page around your ideas.')
+        ];
+      }
+      if(kind==='color-editorial'){
+        const ink='#182b2b',lime='#d9ed75',peach='#ffbd91',cream='#fff4e8';
+        return [
+          flush('welcome',[
+            panel([colorHead('Language. Data. Ideas.',ink,76,'h1'),P('A creative research portfolio by Joe Doe.','center'),colorButton('Selected work','#work',ink)],ink,{height:650,appearance:{height_mode:'viewport',mobile_min_height:360}}),
+            C([panel([colorHead('01 / TS Corpus',lime,36),P('Language in context.','center')],lime,{height:300}),panel([colorHead('02 / LexiTR',peach,36),P('Words, patterns and discovery.','center')],peach,{height:300})],{background:cream,paddingY:0,gap:0},{radius:0,padding_x:0,padding_y:0,gap:0,mobile_padding_x:0,mobile_padding_y:0,mobile_gap:0})
+          ],[62,38],{tablet_layout:'two'}),
+          flush('work',[
+            panel([colorHead('Selected work',peach,42),P('Research, design and development.','center')],peach,{height:340}),
+            panel([colorHead('FriPeri',cream,52),P('A space for visual publishing.','center'),colorButton('Explore','/about',cream)],cream,{height:340}),
+            panel([colorHead('03',lime,72),P('Illustrative project collection.','center')],lime,{height:340})
+          ],[25,50,25],{tablet_layout:'three'}),
+          flush('contact',[
+            panel([colorHead('Let us collaborate.',lime,48),P('Research visits, shared ideas and new projects.','center')],lime,{height:240}),
+            panel([colorHead('Joe Doe',ink,36),colorButton('Contact us','/contact',ink)],ink,{height:240})
+          ],[65,35])
+        ];
+      }
       if(kind==='product')return [
         S('welcome',[C([H('Ideas deserve a home.',72,'h1','left','#ffffff'),P('Build your next website with FriPeri.'),B('Explore the builder','#features')],{background:q.dark,text:'#ffffff'},{padding_x:18}),{...newBlock('brand_logo'),width:'wide',align:'center'}],{dark:true,hero:true,layout:'custom',art:'orbits',opacity:24},{grid_columns:2,grid_first:58,grid_second:42,mobile_layout:'stack',mobile_min_height:0,height_mode:'viewport',edge_bottom_shape:'diagonal',edge_bottom_color:q.paper,edge_bottom_height:48}),
         S('features',[H('One canvas. Many possibilities.',52),grid([card('layers','Visual composition','Arrange editable sections and blocks.','filled'),C([card('image','Media library','Reuse your images.'),card('bar-chart','Data storytelling','Present statistics and charts.')],{paddingY:0,gap:12},{padding_x:0})],64,36)],{background:q.paper}),
@@ -3968,6 +4007,8 @@
     });
 
     themedLayouts.unshift(
+      ['Premium — Chromatic Triptych','Three flush full-height color panels and a project strip',()=>premiumPage('chromatic',paletteLibrary['electric-orchid']),'electric-orchid'],
+      ['Premium — Color Editorial','Asymmetric color-block portfolio with stacked panels',()=>premiumPage('color-editorial',paletteLibrary['scholarly-grove']),'scholarly-grove'],
       ['Premium — FriPeri Product','Asymmetric product hero, feature composition and CTA',()=>premiumPage('product',paletteLibrary['friperi-world']),'friperi-world'],
       ['Premium — TS Corpus Research','Data-led research portal with metrics and analysis',()=>premiumPage('research',paletteLibrary['electric-orchid']),'electric-orchid'],
       ['Premium — LexiTR Resources','Editorial resource portal with asymmetric cards',()=>premiumPage('lexicon',paletteLibrary['tidal-ember']),'tidal-ember'],
