@@ -1815,3 +1815,7 @@
 .hyperui-admin .page-builder-refresh .builder-block-inspector .builder-general-style > [data-general-setting=width]{grid-column:auto;min-width:0}
 .hyperui-admin .page-builder-refresh .builder-block-inspector .builder-general-style > [data-general-setting=align]{grid-column:1/-1}
 .hyperui-admin .page-builder-refresh .builder-block-inspector [data-setting][hidden]{display:none!important}
+
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-callout-media-fields{display:grid;gap:8px;padding:2px 0;min-width:0}
+.hyperui-admin .page-builder-refresh .builder-callout-media-fields h4{font-size:13px;font-weight:700;margin:0;color:#3730a3}
+.hyperui-admin .page-builder-refresh .builder-callout-media-fields .builder-field{margin:0;min-width:0}
