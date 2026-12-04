@@ -897,3 +897,18 @@
 .custom-divider-line.style-dashed hr{border-top-style:dashed}
 .custom-divider-wave{height:48px;max-height:48px}
 .custom-divider-wave path{stroke-linecap:round;stroke-linejoin:round}
+
+/* Highlight typography inherits the main heading unless explicitly overridden. */
+.custom-heading .section-heading-accent{font-size:var(--block-accent-font-size,inherit)}
+.custom-heading[data-accent-font-weight=normal] .section-heading-accent{font-weight:400}
+.custom-heading[data-accent-font-weight=medium] .section-heading-accent{font-weight:500}
+.custom-heading[data-accent-font-weight=semibold] .section-heading-accent{font-weight:600}
+.custom-heading[data-accent-font-weight=bold] .section-heading-accent{font-weight:700}
+.custom-heading[data-accent-font-weight=heavy] .section-heading-accent{font-weight:900}
+.custom-heading[data-accent-font-style=normal] .section-heading-accent{font-style:normal}
+.custom-heading[data-accent-font-style=italic] .section-heading-accent{font-style:italic}
+.custom-heading[data-accent-font-family=sans] .section-heading-accent{font-family:system-ui,sans-serif}
+.custom-heading[data-accent-font-family=serif] .section-heading-accent{font-family:Georgia,serif}
+.custom-heading[data-accent-font-family=monospace] .section-heading-accent{font-family:ui-monospace,monospace}
+.custom-heading .section-heading-accent:empty{display:none}
+.custom-heading:has(.section-heading-accent:empty) .section-heading-accent-gap{display:none}
