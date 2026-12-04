@@ -78,3 +78,6 @@ Example editorial archive: layout featured, columns 3, outlined cards, vertical,
 Design GET/POST /admin/design. Load the actual form with language context; submit all current fields with intended changes. Omitted show_footer becomes false; preserve checkbox state. Invalid color input may be ignored by server; verify stored value. Navbar logo upload uses /admin/design/navbar-logo and live upload token; prefer UI. CMS GET /admin/cms-design?category={id}, POST /admin/cms-design with editor_token, category_id, all choices/palette fields, and checked boolean fields exactly "on" (unchecked omitted). Missing choices use defaults, missing palette clears to fallback, missing checkboxes become false; never send a partial patch. Server returns 303 redirect on successful save; reload target and verify. Use authenticated session only, stop on authorization errors.
 
 Sources: templates/admin/design.html; templates/admin/cms_design.html; category_design.py; color_templates.py; main.py; static/page-builder-refresh.css; custom_home.py.
+
+## Agent integration guides
+For programmatic integration, see [Python SDK](ai-agent-sdk.md) and [Generic MCP Integration](ai-agent-mcp.md). Prefer scoped bearer tokens over browser credentials for autonomous draft workflows.
