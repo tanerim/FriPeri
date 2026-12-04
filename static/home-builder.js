@@ -928,9 +928,31 @@
       ['edge_color','color','#f7f8f5']
     ]]
   ];
+  const shapePaths={wave:'M0 45C240 8 360 68 670 42S1190 14 1440 45V80H0Z',diagonal:'M0 0L1440 80H0Z',reverse_diagonal:'M0 80L1440 0V80Z',curve:'M0 0Q720 130 1440 0V80H0Z',triangle:'M0 80L720 0L1440 80Z',double_wave:'M0 46C360 4 440 74 780 40S1200 12 1440 48V80H0Z'};
+  const shapeControls=side=>[[`edge_${side}_shape`,['none',...Object.keys(shapePaths)]],[`edge_${side}_height`,12,180,64],[`edge_${side}_color`,'color','#ffffff'],[`edge_${side}_secondary`,'color','#68b6b9'],[`edge_${side}_opacity`,0,100,100],[`edge_${side}_flip`,['no','yes']]];
+  function updateShapeDividers(body,a){
+    for(const side of ['top','bottom']){
+      const prefix='edge_'+side+'_',shape=a[prefix+'shape']||'none';
+      body.dataset[side==='top'?'shapeTop':'shapeBottom']=shape;
+      const existing=body.querySelector(':scope > .section-shape-divider[data-side="'+side+'"]');
+      if(existing)existing.remove();
+      if(!shapePaths[shape])continue;
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('class','section-shape-divider');svg.setAttribute('viewBox','0 0 1440 80');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+      svg.dataset.side=side;svg.dataset.flip=a[prefix+'flip']||'no';
+      for(const [key,value] of [['height',(a[prefix+'height']??64)+'px'],['opacity',(a[prefix+'opacity']??100)+'%'],['color',a[prefix+'color']||'#ffffff'],['secondary',a[prefix+'secondary']||'#68b6b9']])svg.style.setProperty('--shape-'+key,value);
+      const path=(name,d)=>{const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('class',name);p.setAttribute('d',d);svg.append(p);};
+      if(shape==='double_wave')path('shape-secondary','M0 22C360 0 440 49 780 20S1200 0 1440 25V80H0Z');
+      path('shape-primary',shapePaths[shape]);body.append(svg);
+    }
+    const legacy=body.querySelector(':scope > .section-edge');
+    if(legacy)legacy.hidden=('edge_bottom_shape' in a)||a.edge!=='wave';
+    body.dataset.edge='edge_bottom_shape' in a?'flat':a.edge||'flat';
+    for(const side of ['top','bottom'])body.style.setProperty('--block-edge-'+side+'-height',(a['edge_'+side+'_height']??64)+'px');
+  }
   const layerControls=[['layer_mode',['normal','overlap']],['layer_overlap',0,160,48],['layer_x',-80,80,0],['layer_y',-80,80,0],['layer_order',['back','normal','front']],['surface_opacity',0,100,100],['layer_mobile',['reset','keep']]];
   const appearanceFields = {
-    section: [...sectionControls.flatMap(([, fields]) => fields),...layerControls,
+    section: [...sectionControls.flatMap(([, fields]) => fields),...layerControls,...shapeControls('top'),...shapeControls('bottom'),
       ['svg_pattern'],['svg_primary'],['svg_secondary'],['svg_opacity']],
     heading: [['font_size',18,160,48],['font_weight',['normal','bold','heavy']],['accent_color','color','#2563eb'],['accent_opacity',0,100,100],['accent_style',['color_only','underline']],['accent_new_line',['yes','no']],['accent_font_size',18,160,48],['accent_font_weight',['normal','medium','semibold','bold','heavy']],['accent_font_style',['normal','italic']],['accent_font_family',['sans','serif','monospace']]],
     list: [['font_size',10,72,18],['font_family',['sans','serif','monospace']],['font_weight',['normal','medium','semibold','bold','heavy']],['font_style',['normal','italic']],['item_gap',0,48,8]],
@@ -1128,8 +1150,7 @@
         }
         if(art){art.dataset.pattern=artKey;body.prepend(art);}
       }
-      const edge = body.querySelector(':scope > .section-edge');
-      if (edge) edge.hidden = appearance.edge !== 'wave';
+      updateShapeDividers(body,appearance);
     }
   }
   function appearanceControls(block, body, definitions = appearanceFields[block.type]) {
@@ -1168,7 +1189,7 @@
         line_color:'Divider color',text_color:'Text color'
       };
       const highlightLabels={accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
-      const labelText=({layer_mode:'Position mode',layer_overlap:'Overlap previous section',layer_x:'Horizontal offset',layer_y:'Vertical offset',layer_order:'Layer order',surface_opacity:'Background opacity',layer_mobile:'On narrow screens',grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
+      const labelText=({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')] && /^edge_(top|bottom)_/.test(key) ? ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')]) : undefined) || ({layer_mode:'Position mode',layer_overlap:'Overlap previous section',layer_x:'Horizontal offset',layer_y:'Vertical offset',layer_order:'Layer order',surface_opacity:'Background opacity',layer_mobile:'On narrow screens',grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
         block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
@@ -1793,6 +1814,13 @@
           }
           group('style','Other layout settings',nodes.filter(n=>n!==controls));
         }else group('style',title,nodes);
+      }
+      for(const side of ['top','bottom']){
+        const panel=appearanceControls(block,body,shapeControls(side));
+        const prefix='edge_'+side+'_';
+        const refresh=()=>{const shape=block.appearance?.[prefix+'shape']||'none';panel.querySelectorAll('[data-setting]').forEach(node=>{const key=node.dataset.setting.slice(prefix.length);node.hidden=key!=='shape'&&(shape==='none'||(key==='secondary'&&shape!=='double_wave'));});};
+        panel.addEventListener('change',refresh);refresh();
+        group('style',side==='top'?'Top shape divider':'Bottom shape divider',[panel]);
       }
       const layering=appearanceControls(block,body,layerControls);
       const refreshLayering=()=>{
