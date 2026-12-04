@@ -92,6 +92,13 @@ APPEARANCE_FIELDS = {
              'frame_size': (24, 220), 'frame_color': 'color',
              'radius': (0, 80), 'shadow': ('none', 'soft', 'medium')},
     'image': {
+        'composition': ('normal', 'offset', 'overlap'),
+        'image_offset_x': (-160, 160), 'image_offset_y': (-160, 160),
+        'image_rotation': (-20, 20), 'image_layer': ('back', 'normal', 'front'),
+        'image_mobile': ('reset', 'keep'), 'backplate': ('none', 'solid', 'outline', 'dots'),
+        'backplate_color': 'color', 'backplate_x': (-60, 60), 'backplate_y': (-60, 60),
+        'backplate_radius': (0, 120), 'backplate_border': (1, 12),
+        'image_shape': ('default', 'circle', 'arch', 'asymmetric'),
         'fit': ('cover', 'contain', 'fill', 'scale-down'),
         'ratio': ('original', 'square', 'four_three', 'three_two', 'wide', 'portrait', 'cinema'),
         'position': ('center', 'top', 'bottom', 'left', 'right',
