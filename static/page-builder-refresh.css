@@ -93,12 +93,6 @@
 .hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-canvas{
   background:#e9eef5;border-color:#d6e0ed;
 }
-.hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout{
-  grid-template-columns:215px minmax(0,1fr);gap:16px;
-}
-.hyperui-admin #homepage-custom-panel.page-builder-refresh #builder-add-blocks{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
-}
 .hyperui-admin #homepage-custom-panel.page-builder-refresh > .settings-page-header > .builder-actions{
   position:fixed;left:0;right:0;bottom:0;z-index:35;
   padding:12px max(24px,3vw);background:#fffffff2;
@@ -108,24 +102,6 @@
 }
 /* A hidden Custom Home mode must not leave its publishing bar visible. */
 .hyperui-admin #homepage-custom-panel[hidden] .builder-actions{display:none!important}
-@media(max-width:1150px){
-  .hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout{
-    grid-template-columns:180px minmax(0,1fr);
-  }
-}
-@media(max-width:800px){
-  .hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout{
-    grid-template-columns:minmax(0,1fr);
-  }
-  .hyperui-admin #homepage-custom-panel.page-builder-refresh #builder-add-blocks{
-    grid-template-columns:repeat(4,minmax(0,1fr));
-  }
-}
-@media(max-width:580px){
-  .hyperui-admin #homepage-custom-panel.page-builder-refresh #builder-add-blocks{
-    grid-template-columns:repeat(3,minmax(0,1fr));
-  }
-}
 
 /* Section identification in the editor only: 1% of the active Design palette
    on each header, plus a narrow accent stripe for accessible differentiation.
@@ -1659,4 +1635,29 @@
 }
 .hyperui-admin .mini-viewport > .mini-section:first-of-type:not(.mini-hero){
   padding-block:4.5cqw;
+}
+
+
+/* Homepage uses the same compact workspace as Pages. Keep only its mode/form
+   integration separate; do not let legacy Homepage selectors override the palette. */
+.hyperui-admin #homepage-custom-panel.page-builder-refresh{
+  background:#f4f6fa;
+  padding:12px 0 100px;
+  margin:0;
+  width:100%;
+  min-width:0;
+}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh > .settings-page-header{
+  margin:0 0 12px;
+  padding:8px 0;
+}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-layout.has-top-block-palette{
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-tree-workspace > .builder-section-map{
+  position:static;
+  align-self:start;
+  max-height:calc(100dvh - 120px);
+  overflow:auto;
 }
