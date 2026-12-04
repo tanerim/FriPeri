@@ -906,8 +906,8 @@
     icon: [['icon_size',12,160,48],['icon_color','color',config.design?.accent||'#286e7a'],
       ['background_mode',['none','circle','rounded','square']],['frame_size',24,220,84],
       ['frame_color','color','#e6f2f0'],['radius',0,80,16],['shadow',['none','soft','medium']]],
-    icon_button: [['button_background','color',config.design?.accent || '#286e7a'],['button_hover','color',config.design?.navHover || '#20435b'],['button_text','color','#ffffff'],['button_hover_text','color','#ffffff'],['font_size',10,48,20],['variant',['solid','outline','ghost','text_link','underlined']],['width_mode',['auto','full','custom']],['width_px',40,1200,64],['height',24,240,52],['radius',0,120,12],['target',['same_tab','new_tab']]],
-    button: [['button_background','color',config.design?.accent || '#286e7a'],['button_hover','color',config.design?.navHover || '#20435b'],['button_text','color','#ffffff'],['button_hover_text','color','#ffffff'],['font_size',10,48,16],['width_mode',['auto','full','custom']],['width_px',40,1200,240],['height',24,240,56],['radius',0,120,100],
+    icon_button: [['button_background','color',config.design?.accent || '#286e7a'],['button_hover','color',config.design?.navHover || '#20435b'],['button_text','color','#ffffff'],['button_hover_text','color','#ffffff'],['font_size',10,48,20],['font_weight',['normal','italic','medium','semibold','semibold_italic','bold','heavy']],['variant',['solid','outline','ghost','text_link','underlined']],['width_mode',['auto','full','custom']],['width_px',40,1200,64],['height',24,240,52],['radius',0,120,12],['target',['same_tab','new_tab']]],
+    button: [['button_background','color',config.design?.accent || '#286e7a'],['button_hover','color',config.design?.navHover || '#20435b'],['button_text','color','#ffffff'],['button_hover_text','color','#ffffff'],['font_size',10,48,16],['font_weight',['normal','italic','medium','semibold','semibold_italic','bold','heavy']],['width_mode',['auto','full','custom']],['width_px',40,1200,240],['height',24,240,56],['radius',0,120,100],
       ['variant',['plain','solid','outline','ghost','text_link','underlined']],
       ['icon',['none','arrow','external',
        'arrow-up-light','arrow-up-heavy','arrow-down-light','arrow-down-heavy',
@@ -928,7 +928,7 @@
       ['fetch_priority',['auto','high','low']]
     ],
     callout: [
-      ['accent_side',['left','right','top','bottom','none']],
+      ['accent_type',['line','double','gradient']],['accent_side',['left','right','top','bottom','none']],
       ['accent_color','color',config.design?.accent || '#286e7a'],['accent_width',0,24,5],
       ['shadow',['none','soft','medium','strong']],['background_color','color','#ffffff'],
       ['border_color','color','#dbe3ec'],['border_width',0,10,1],['radius',0,80,20],
@@ -982,7 +982,7 @@
     if(block.type==='callout'){
       const a=block.appearance||{};
       Object.assign(body.dataset,{
-        accentSide:a.accent_side||'left',calloutShadow:a.shadow||'none',
+        accentSide:a.accent_side||'left',accentType:a.accent_type||'line',calloutShadow:a.shadow||'none',
         titleWeight:a.title_weight||'bold',bodyWeight:a.body_weight||'normal',
         imageRatio:a.image_ratio||'four_three'
       });
@@ -1043,6 +1043,7 @@
       body.toggleAttribute('data-heading-size', appearance.font_size !== undefined);
     }
     if (block.type === 'button' || block.type === 'icon_button') {
+      body.dataset.buttonFontWeight = appearance.font_weight || '';
       body.dataset.variant = appearance.variant || 'solid';
       body.dataset.hoverEffect = appearance.hover_effect || (appearance.variant === 'plain' ? 'none' : 'color');
       const icon = body.querySelector('.builder-button-icon');
@@ -1124,7 +1125,7 @@
         line_color:'Divider color',text_color:'Text color'
       };
       const highlightLabels={accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
-      const labelText=highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
+      const labelText=(block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
         block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
@@ -1148,7 +1149,9 @@
           'arrow-right-light':'Right Arrow — Light','arrow-right-heavy':'Right Arrow — Heavy'
         };
         kind.forEach(value=>input.add(new Option(
-          key==='icon' && arrowLabels[value] ? arrowLabels[value]
+          key==='accent_type' ? ({line:'Classic line',double:'Double line',gradient:'Soft gradient'}[value]||value)
+          : key==='font_weight' && ['button','icon_button'].includes(block.type) ? ({normal:'Normal',italic:'Italic',medium:'Medium',semibold:'SemiBold',semibold_italic:'SemiBold Italic',bold:'Bold',heavy:'Heavy'}[value]||value)
+          : key==='icon' && arrowLabels[value] ? arrowLabels[value]
           : key==='variant' && value==='plain' ? 'Plain / No background'
           : key==='hover_effect' ? ({none:'None (static)',color:'Color change',lift:'Lift'}[value]||value)
           : block.type==='image'
@@ -1198,7 +1201,7 @@
   }
   function calloutAppearanceControls(block,body) {
     const groups=[
-      ['Accent & frame',['accent_side','accent_color','accent_width','shadow','background_color','border_color','border_width','radius','padding']],
+      ['Accent & frame',['accent_type','accent_side','accent_color','accent_width','shadow','background_color','border_color','border_width','radius','padding']],
       ['Heading typography',['title_color','title_size','title_weight','title_style','title_decoration']],
       ['Body typography',['body_color','body_size','body_weight','body_style','body_decoration']],
       ['Image layout',['image_position','image_width','image_fit','image_ratio','image_radius','gap']]
@@ -1786,6 +1789,7 @@
     }
     group('content','Text formatting',direct(':scope > .builder-rich-toolbar'));
     group('content','Inline images',direct(':scope > .builder-inline-images'));
+    if(block.type==='callout')group('content','Image',direct(':scope > .builder-callout-media-fields'));
     group('content','Content settings',inBody(':scope > .builder-field, :scope > .builder-select, :scope > .builder-media-fields, :scope > .builder-image-link-settings, :scope > .builder-callout-media-fields, :scope > .builder-team-grid, :scope > .builder-ordered, :scope > .builder-table-tools, :scope > .builder-legacy-source'));
     group('style','Divider settings',inBody(':scope > .builder-divider-controls'));
     group('style','Table cells',inBody(':scope > .builder-cell-controls'));
@@ -2714,7 +2718,8 @@
         };
         content.append(copy);body.append(content);renderCalloutImage();
         const fields=el('div','builder-callout-media-fields');
-        const url=field('Image URL (optional)',block.image_url||'',v=>{block.image_url=v.trim();renderCalloutImage();});
+        const url=field('Image URL (optional)',block.image_url||'',v=>{block.image_url=v.trim();if(block.image_url && (block.appearance?.image_position||'none')==='none')block.appearance={...block.appearance,image_position:'right'};renderCalloutImage();});
+        fields.append(el('h4','','Optional image'));
         fields.append(url);
         const uploadLabel=el('label','builder-field');
         uploadLabel.append(el('span','','Upload image (PNG, JPEG or WebP)'));
@@ -2734,7 +2739,7 @@
         fields.append(button('Remove image',()=>{
           block.image_url='';url.querySelector('input').value='';renderCalloutImage();change();
         }));
-        body.append(fields);
+        card.append(fields);
       }
       if(block.type==='team') {
         const group=el('div','custom-team-grid builder-team-grid');
