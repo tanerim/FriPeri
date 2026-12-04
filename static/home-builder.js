@@ -126,7 +126,7 @@
       section:{width:'wide',children:[],image:'',anchor:'',appearance:{surface:'full',height_mode:'viewport',vertical_align:'center',layout:'stack',content_width:1240}},
       category:{category:config.categories[0]?.slug || '',count:4},
       heading:{text:t('heading_hint'),level:'h2'}, text:{html:'',foreground:''},
-      list:{items:[t('item')],ordered:false}, table:{rows:[[t('heading'),t('heading')],[t('item'),t('item')]],caption:''},
+      list:{items:[t('item')],ordered:false}, table:{rows:[[t('heading'),t('heading')],[t('item'),t('item')]],caption:'',header:true},
       image:{url:'',alt:'',caption:'',link_url:'',link_target:'same_tab'},video:{url:'',alt:'',caption:''},button:{text:t('starter_button'),url:'',appearance:{icon:'none',variant:'plain',hover_effect:'none'}},icon:{icon_name:'star',icon_label:'',appearance:{icon_size:48,background_mode:'none'}},brand_logo:{width:'wide'},icon_button:{text:'Home',url:'/',icon_name:'house',appearance:{variant:'solid'}},divider:{line_width:1,line_style:'single',line_color:'#a5b3be',appearance:{padding_top:36,padding_bottom:36}},
       quote:{text:t('quote_hint'),attribution:''},callout:{title:t('callout'),text:t('text_hint'),image_url:'',image_alt:''},
       stats:{items:[{value:'100+',label:t('stat_label')}]},team:{width:'wide',appearance:{direction:'vertical',style:'classic',columns:3,photo_width:180,gap:24},items:[{photo:'',name:'',title:'',bio:'',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}]},faq:{items:[{question:t('question'),answer:t('answer')}]},legacy_html:{html:''}
@@ -2605,9 +2605,32 @@
       }
       if(block.type==='table') {
         const wrap=el('div','custom-table-scroll'),table=el('table');
-        block.rows.forEach((row,r)=>{const tr=el('tr');row.forEach((cell,c)=>{const node=editable(r===0?'th':'td',cell,t('item'),v=>{block.rows[r][c]=v;});const style=block.cell_styles?.[r]?.[c];if(style?.background)node.style.backgroundColor=style.background;if(style?.color)node.style.color=style.color;tr.append(node);});table.append(tr);});wrap.append(table);body.append(tableCellControls(block,table),wrap);
-        const tools=el('div','builder-table-tools');
-        tools.append(button(t('add_row'),()=>{if(block.rows.length<30)mutate(()=>{block.rows.push(Array(block.rows[0]?.length||2).fill(''));syncCellStyles(block);});}),button(t('add_column'),()=>{if((block.rows[0]?.length||0)<8)mutate(()=>{block.rows.forEach(row=>row.push(''));syncCellStyles(block);});}),button(t('remove_row'),()=>{if(block.rows.length>1)mutate(()=>{block.rows.pop();syncCellStyles(block);});}),button(t('remove_column'),()=>{if(block.rows[0]?.length>1)mutate(()=>{block.rows.forEach(row=>row.pop());syncCellStyles(block);});}));body.append(tools,field(t('caption'),block.caption,v=>{block.caption=v;}));
+        block.rows.forEach((row,r)=>{const tr=el('tr');row.forEach((cell,c)=>{const node=editable(r===0&&block.header!==false?'th':'td',cell,t('item'),v=>{block.rows[r][c]=v;});const style=block.cell_styles?.[r]?.[c];if(style?.background)node.style.backgroundColor=style.background;if(style?.color)node.style.color=style.color;tr.append(node);});table.append(tr);});wrap.append(table);body.append(tableCellControls(block,table),wrap);
+        const tools=el('div','builder-table-tools builder-table-dimensions');
+        const dimension=(label,count,min,max,addAction,removeAction)=>{
+          const row=el('div','builder-table-dimension');
+          const less=button('−',removeAction),more=button('+',addAction);
+          less.disabled=count<=min;more.disabled=count>=max;
+          less.title='Remove last '+label.toLowerCase().replace(/s$/,'');
+          more.title='Add '+label.toLowerCase().replace(/s$/,'');
+          less.setAttribute('aria-label',less.title);more.setAttribute('aria-label',more.title);
+          row.append(el('span','builder-table-dimension-label',label),less,el('output','',String(count)),more);
+          return row;
+        };
+        tools.append(
+          dimension('Rows',block.rows.length,1,30,
+            ()=>mutate(()=>{block.rows.push(Array(block.rows[0]?.length||2).fill(''));syncCellStyles(block);}),
+            ()=>mutate(()=>{block.rows.pop();syncCellStyles(block);})),
+          dimension('Columns',block.rows[0]?.length||0,1,8,
+            ()=>mutate(()=>{block.rows.forEach(row=>row.push(''));syncCellStyles(block);}),
+            ()=>mutate(()=>{block.rows.forEach(row=>row.pop());syncCellStyles(block);}))
+        );
+        const header=el('label','builder-ordered builder-table-header');
+        const check=el('input');check.type='checkbox';check.checked=block.header!==false;
+        check.addEventListener('change',()=>mutate(()=>{block.header=check.checked;}));
+        header.append(check,el('span','','First row is a header'));
+        tools.append(header,el('p','builder-help','+ adds at the end; − removes the last row or column. Undo restores removed cells.'));
+        body.append(tools,field(t('caption'),block.caption,v=>{block.caption=v;}));
       }
       if(['image','video'].includes(block.type))media(block,body);
       if (block.type==='button') {
