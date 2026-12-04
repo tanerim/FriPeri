@@ -912,3 +912,15 @@
 .custom-heading[data-accent-font-family=monospace] .section-heading-accent{font-family:ui-monospace,monospace}
 .custom-heading .section-heading-accent:empty{display:none}
 .custom-heading:has(.section-heading-accent:empty) .section-heading-accent-gap{display:none}
+
+/* List typography: same rendering in the builder and published content. */
+.custom-list[data-list-font-family=sans] > :is(ul,ol){font-family:system-ui,sans-serif}
+.custom-list[data-list-font-family=serif] > :is(ul,ol){font-family:Georgia,serif}
+.custom-list[data-list-font-family=monospace] > :is(ul,ol){font-family:ui-monospace,monospace}
+.custom-list[data-list-font-weight=normal] > :is(ul,ol){font-weight:400}
+.custom-list[data-list-font-weight=medium] > :is(ul,ol){font-weight:500}
+.custom-list[data-list-font-weight=semibold] > :is(ul,ol){font-weight:600}
+.custom-list[data-list-font-weight=bold] > :is(ul,ol){font-weight:700}
+.custom-list[data-list-font-weight=heavy] > :is(ul,ol){font-weight:900}
+.custom-list[data-list-font-style=normal] > :is(ul,ol){font-style:normal}
+.custom-list[data-list-font-style=italic] > :is(ul,ol){font-style:italic}
