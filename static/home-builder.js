@@ -342,7 +342,7 @@
       presetSection([presetButton('Contact','/contact'),presetButton('About','/about','outline')],'actions','plain',{height_mode:'auto',padding_y:0,padding_x:0,gap:12,edge:'flat'})
     ],'#e9effb','#18365c');
     if(kind==='quote')return wrap([
-      {...newBlock('quote'),width:'wide',text:'Add a meaningful quotation or a short testimonial.',attribution:'Author or source'}
+      {...newBlock('quote'),width:'wide',text:'Add a meaningful quotation or a short testimonial.',attribution:'Jane Doe'}
     ],'#fff3e4','#713f12');
     return wrap([
       presetHeading('Latest updates'),presetText('Share recent news, releases or research notes.'),
@@ -3373,8 +3373,8 @@
       ['Academic Profile','Biography, research interests and contact',()=>[h('Researcher profile','h1'),section([picture(),section([h('About'),p('Brief academic biography and research focus.'),action('Contact','/contact')])],'two'),h('Research interests'),{...newBlock('list'),items:['Communication','Digital humanities','Computational methods']}]],
       ['Project Showcase','Visual introduction, highlights and projects',()=>[section([h('Explore our work','h1'),p('A collection of ongoing and completed projects.'),action('View projects','/projects')],'split','soft'),section([picture(),picture(),picture()],'three'),h('Our approach'),p('The methods and questions driving our research.')]],
       ['Landing Page','Hero, benefits, call to action and FAQ',()=>[section([h('Ideas deserve a home.','h1'),p('Explain the value of your work in one clear sentence.'),action('Get started','/contact')],'stack','soft'),section([h('Why it matters'),p('Describe your goals and intended audience.')],'two'),{...newBlock('faq'),items:[{question:'How does it work?',answer:'Add your answer here.'}]}]],
-      ['Publication','Abstract, article sections and references',()=>[h('Publication title','h1'),p('Authors · Year · Publication'),h('Abstract'),p('Summarize the main contribution.'),h('Introduction'),p('Provide context and theoretical background.'),h('Methods'),p('Describe the research design.'),h('Results'),p('Explain the findings.'),h('References'),p('List cited works here.')]],
-      ['Team & Lab','Mission, team cards and collaboration',()=>[h('Meet our team','h1'),p('Introduce your research group and its mission.'),{...newBlock('team'),items:[{photo:'',name:'Team member',title:'Researcher',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}]},h('Our mission'),p('What brings the group together?'),action('Collaborate with us','/contact')]],
+      ['Publication','Abstract, article sections and references',()=>[h('Publication title','h1'),p('Jane Doe, Joe Doe · Year · Publication'),h('Abstract'),p('Summarize the main contribution.'),h('Introduction'),p('Provide context and theoretical background.'),h('Methods'),p('Describe the research design.'),h('Results'),p('Explain the findings.'),h('References'),p('List cited works here.')]],
+      ['Team & Lab','Mission, team cards and collaboration',()=>[h('Meet our team','h1'),p('Introduce your research group and its mission.'),{...newBlock('team'),items:[{photo:'',name:'Jane Doe',title:'Researcher',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}]},h('Our mission'),p('What brings the group together?'),action('Collaborate with us','/contact')]],
       ['Minimal Portfolio','Simple introduction, gallery and contact',()=>[h('Selected work','h1'),p('A concise introduction to your portfolio.'),section([picture(),picture()],'two'),h('What I do'),p('Describe your work and expertise.'),action('Contact','/contact')]],
       ['FriPeri — Full Landing','A branded editorial landing with FriPeri logo, product showcase, rich color and flowing sections',()=>{
         const d=config.design || {};
@@ -3458,7 +3458,7 @@
         section([h('Join our upcoming event','h1'),p('Add the date, venue and a brief invitation to your workshop.'),action('Register interest','/contact')],'stack','soft'),
         h('What to expect'),p('Introduce the event, who it is for and what participants will learn.'),
         section([section([h('Session 1','h3'),p('Opening talk and introduction.')]),section([h('Session 2','h3'),p('Hands-on activities and discussion.')]),section([h('Session 3','h3'),p('Questions and closing.')])],'three'),
-        h('Speakers'),{...newBlock('team'),items:[{photo:'',name:'Speaker name',title:'Role or affiliation',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}]},
+        h('Speakers'),{...newBlock('team'),items:[{photo:'',name:'Joe Doe',title:'Role or affiliation',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}]},
         h('Event details'),p('Add time, location, accessibility and participation information.'),action('Ask a question','/contact')
       ]],
       ['Services & Solutions','Offerings, benefits, process and a contact call to action',()=>[
@@ -3633,7 +3633,7 @@
         ];
         case 'Publication': return [
           hero('Knowledge deserves a voice.','Scholarly Publication',palette,
-            decorated([slogan('Research article','h2',40),copy('Authors · Year · Journal or Publisher'),copy('DOI / Publication details')],palette,
+            decorated([slogan('Research article','h2',40),copy('Jane Doe, Joe Doe · Year · Journal or Publisher'),copy('DOI / Publication details')],palette,
               {background:palette.deep,text:'#ffffff',paddingY:44})),
           twoColumns('Abstract','Summarize the study, research objective and central argument.',
             'Keywords, context and an introduction to the theoretical contribution.',palette),
@@ -3714,9 +3714,9 @@
       const contact=()=>band([slogan('Let us connect.','h2',32),para('Questions, ideas and collaborations are welcome.'),btn('Get in touch')],{background:q.light,align:'center',paddingY:36});
       switch(name){
         case 'Editorial Story':return [
-          band([label('EDITORIAL / FEATURE'),title('Stories worth sharing.',76),para('A thoughtful perspective on ideas, people and the world around us.'),para('By the author · Reading time')],{background:q.paper,contentWidth:900,paddingY:65}),
+          band([label('EDITORIAL / FEATURE'),title('Stories worth sharing.',76),para('A thoughtful perspective on ideas, people and the world around us.'),para('By Jane Doe · Reading time')],{background:q.paper,contentWidth:900,paddingY:65}),
           band([pic('Featured editorial photograph')],{background:q.light,paddingY:12}),
-          band([slogan('Context & perspective','h2',36),copy('Introduce the story with a clear lead and develop your argument in the following paragraphs.'),{...newBlock('quote'),text:'A memorable idea deserves room to breathe.',attribution:'Author or source'},copy('Continue the narrative, evidence and observations.')],{contentWidth:820}),
+          band([slogan('Context & perspective','h2',36),copy('Introduce the story with a clear lead and develop your argument in the following paragraphs.'),{...newBlock('quote'),text:'A memorable idea deserves room to breathe.',attribution:'Jane Doe'},copy('Continue the narrative, evidence and observations.')],{contentWidth:820}),
           contact()
         ];
         case 'Research Project':return [
@@ -3727,9 +3727,9 @@
           contact()
         ];
         case 'Academic Profile':return [
-          band([band([pic('Academic profile photograph')],{background:q.light,paddingY:20}),band([...intro('ACADEMIC PROFILE','Researcher name','Affiliation · Research interests · Academic biography'),btn('Contact')],{paddingY:20})],{layout:'split',paddingY:42}),
+          band([band([pic('Academic profile photograph')],{background:q.light,paddingY:20}),band([...intro('ACADEMIC PROFILE','Joe Doe','Affiliation · Research interests · Academic biography'),btn('Contact')],{paddingY:20})],{layout:'split',paddingY:42}),
           band([slogan('Research interests'),{...newBlock('list'),items:['Research area one','Research area two','Research area three']}],{background:q.light}),
-          band([slogan('Selected publications'),copy('Author(s). Year. Publication title. Journal or publisher.'),copy('Add further publications and DOI links.')]),
+          band([slogan('Selected publications'),copy('Doe, J., & Doe, J. Year. Publication title. Journal or publisher.'),copy('Add further publications and DOI links.')]),
           contact()
         ];
         case 'Project Showcase':return [
@@ -3752,7 +3752,7 @@
         ];
         case 'Team & Lab':return [
           band([title('Curiosity is collaborative.',58,'center'),para('Meet the people and disciplines behind our research.','center')],{background:q.light,align:'center',paddingY:40}),
-          band([{...newBlock('team'),appearance:{direction:'vertical',style:'classic',columns:3,photo_width:180,gap:24},items:['Lead researcher','Researcher','Research assistant'].map(x=>({photo:'',name:'Team member',title:x,bio:'Add a short biography.',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}))}],{paddingY:30}),
+          band([{...newBlock('team'),appearance:{direction:'vertical',style:'classic',columns:3,photo_width:180,gap:24},items:['Lead researcher','Researcher','Research assistant'].map((x,i)=>({photo:'',name:i%2?'Joe Doe':'Jane Doe',title:x,bio:'Add a short biography.',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}))}],{paddingY:30}),
           band([slogan('Our mission'),copy('Describe the shared questions and collaborative approach of your group.')],{dark:true}),
           contact()
         ];
@@ -3819,17 +3819,17 @@
         case 'Analytics Dashboard':return [
           band('overview',[head('Research operations dashboard',48,'h1'),text('DEMO DATA · Quarterly overview · All figures are illustrative.'),stat([['128','Documents'],['42','Datasets'],['86%','Reviewed'],['12','Active projects']],4)],{background:q.light,paddingY:30,vertical:'start'}),
           band('performance',[head('Activity & distribution',32),grid([chart('Monthly documents','column',[['Jan',18],['Feb',24],['Mar',31],['Apr',39],['May',45],['Jun',52]]),chart('Resource mix','pie',[['Corpus',50],['Images',30],['Reports',20]])],'two')],{paddingY:24}),
-          band('progress',[grid([chart('Work by project','bar',[['Atlas',84],['Lexicon',65],['Archive',48]]),table([['Project','Owner','Progress'],['Atlas','Team A','84%'],['Lexicon','Team B','65%'],['Archive','Team C','48%']],'Illustrative workstream tracker')],'two')],{paddingY:24}),
+          band('progress',[grid([chart('Work by project','bar',[['FriPeri',84],['TS Corpus',65],['LexiTR',48]]),table([['Project','Owner','Progress'],['FriPeri','Jane Doe','84%'],['TS Corpus','Joe Doe','65%'],['LexiTR','Jane Doe','48%']],'Illustrative workstream tracker')],'two')],{paddingY:24}),
           band('notes',[{...newBlock('callout'),title:'Reporting note',text:'This is an editable demonstration dashboard, not a live analytics connection.',appearance:{accent_side:'left',accent_color:q.primary,accent_width:5,background_color:q.light,padding:20}}],{paddingY:20})
         ];
         case 'Research Project':return [
-          band('project',[head('Mapping the language of change',58,'h1'),text('LANGUAGE & SOCIETY LAB / Demonstration research project'),text('How do public narratives change as communities respond to major events? This sample project illustrates a reproducible corpus-based workflow.'),link('Explore the findings','#findings')],{dark:true,art:'grid',opacity:22}),
+          band('project',[head('Mapping the language of change',58,'h1'),text('TS Corpus / Demonstration research project'),text('How do public narratives change as communities respond to major events? This sample project illustrates a reproducible corpus-based workflow.'),link('Explore the findings','#findings')],{dark:true,art:'grid',opacity:22}),
           band('method',[head('From evidence to insight',40),grid([feature('database','Collect','Build a documented collection of public texts.'),feature('gear','Analyze','Normalize, tokenize and compare linguistic patterns.'),feature('journal-text','Interpret','Connect quantitative observations with close reading.')])],{background:q.light}),
           band('findings',[head('Illustrative findings',42),stat([['12,000','Sample documents'],['4','Themes'],['6','Time periods']]),chart('Example theme distribution','bar',[['Support',42],['Information',31],['Response',18],['Other',9]]),table([['Stage','Output'],['Collection','Document inventory'],['Analysis','Frequency tables'],['Interpretation','Annotated findings']])],{paddingY:36}),
           band('limitations',[head('Transparency & limitations',34),text('The numbers above are synthetic examples. Replace them with verified project data before publication.'),link('Contact the team','/contact')],{background:q.light})
         ];
         case 'Academic Profile':return [
-          band('profile',[card([icon('mortarboard'),head('Alex Morgan',54,'h1'),text('Researcher · Language and digital society'),text('An illustrative academic profile focused on how language, data and technology intersect.'),link('Get in touch','/contact')]),card([head('Research interests',30),{...newBlock('list'),items:['Corpus-based language research','Digital communication','Computational methods']},head('Open to collaboration',24,'h3'),text('Research visits, joint projects and interdisciplinary discussions.')],{background:q.light})],{layout:'two',paddingY:52}),
+          band('profile',[card([icon('mortarboard'),head('Joe Doe',54,'h1'),text('Researcher · Language and digital society'),text('An illustrative academic profile focused on how language, data and technology intersect.'),link('Get in touch','/contact')]),card([head('Research interests',30),{...newBlock('list'),items:['Corpus-based language research','Digital communication','Computational methods']},head('Open to collaboration',24,'h3'),text('Research visits, joint projects and interdisciplinary discussions.')],{background:q.light})],{layout:'two',paddingY:52}),
           band('publications',[head('Selected work',40),table([['Year','Topic','Format'],['2026','Language and public narratives','Working paper'],['2025','Corpus design principles','Research note'],['2024','Digital text analysis','Workshop']],'Illustrative bibliography — replace with verified publications.')],{background:q.light}),
           band('teaching',[head('Teaching & research',36),grid([feature('book','Teaching','Applied language research and text analysis.'),feature('code-slash','Methods','Reproducible workflows and open tools.'),feature('people','Collaboration','Shared questions across disciplines.')])]),
           band('contact',[head('Let us connect.',36),text('For academic enquiries and research collaborations.'),link('Contact','/contact')],{dark:true})
