@@ -898,7 +898,7 @@
     section: [...sectionControls.flatMap(([, fields]) => fields),
       ['svg_pattern'],['svg_primary'],['svg_secondary'],['svg_opacity']],
     heading: [['font_size',18,160,48],['font_weight',['normal','bold','heavy']],['accent_color','color','#2563eb'],['accent_opacity',0,100,100],['accent_style',['color_only','underline']],['accent_new_line',['yes','no']],['accent_font_size',18,160,48],['accent_font_weight',['normal','medium','semibold','bold','heavy']],['accent_font_style',['normal','italic']],['accent_font_family',['sans','serif','monospace']]],
-    list: [['font_size',10,72,18],['item_gap',0,48,8]],
+    list: [['font_size',10,72,18],['font_family',['sans','serif','monospace']],['font_weight',['normal','medium','semibold','bold','heavy']],['font_style',['normal','italic']],['item_gap',0,48,8]],
     table: [['cell_background','color','#ffffff'],['cell_color','color','#17243b'],['header_background','color','#eef2ff'],['header_color','color','#17243b']],
     divider: [['padding_top',0,240,36],['padding_bottom',0,240,36]],
     icon: [['icon_size',12,160,48],['icon_color','color',config.design?.accent||'#286e7a'],
@@ -1026,6 +1026,11 @@
       }
     }
     const appearance = block.appearance || {};
+    if (block.type === 'list') {
+      body.dataset.listFontFamily = appearance.font_family || '';
+      body.dataset.listFontWeight = appearance.font_weight || '';
+      body.dataset.listFontStyle = appearance.font_style || '';
+    }
     if (block.type === 'heading') {
       body.dataset.headingWeight = appearance.font_weight || '';
       body.dataset.accent = appearance.accent_style || '';
@@ -1891,9 +1896,10 @@
         });
         // Heading content has just two small fields: display both directly.
         // Preserve the same input nodes and their event listeners.
-        if(block.type==='heading' && key==='content' &&
-           groups.every(panel=>['Heading level','Content settings','Highlighted text'].includes(panel.dataset.groupTitle))){
-          stage.classList.add('builder-inspector-heading-content');
+        if(key==='content' && ((block.type==='heading' &&
+           groups.every(panel=>['Heading level','Content settings','Highlighted text'].includes(panel.dataset.groupTitle))) ||
+           (block.type==='list' && groups.every(panel=>['Content settings','Manage items'].includes(panel.dataset.groupTitle))))){
+          stage.classList.add(block.type==='list'?'builder-inspector-list-content':'builder-inspector-heading-content');
           stage.append(...groups);
           groups.forEach(panel=>{
             visualInspectorChoices(panel);
@@ -2593,7 +2599,7 @@
         card.append(toolbar); body.append(editor); imageControls=inlineImages(editor,block);
       }
       if(block.type==='list') {
-        const toggle=el('label','builder-ordered');const check=el('input');check.type='checkbox';check.checked=block.ordered;check.addEventListener('change',()=>mutate(()=>{block.ordered=check.checked;}));toggle.append(check,document.createTextNode(t('ordered')));body.append(toggle);
+        const toggle=el('label','builder-ordered');const check=el('input');check.type='checkbox';check.checked=block.ordered;check.addEventListener('change',()=>mutate(()=>{block.ordered=check.checked;}));toggle.append(check,el('span','',t('ordered')));body.append(toggle);
         const list=el(block.ordered?'ol':'ul');
         block.items.forEach((item,i)=>{const li=el('li');li.append(editable('span',item,t('item'),v=>{block.items[i]=v;}),button('×',()=>mutate(()=>block.items.splice(i,1))));li.lastChild.setAttribute('aria-label',t('remove'));list.append(li);});body.append(list,button(t('add_item'),()=>{if(block.items.length<100)mutate(()=>block.items.push(t('item')));}));
       }
