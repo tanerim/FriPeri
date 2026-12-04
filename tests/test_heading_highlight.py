@@ -14,7 +14,7 @@ def heading(**appearance):
              "accent": "Team", "appearance": appearance}]
 
 
-def test_heading_highlight_defaults_preserve_inline_layout():
+def test_heading_highlight_default_does_not_require_explicit_position():
     block = validate_document(json.dumps(heading()))[0]
     assert block["accent"] == "Team"
     assert block.get("appearance", {}) == {}
@@ -63,7 +63,7 @@ def test_published_heading_break_and_opacity(site):
     assert '<span class="section-heading-accent">Team</span>' in response.text
 
 
-def test_published_heading_defaults_to_inline_highlight(site):
+def test_published_heading_defaults_to_new_line(site):
     client, db = site
     block = validate_document(json.dumps(heading()))
     with sqlite3.connect(db) as conn:
@@ -74,7 +74,7 @@ def test_published_heading_defaults_to_inline_highlight(site):
         """, ("Inline highlight", "inline-heading-highlight", json.dumps({"en": block})))
     response = client.get("/posts/inline-heading-highlight")
     assert response.status_code == 200
-    assert 'data-accent-new-line="no"' in response.text
+    assert 'data-accent-new-line="yes"' in response.text
 
 
 def test_editor_and_css_support_new_line_and_opacity():
@@ -86,3 +86,27 @@ def test_editor_and_css_support_new_line_and_opacity():
     assert "input.type=key==='accent_opacity'?'range'" in js
     assert ".custom-heading[data-accent-new-line=yes]" in css
     assert "var(--block-accent-opacity,100%)" in css
+
+
+def test_highlight_typography_is_independent():
+    block = validate_document(json.dumps(heading(
+        font_size=48, accent_font_size=32, accent_font_weight="medium",
+        accent_font_style="italic", accent_font_family="serif", accent_new_line="no"
+    )))[0]
+    assert block["appearance"]["font_size"] == 48
+    assert block["appearance"]["accent_font_size"] == 32
+    assert block["appearance"]["accent_font_weight"] == "medium"
+    assert block["appearance"]["accent_font_style"] == "italic"
+    assert block["appearance"]["accent_font_family"] == "serif"
+    assert block["appearance"]["accent_new_line"] == "no"
+
+
+@pytest.mark.parametrize("options", [
+    {"accent_font_size": 161},
+    {"accent_font_weight": "invalid"},
+    {"accent_font_family": "serif; color:red"},
+    {"accent_font_style": "invalid"},
+])
+def test_invalid_highlight_typography(options):
+    with pytest.raises(ValueError):
+        validate_document(json.dumps(heading(**options)))
