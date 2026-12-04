@@ -928,8 +928,9 @@
       ['edge_color','color','#f7f8f5']
     ]]
   ];
+  const layerControls=[['layer_mode',['normal','overlap']],['layer_overlap',0,160,48],['layer_x',-80,80,0],['layer_y',-80,80,0],['layer_order',['back','normal','front']],['surface_opacity',0,100,100],['layer_mobile',['reset','keep']]];
   const appearanceFields = {
-    section: [...sectionControls.flatMap(([, fields]) => fields),
+    section: [...sectionControls.flatMap(([, fields]) => fields),...layerControls,
       ['svg_pattern'],['svg_primary'],['svg_secondary'],['svg_opacity']],
     heading: [['font_size',18,160,48],['font_weight',['normal','bold','heavy']],['accent_color','color','#2563eb'],['accent_opacity',0,100,100],['accent_style',['color_only','underline']],['accent_new_line',['yes','no']],['accent_font_size',18,160,48],['accent_font_weight',['normal','medium','semibold','bold','heavy']],['accent_font_style',['normal','italic']],['accent_font_family',['sans','serif','monospace']]],
     list: [['font_size',10,72,18],['font_family',['sans','serif','monospace']],['font_weight',['normal','medium','semibold','bold','heavy']],['font_style',['normal','italic']],['item_gap',0,48,8]],
@@ -1105,6 +1106,14 @@
       });
       for(const [key,fallback] of [['grid_first',70],['grid_second',30],['grid_third',30]])body.style.setProperty('--block-'+key.replaceAll('_','-'),(appearance[key]??fallback)+'fr');
       body.style.setProperty('--block-grid-align',appearance.grid_align||'stretch');
+      const wrapper=body.closest('.builder-block');
+      if(wrapper){
+        wrapper.dataset.layerMode=appearance.layer_mode||'normal';
+        wrapper.dataset.layerOrder=appearance.layer_order||'normal';
+        wrapper.dataset.layerMobile=appearance.layer_mobile||'reset';
+        for(const key of ['layer_overlap','layer_x','layer_y'])wrapper.style.setProperty('--block-'+key.replaceAll('_','-'),(appearance[key]??0)+'px');
+      }
+      body.style.setProperty('--block-surface-opacity',(appearance.surface_opacity??100)+'%');
       const currentArt = body.querySelector(':scope > .section-art');
       const pattern = appearance.svg_pattern || 'none';
       const artKey = block.svg_url || pattern;
@@ -1159,7 +1168,7 @@
         line_color:'Divider color',text_color:'Text color'
       };
       const highlightLabels={accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
-      const labelText=({grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
+      const labelText=({layer_mode:'Position mode',layer_overlap:'Overlap previous section',layer_x:'Horizontal offset',layer_y:'Vertical offset',layer_order:'Layer order',surface_opacity:'Background opacity',layer_mobile:'On narrow screens',grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
         block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
@@ -1183,7 +1192,10 @@
           'arrow-right-light':'Right Arrow — Light','arrow-right-heavy':'Right Arrow — Heavy'
         };
         kind.forEach(value=>input.add(new Option(
-          key==='accent_type' ? ({line:'Classic line',double:'Double line',gradient:'Soft gradient'}[value]||value)
+          key==='layer_mode' ? ({normal:'Normal flow',overlap:'Overlap / offset'}[value])
+          : key==='layer_order' ? ({back:'Behind',normal:'Normal',front:'In front'}[value])
+          : key==='layer_mobile' ? ({reset:'Reset offsets',keep:'Keep offsets'}[value])
+          : key==='accent_type' ? ({line:'Classic line',double:'Double line',gradient:'Soft gradient'}[value]||value)
           : key==='font_weight' && ['button','icon_button'].includes(block.type) ? ({normal:'Normal',italic:'Italic',medium:'Medium',semibold:'SemiBold',semibold_italic:'SemiBold Italic',bold:'Bold',heavy:'Heavy'}[value]||value)
           : key==='icon' && arrowLabels[value] ? arrowLabels[value]
           : key==='variant' && value==='plain' ? 'Plain / No background'
@@ -1782,6 +1794,16 @@
           group('style','Other layout settings',nodes.filter(n=>n!==controls));
         }else group('style',title,nodes);
       }
+      const layering=appearanceControls(block,body,layerControls);
+      const refreshLayering=()=>{
+        const active=block.appearance?.layer_mode==='overlap';
+        layering.querySelectorAll('[data-setting]').forEach(node=>{
+          const key=node.dataset.setting;
+          node.hidden=!active&&['layer_overlap','layer_x','layer_y','layer_order','layer_mobile'].includes(key);
+        });
+      };
+      layering.addEventListener('change',refreshLayering);refreshLayering();
+      group('advanced','Position & layering',[layering,el('p','builder-help','Overlap moves this section toward the previous section. Offsets retain its normal layout space. Background opacity does not fade text. Narrow screens reset positioning by default.')]);
       section.remove();
     }
     const styles=card.querySelector(':scope > .builder-style-controls:not(.builder-appearance-controls)');
@@ -2701,13 +2723,16 @@
         styles.append(textColorPicker);
       }
       if(block.tone==='custom') {
-        const bgColor = field('Block background color',block.background || '#ffffff',v=>{block.background=v;card.querySelector('.custom-block').style.backgroundColor=v;},'color');
+        const bgColor = field('Block background color',block.background || '#ffffff',v=>{block.background=v;const target=card.querySelector('.custom-block');if(block.type==='section')target.style.setProperty('--section-custom-color',v);else target.style.backgroundColor=v;},'color');
         styles.append(bgColor);
       }
       if(block.type==='heading')styles.append(select(t('heading'),block.level,[['h1','H1'],['h2','H2'],['h3','H3']],v=>{block.level=v;}));
       card.append(styles);
       const body=el('div',`custom-block custom-${block.type} tone-${block.tone} align-${block.align} width-${block.width}`);
-      if(block.tone==='custom') body.style.backgroundColor=block.background || '#ffffff';
+      if(block.tone==='custom') {
+        if(block.type==='section')body.style.setProperty('--section-custom-color',block.background||'#ffffff');
+        else body.style.backgroundColor=block.background || '#ffffff';
+      }
       if(block.foreground) body.style.setProperty('--text-color',block.foreground);
       if (block.type === 'section') sectionEditor(block,body,card,depth,hero);
       else {
