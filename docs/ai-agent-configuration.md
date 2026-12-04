@@ -63,3 +63,6 @@ Sources: main.py; privileges.py; media_library.py; templates/admin/partials/admi
 
 ## AI Agents
 Administrator-only Configuration → AI Agents (/admin/ai-agents). Generate a named, short-lived bearer token for an existing account. Default scopes: read, validate, content:write. Leave content:publish unchecked for human-reviewed drafts. audit:read is admin-only. Tokens are shown once and stored as hashes. Revocation applies to subsequent requests; account security changes invalidate tokens. The activity table shows the latest 100 successful agent content mutations. Never provide an agent with a browser password as well as a restricted API token if publication must be prevented. Supply the token via a protected environment variable. The current permissions are coarse API scopes, not independent per-page grants.
+
+## Agent integration guides
+For programmatic integration, see [Python SDK](ai-agent-sdk.md) and [Generic MCP Integration](ai-agent-mcp.md). Prefer scoped bearer tokens over browser credentials for autonomous draft workflows.
