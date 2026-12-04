@@ -25,7 +25,7 @@
     {% endif %}
     data-stats-columns="{{ appearance.get('columns', '') }}"
     data-button-width="{{ appearance.get('width_mode', 'auto') }}"
-    style="{% if block.tone == 'custom' %}background: {{ block.background }};{% endif %}{% if block.foreground %}--text-color: {{ block.foreground }};{% endif %}{% for key, value in appearance.items() %}--block-{{ key|replace('_', '-') }}: {{ value }}{% if key in ['svg_opacity', 'overlay_opacity', 'accent_opacity'] %}%{% elif value is number and key != 'columns' %}px{% endif %};{% endfor %}">
+    style="{% if block.tone == 'custom' %}background: {{ block.background }};{% endif %}{% if block.foreground %}--text-color: {{ block.foreground }};{% endif %}{% for key, value in appearance.items() %}--block-{{ key|replace('_', '-') }}: {{ value }}{% if key in ['svg_opacity', 'overlay_opacity', 'accent_opacity', 'width_percent'] %}%{% elif value is number and key != 'columns' %}px{% endif %};{% endfor %}">
     {% if block.type == 'section' %}
       {% if block.image %}<img class="section-image" src="{{ block.image }}" alt="" decoding="async" />{% endif %}
       {% set pattern = appearance.get('svg_pattern', 'none') %}
