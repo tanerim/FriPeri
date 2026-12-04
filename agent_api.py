@@ -22,6 +22,8 @@ def install_schema(conn):
         id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         secret_hash TEXT NOT NULL UNIQUE, scopes TEXT NOT NULL, expires_at INTEGER NOT NULL,
         session_epoch INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)""")
+    if "label" not in {row[1] for row in conn.execute("PRAGMA table_info(agent_tokens)")}:
+        conn.execute("ALTER TABLE agent_tokens ADD COLUMN label TEXT NOT NULL DEFAULT ''")
     conn.execute("""CREATE TABLE IF NOT EXISTS agent_audit (
         id INTEGER PRIMARY KEY AUTOINCREMENT, token_id TEXT NOT NULL, user_id INTEGER NOT NULL,
         action TEXT NOT NULL, target TEXT NOT NULL, before_revision TEXT NOT NULL,
@@ -33,16 +35,18 @@ def digest(value):
 def revision(value):
     return digest(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
 
-def issue_token(conn, username, scopes, lifetime=86400):
+def issue_token(conn, username, scopes, lifetime=86400, label=''):
     user = conn.execute("SELECT id,role,session_epoch FROM users WHERE username=?", (username,)).fetchone()
     if not user or not scopes or not set(scopes) <= ROLE_SCOPES.get(user["role"], set()):
         raise ValueError("Unknown account or invalid scope")
     if not 60 <= lifetime <= 30 * 86400:
         raise ValueError("Lifetime must be 60 seconds to 30 days")
+    if not isinstance(label,str) or len(label)>100:
+        raise ValueError("Invalid agent label")
     token_id = secrets.token_hex(16)
     secret = "fp_" + secrets.token_urlsafe(48)
-    conn.execute("INSERT INTO agent_tokens(id,user_id,secret_hash,scopes,expires_at,session_epoch) VALUES(?,?,?,?,?,?)",
-                 (token_id, user["id"], digest(secret), json.dumps(sorted(set(scopes))), int(time.time())+lifetime, user["session_epoch"]))
+    conn.execute("INSERT INTO agent_tokens(id,user_id,secret_hash,scopes,expires_at,session_epoch,label) VALUES(?,?,?,?,?,?,?)",
+                 (token_id, user["id"], digest(secret), json.dumps(sorted(set(scopes))), int(time.time())+lifetime, user["session_epoch"], label.strip()))
     return token_id, secret
 
 def authenticate(conn, request, scope):
