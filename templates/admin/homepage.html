@@ -15,10 +15,11 @@
     <form id="homepage-form" class="settings-form-v3 homepage-settings-form" method="post" action="/admin/homepage" enctype="multipart/form-data">
       <input type="hidden" name="content_language_code" value="{{ secondary_language.code if secondary_language else '' }}" />
       <header class="homepage-compact-modebar">
-        <h1 title="{{ t(lang, 'admin.homepage_copy') }}"><span class="page-heading-icon">{{ icon('homepage') }}</span>{{ t(lang, 'admin.homepage') }}</h1>
+        <h1 id="homepage-editor-title" title="{{ t(lang, 'admin.homepage_copy') }}"><span class="page-heading-icon">{{ icon('homepage') }}</span>{{ t(lang, 'admin.homepage') }}</h1>
+        <label class="page-compact-language homepage-editor-language" id="homepage-editor-language" {{ 'hidden' if selected_mode != 'custom' else '' }}>{{ t(lang, 'language.title') }} <select id="builder-language" {{ 'disabled' if selected_mode != 'custom' else '' }}>{% for language in languages %}<option value="{{ language.suffix }}">{{ language.name }}</option>{% endfor %}</select></label>
         <fieldset class="homepage-compact-modes" aria-label="{{ t(lang, 'builder.mode') }}">
-          <label title="{{ t(lang, 'builder.feed_help') }}"><input type="radio" name="homepage_mode" value="feed" aria-controls="homepage-feed-panel" {{ 'checked' if selected_mode != 'custom' else '' }} /><span>{{ icon('posts') }}{{ t(lang, 'builder.feed') }}</span></label>
-          <label title="{{ t(lang, 'builder.custom_help') }}"><input type="radio" name="homepage_mode" value="custom" aria-controls="homepage-custom-panel" {{ 'checked' if selected_mode == 'custom' else '' }} /><span>{{ icon('design') }}{{ t(lang, 'admin.custom_home') }}</span></label>
+          <label title="{{ t(lang, 'builder.feed_help') }}"><input type="radio" name="homepage_mode" value="feed" aria-controls="homepage-feed-panel" {{ 'checked' if selected_mode != 'custom' else '' }} /><span class="homepage-mode-copy"><strong>{{ icon('posts') }}{{ t(lang, 'builder.feed') }}</strong><small>{{ t(lang, 'builder.feed_help') }}</small></span></label>
+          <label title="{{ t(lang, 'builder.custom_help') }}"><input type="radio" name="homepage_mode" value="custom" aria-controls="homepage-custom-panel" {{ 'checked' if selected_mode == 'custom' else '' }} /><span class="homepage-mode-copy"><strong>{{ icon('design') }}{{ t(lang, 'admin.custom_home') }}</strong><small>{{ t(lang, 'builder.custom_help') }}</small></span></label>
         </fieldset>
         <button class="settings-primary" type="submit" data-feed-save {{ 'hidden' if selected_mode == 'custom' else '' }}>{{ icon('save') }}{{ t(lang, 'common.save_changes') }}</button>
       </header>
@@ -204,7 +205,7 @@
       </section>
       <div class="settings-save-bar"><span>{{ t(lang, 'dashboard.save_help') }}</span><button class="settings-primary" type="submit" data-feed-save>{{ icon('save') }}{{ t(lang, 'common.save_changes') }}</button></div>
       </fieldset>
-      <fieldset id="homepage-custom-panel" class="homepage-mode-panel page-builder-refresh" aria-labelledby="custom-home-title" {{ 'hidden disabled' if selected_mode != 'custom' else '' }}>
+      <fieldset id="homepage-custom-panel" class="homepage-mode-panel page-builder-refresh" aria-labelledby="homepage-editor-title" {{ 'hidden disabled' if selected_mode != 'custom' else '' }}>
         {% include 'admin/page_layout_library.html' %}
         {% include 'admin/custom_home.html' %}
       </fieldset>
