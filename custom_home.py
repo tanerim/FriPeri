@@ -30,7 +30,12 @@ BLOCK_TYPES = {'section', 'heading', 'text', 'list', 'table', 'chart', 'image', 
 
 # Optional presentation settings keep existing documents on their theme defaults.
 APPEARANCE_FIELDS = {
-    'section': {'layout': ('stack', 'two', 'split', 'reverse_split', 'three', 'six', 'actions', 'custom'),
+    'section': {**{f'{device}_{key}': rule for device in ('tablet', 'mobile') for key, rule in {
+                    'layout': ('auto', 'stack', 'two', 'three', 'actions'),
+                    'padding_x': (0, 120), 'padding_y': (0, 200), 'gap': (0, 100),
+                    'min_height': (0, 1200), 'align': ('auto', 'left', 'center', 'right'),
+                    'visibility': ('show', 'hide')}.items()},
+                'layout': ('stack', 'two', 'split', 'reverse_split', 'three', 'six', 'actions', 'custom'),
                 'grid_columns': (2, 3), 'grid_first': (1, 100), 'grid_second': (1, 100), 'grid_third': (1, 100),
                 'grid_align': ('stretch', 'start', 'center', 'end'),
                 'layer_mode': ('normal', 'overlap'), 'layer_overlap': (0, 160),
