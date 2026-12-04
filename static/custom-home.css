@@ -955,3 +955,17 @@
 .friperi-chart-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;list-style:none;padding:0;margin:12px 0;font-size:13px}
 .friperi-chart-legend li{display:flex;align-items:center;gap:6px}
 .friperi-chart-legend span{width:12px;height:12px;border-radius:3px;flex:none}
+
+/* Custom grids use positive fractional tracks, never user-authored CSS. */
+.custom-section[data-layout=custom] > .section-content{
+  --grid-tracks:minmax(0,var(--block-grid-first,70fr)) minmax(0,var(--block-grid-second,30fr));
+  grid-template-columns:minmax(0,1fr);align-items:var(--block-grid-align,stretch);
+}
+.custom-section[data-layout=custom][data-grid-columns="3"] > .section-content{
+  --grid-tracks:minmax(0,var(--block-grid-first,70fr)) minmax(0,var(--block-grid-second,30fr)) minmax(0,var(--block-grid-third,30fr));
+}
+@container friperi-section (min-width:540px){
+  .custom-section[data-layout=custom] > .section-content{grid-template-columns:var(--grid-tracks)}
+  .custom-section[data-layout=custom] > .section-content:has(> :only-child){grid-template-columns:minmax(0,1fr)}
+}
+.custom-section[data-layout=custom] > .section-content > .custom-block{min-width:0;max-width:100%;width:100%;justify-self:stretch}
