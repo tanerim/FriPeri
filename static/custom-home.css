@@ -924,3 +924,8 @@
 .custom-list[data-list-font-weight=heavy] > :is(ul,ol){font-weight:900}
 .custom-list[data-list-font-style=normal] > :is(ul,ol){font-style:normal}
 .custom-list[data-list-font-style=italic] > :is(ul,ol){font-style:italic}
+
+/* Proportional image width is relative to the available block space. */
+.custom-block.custom-image[data-image-width=percent] .friperi-image-figure{width:var(--block-width-percent,50%);max-width:100%}
+.custom-block.custom-image.align-left .friperi-image-figure{margin-inline:0 auto}
+.custom-block.custom-image.align-right .friperi-image-figure{margin-inline:auto 0}
