@@ -46,6 +46,13 @@
       <div class="custom-rich-text">{{ block.html|safe }}</div>
     {% elif block.type == 'list' %}
       {% set tag = 'ol' if block.ordered else 'ul' %}<{{ tag }}>{% for item in block['items'] %}<li>{{ item }}</li>{% endfor %}</{{ tag }}>
+    {% elif block.type == 'chart' %}
+      <div class="friperi-chart" data-friperi-chart="{{ block|tojson|forceescape }}">
+        {% if block.title %}<h3>{{ block.title }}</h3>{% endif %}
+        <table><thead><tr><th scope="col">Label</th><th scope="col">Value</th></tr></thead><tbody>
+        {% for row in block.chart_data %}<tr><td>{{ row.label }}</td><td>{{ row.value }}</td></tr>{% endfor %}
+        </tbody></table>
+      </div>
     {% elif block.type == 'table' %}
       <div class="custom-table-scroll"><table>{% if block.caption %}<caption>{{ block.caption }}</caption>{% endif %}
         {% for row in block.rows %}{% set row_index = loop.index0 %}{% set first = loop.first and block.header|default(true) %}<tr>
