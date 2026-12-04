@@ -929,3 +929,21 @@
 .custom-block.custom-image[data-image-width=percent] .friperi-image-figure{width:var(--block-width-percent,50%);max-width:100%}
 .custom-block.custom-image.align-left .friperi-image-figure{margin-inline:0 auto}
 .custom-block.custom-image.align-right .friperi-image-figure{margin-inline:auto 0}
+
+/* Button typography overrides only the requested button face. */
+.custom-block:is(.custom-button,.custom-icon_button)[data-button-font-weight=normal] > .custom-button{font-weight:400;font-style:normal}
+.custom-block:is(.custom-button,.custom-icon_button)[data-button-font-weight=italic] > .custom-button{font-weight:400;font-style:italic}
+.custom-block:is(.custom-button,.custom-icon_button)[data-button-font-weight=medium] > .custom-button{font-weight:500;font-style:normal}
+.custom-block:is(.custom-button,.custom-icon_button)[data-button-font-weight=semibold] > .custom-button{font-weight:600;font-style:normal}
+.custom-block:is(.custom-button,.custom-icon_button)[data-button-font-weight=semibold_italic] > .custom-button{font-weight:600;font-style:italic}
+.custom-block:is(.custom-button,.custom-icon_button)[data-button-font-weight=bold] > .custom-button{font-weight:700;font-style:normal}
+.custom-block:is(.custom-button,.custom-icon_button)[data-button-font-weight=heavy] > .custom-button{font-weight:900;font-style:normal}
+/* Accent variants respect the selected side and existing card dimensions. */
+.custom-block.custom-callout[data-accent-type=double][data-accent-side=left]{border-left-style:double}
+.custom-block.custom-callout[data-accent-type=gradient][data-accent-side=left]{border-left-color:transparent;background:linear-gradient(var(--block-background-color,#fff),var(--block-background-color,#fff)) padding-box,linear-gradient(180deg,var(--callout-accent),color-mix(in srgb,var(--callout-accent) 25%,var(--block-background-color,#fff))) border-box!important}
+.custom-block.custom-callout[data-accent-type=double][data-accent-side=right]{border-right-style:double}
+.custom-block.custom-callout[data-accent-type=gradient][data-accent-side=right]{border-right-color:transparent;background:linear-gradient(var(--block-background-color,#fff),var(--block-background-color,#fff)) padding-box,linear-gradient(180deg,var(--callout-accent),color-mix(in srgb,var(--callout-accent) 25%,var(--block-background-color,#fff))) border-box!important}
+.custom-block.custom-callout[data-accent-type=double][data-accent-side=top]{border-top-style:double}
+.custom-block.custom-callout[data-accent-type=gradient][data-accent-side=top]{border-top-color:transparent;background:linear-gradient(var(--block-background-color,#fff),var(--block-background-color,#fff)) padding-box,linear-gradient(90deg,var(--callout-accent),color-mix(in srgb,var(--callout-accent) 25%,var(--block-background-color,#fff))) border-box!important}
+.custom-block.custom-callout[data-accent-type=double][data-accent-side=bottom]{border-bottom-style:double}
+.custom-block.custom-callout[data-accent-type=gradient][data-accent-side=bottom]{border-bottom-color:transparent;background:linear-gradient(var(--block-background-color,#fff),var(--block-background-color,#fff)) padding-box,linear-gradient(90deg,var(--callout-accent),color-mix(in srgb,var(--callout-accent) 25%,var(--block-background-color,#fff))) border-box!important}
