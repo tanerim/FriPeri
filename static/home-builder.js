@@ -983,6 +983,7 @@
       ['fetch_priority',['auto','high','low']]
     ],
     callout: [
+      ['card_style',['classic','minimal','outline','filled','soft']],['card_align',['inherit','left','center','right']],['card_min_height',0,800,0],['card_hover',['none','lift']],['icon_color','color','#286e7a'],['icon_size',12,100,36],['icon_background','color','#e6f2f0'],['icon_frame',['none','circle','rounded']],['link_color','color','#286e7a'],
       ['accent_type',['line','double','gradient']],['accent_side',['left','right','top','bottom','none']],
       ['accent_color','color',config.design?.accent || '#286e7a'],['accent_width',0,24,5],
       ['shadow',['none','soft','medium','strong']],['background_color','color','#ffffff'],
@@ -1039,7 +1040,7 @@
       Object.assign(body.dataset,{
         accentSide:a.accent_side||'left',accentType:a.accent_type||'line',calloutShadow:a.shadow||'none',
         titleWeight:a.title_weight||'bold',bodyWeight:a.body_weight||'normal',
-        imageRatio:a.image_ratio||'four_three'
+        imageRatio:a.image_ratio||'four_three',cardStyle:a.card_style||'classic',cardAlign:a.card_align||'inherit',cardHover:a.card_hover||'none',cardIconFrame:a.icon_frame||'none'
       });
       const content=body.querySelector('.friperi-callout-inner');
       if(content){
@@ -1200,7 +1201,8 @@
       };
       const highlightLabels={font_family:'Font family',font_style:'Font style',line_height:'Line height',letter_spacing:'Letter spacing',text_transform:'Letter case',max_width:'Heading max width',accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
       const statsLabels={stats_style:'Statistics layout',stats_align:'Item alignment',value_weight:'Value weight',value_family:'Value font',label_weight:'Label weight',label_family:'Label font',stats_divider:'Item dividers',divider_color:'Divider color',mobile_columns:'Mobile columns',radius:'Card radius',shadow:'Card shadow',icon_size:'Icon size',icon_color:'Icon color',border_width:'Card border width',border_color:'Card border color'};
-      const labelText=(block.type==='stats'?statsLabels[key]:undefined) || ({edge:'Legacy bottom edge',edge_color:'Legacy edge color'}[key]) || ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')] && /^edge_(top|bottom)_/.test(key) ? ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')]) : undefined) || ({layer_mode:'Position mode',layer_overlap:'Overlap previous section',layer_x:'Horizontal offset',layer_y:'Vertical offset',layer_order:'Layer order',surface_opacity:'Background opacity',layer_mobile:'On narrow screens',grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
+      const cardLabels={card_style:'Card style',card_align:'Content alignment',card_min_height:'Minimum height',card_hover:'Hover effect',icon_frame:'Icon frame',icon_background:'Icon background',link_color:'Link color',icon_size:'Icon size'};
+      const labelText=(block.type==='callout'?cardLabels[key]:undefined) || (block.type==='stats'?statsLabels[key]:undefined) || ({edge:'Legacy bottom edge',edge_color:'Legacy edge color'}[key]) || ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')] && /^edge_(top|bottom)_/.test(key) ? ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')]) : undefined) || ({layer_mode:'Position mode',layer_overlap:'Overlap previous section',layer_x:'Horizontal offset',layer_y:'Vertical offset',layer_order:'Layer order',surface_opacity:'Background opacity',layer_mobile:'On narrow screens',grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
         block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
@@ -1224,7 +1226,9 @@
           'arrow-right-light':'Right Arrow — Light','arrow-right-heavy':'Right Arrow — Heavy'
         };
         kind.forEach(value=>input.add(new Option(
-          key==='stats_style' ? ({classic:'Classic (original)',minimal:'Minimal',band:'Statistics band',cards:'Statistics cards',editorial:'Editorial'}[value])
+          key==='card_style' ? ({classic:'Classic callout',minimal:'Minimal feature',outline:'Outlined card',filled:'Solid card',soft:'Soft card'}[value])
+          : key==='card_hover' ? ({none:'None',lift:'Lift'}[value])
+          : key==='stats_style' ? ({classic:'Classic (original)',minimal:'Minimal',band:'Statistics band',cards:'Statistics cards',editorial:'Editorial'}[value])
           : key==='mobile_columns' ? ({one:'One column',two:'Two columns'}[value])
           : key==='layer_mode' ? ({normal:'Normal flow',overlap:'Overlap / offset'}[value])
           : key==='layer_order' ? ({back:'Behind',normal:'Normal',front:'In front'}[value])
@@ -1281,6 +1285,8 @@
   }
   function calloutAppearanceControls(block,body) {
     const groups=[
+      ['Card layout',['card_style','card_align','card_min_height','card_hover']],
+      ['Icon & link',['icon_color','icon_size','icon_background','icon_frame','link_color']],
       ['Accent & frame',['accent_type','accent_side','accent_color','accent_width','shadow','background_color','border_color','border_width','radius','padding']],
       ['Heading typography',['title_color','title_size','title_weight','title_style','title_decoration']],
       ['Body typography',['body_color','body_size','body_weight','body_style','body_decoration']],
@@ -1907,7 +1913,7 @@
     }
     group('content','Text formatting',direct(':scope > .builder-rich-toolbar'));
     group('content','Inline images',direct(':scope > .builder-inline-images'));
-    if(block.type==='callout')group('content','Image',direct(':scope > .builder-callout-media-fields'));
+    if(block.type==='callout'){group('content','Feature icon & link',direct(':scope > .builder-callout-feature-fields'));group('content','Image',direct(':scope > .builder-callout-media-fields'));}
     group('content','Chart data & settings',inBody(':scope > .builder-chart-controls'));
     group('content','Content settings',inBody(':scope > .builder-field, :scope > .builder-select, :scope > .builder-media-fields, :scope > .builder-image-link-settings, :scope > .builder-callout-media-fields, :scope > .builder-team-grid, :scope > .builder-ordered, :scope > .builder-table-tools, :scope > .builder-legacy-source'));
     group('style','Divider settings',inBody(':scope > .builder-divider-controls'));
@@ -2921,8 +2927,14 @@
         const content=el('div','friperi-callout-inner');
         content.dataset.imagePosition=block.appearance?.image_position||'none';
         const copy=el('div','friperi-callout-copy');
-        copy.append(editable('h3',block.title,t('heading_hint'),v=>{block.title=v;}),
-                    editable('p',block.text,t('text_hint'),v=>{block.text=v;}));
+        const glyph=el('span','friperi-feature-icon');const glyphIcon=el('i');glyph.append(glyphIcon);glyph.setAttribute('aria-hidden','true');
+        const refreshIcon=()=>{glyph.hidden=!block.card_icon;glyphIcon.className=block.card_icon?'bi bi-'+block.card_icon:'';};refreshIcon();
+        const linkPreview=el('span','friperi-feature-link');const linkText=el('span','',block.card_link_label||'');linkPreview.append(linkText,el('i','bi bi-arrow-right'));linkPreview.hidden=!(block.card_link_label&&block.card_link_url);
+        copy.append(glyph,editable('h3',block.title,t('heading_hint'),v=>{block.title=v;}),
+                    editable('p',block.text,t('text_hint'),v=>{block.text=v;}),linkPreview);
+        const featureFields=el('div','builder-callout-feature-fields');
+        const icons=['','layers','people','globe','graph-up','bar-chart','star','heart','check-circle','clock','download','book','database','lightning-charge','shield-check','mortarboard','gear','image','palette','code-slash','chat-dots','envelope','compass'];
+        featureFields.append(select('Feature icon',block.card_icon||'',icons.map(v=>[v,v||'None']),v=>{block.card_icon=v;refreshIcon();}),field('Link label',block.card_link_label||'',v=>{block.card_link_label=v;linkText.textContent=v;linkPreview.hidden=!(v&&block.card_link_url);}),field('Link URL',block.card_link_url||'',v=>{block.card_link_url=v.trim();linkPreview.hidden=!(block.card_link_label&&block.card_link_url);}));card.append(featureFields);
         const renderCalloutImage=()=>{
           content.querySelector('.friperi-callout-media')?.remove();
           if(block.image_url && (block.appearance?.image_position||'none')!=='none'){
