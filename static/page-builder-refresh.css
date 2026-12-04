@@ -1914,3 +1914,15 @@
   .hyperui-admin #homepage-form .homepage-compact-modes{grid-template-columns:minmax(0,1fr)}
   .hyperui-admin #homepage-custom-panel .homepage-builder-history{border-right:0;padding-right:0}
 }
+
+/* Layout previews show real chart and table structure, not empty placeholders. */
+.hyperui-admin .page-layout-miniature .mini-chart{display:block;min-height:22px;padding:3px;background:#ffffff18}
+.hyperui-admin .mini-chart-plot{display:flex;align-items:end;justify-content:center;gap:3px;height:26px;width:100%}
+.hyperui-admin .mini-chart-mark{display:block;flex:1;max-width:14px;height:var(--mini-value);border-radius:1px}
+.hyperui-admin .mini-chart[data-chart-type=bar] .mini-chart-plot{flex-direction:column;align-items:start}
+.hyperui-admin .mini-chart[data-chart-type=bar] .mini-chart-mark{width:var(--mini-value);max-width:none;height:4px}
+.hyperui-admin .mini-chart[data-chart-type=pie] .mini-chart-plot{width:26px;height:26px;border-radius:50%;margin:auto}
+.hyperui-admin .mini-table{display:grid;gap:1px}
+.hyperui-admin .mini-table-row{display:flex;gap:2px;background:#ffffff;padding:2px;color:#26384d}
+.hyperui-admin .mini-table-row:first-child{background:var(--mini-accent);color:#fff}
+.hyperui-admin .mini-table-row span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:4px}
