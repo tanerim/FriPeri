@@ -1624,6 +1624,19 @@ def post_documents(post, settings):
     return result
 
 
+def validated_post_cover(value):
+    """Accept only existing regular images from the shared upload inventory."""
+    value = str(value or '')
+    if not value:
+        return ''
+    if not re.fullmatch(r'/static/uploads/[A-Za-z0-9_.-]+', value):
+        raise ValueError('Invalid Media Library image')
+    path = UPLOAD_DIR / value.rsplit('/', 1)[-1]
+    if path.name.startswith('.') or path.suffix.lower() not in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif'} or path.is_symlink() or not path.is_file():
+        raise ValueError('Invalid Media Library image')
+    return value
+
+
 async def save_block_post(request, form, post_id=None):
     lang = pick_lang(request)
     def error(message, code=400):
@@ -1670,10 +1683,14 @@ async def save_block_post(request, form, post_id=None):
             return error(t(lang, 'builder.invalid'))
         image = form.get('image')
         try:
+            library_cover = validated_post_cover(form.get('cover_media_url'))
+        except ValueError as exc:
+            return error(str(exc))
+        try:
             image_path = await save_upload(image)
         except ImageUploadError as exc:
             return error(exc.message, exc.status_code)
-        image_path = image_path or (post['image_path'] if post else '')
+        image_path = image_path or library_cover or (post['image_path'] if post else '')
         if post:
             conn.execute('UPDATE posts SET title=?, excerpt=?, category_id=?, status=?, image_path=?, post_blocks_json=?, updated_at=? WHERE id=?',
                          (title, excerpt, int(category) if category else None, status, image_path, json.dumps(documents, ensure_ascii=False), now_iso(), post_id))
@@ -2913,13 +2930,17 @@ async def preview_custom_home(request: Request) -> Response:
             category = conn.execute('SELECT name FROM categories WHERE id=?', (str(form.get('category_id', '')),)).fetchone()
             post_id = request.path_params.get('post_id')
             existing = conn.execute('SELECT * FROM posts WHERE id=?', (post_id,)).fetchone() if post_id else None
+        try:
+            library_cover = validated_post_cover(form.get('cover_media_url'))
+        except ValueError as exc:
+            return JSONResponse({'error': str(exc)}, status_code=400)
         languages = content_languages(settings)
         suffix = next((item['suffix'] for item in languages if item['code'] == lang), languages[0]['suffix'])
         post = {'title': str(form.get('title_' + suffix) or form.get('title_' + languages[0]['suffix'], '')),
                 'excerpt': str(form.get('excerpt_' + suffix) or form.get('excerpt_' + languages[0]['suffix'], '')),
                 'created_at': existing['created_at'] if existing else now_iso(),
                 'category_name': category['name'] if category else '',
-                'image_path': existing['image_path'] if existing else ''}
+                'image_path': library_cover or (existing['image_path'] if existing else '')}
         return render_template(request, 'post_detail.html', post['title'], {
             'post': post, 'tags': [tag.strip() for tag in str(form.get('tags', '')).split(',') if tag.strip()],
             'custom_blocks': prepare_custom_blocks(blocks, lang), 'body_html': '',
