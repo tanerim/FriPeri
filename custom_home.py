@@ -609,8 +609,8 @@ def _validate_blocks(data, depth, remaining, anchors):
                 block['icon_name'] = icon_name
                 if not block['text'].strip():
                     raise ValueError('Icon button requires an accessible label')
-            url = text(item.get('url', ''), 2048)
-            block['url'] = url if re.fullmatch(r'#[A-Za-z][A-Za-z0-9_-]{0,79}', url) else safe_url(url)
+            url = text(item.get('url', ''), 2048).strip() or '#'
+            block['url'] = url if url == '#' or re.fullmatch(r'#[A-Za-z][A-Za-z0-9_-]{0,79}', url) else safe_url(url)
             if url and not block['url']:
                 raise ValueError('Invalid link URL')
         result.append(block)
