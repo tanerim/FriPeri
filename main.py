@@ -25,6 +25,8 @@ from urllib.parse import quote, urlsplit
 
 from PIL import Image
 from image_uploads import ImageUploadError, store_image_upload
+from media_library import image_inventory
+from starlette.concurrency import run_in_threadpool as media_threadpool
 from localization import (LANGUAGES, TRANSLATIONS, LOCALIZED_SETTINGS, content_languages,
                           primary_language, secondary_language, localized_value, translate, detect_locale)
 from language_migration import (backup_before_language_migration, migrate_languages,
@@ -3611,6 +3613,50 @@ async def published_root_file(request: Request, root_name: str) -> Response:
     return FileResponse(path, media_type=ROOT_FILE_TYPES[path.suffix.lower()],
                         headers={"Cache-Control": "public, max-age=300",
                                  "X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/admin/media", response_class=HTMLResponse)
+async def admin_media(request: Request, q: str = "", page: int = 1) -> Response:
+    account = actor(request)
+    if not account:
+        return RedirectResponse("/login", status_code=303)
+    if account["role"] != "admin":
+        return Response(status_code=403)
+    q = q.strip()[:200]
+    try:
+        context = await media_threadpool(image_inventory, UPLOAD_DIR, q, page)
+    except OSError:
+        context = {"images": [], "count": 0, "page": 1, "pages": 1, "query": q,
+                   "inventory_error": True}
+    context.update({"active_admin": "media",
+                    "settings_token": settings_form_token(request, account["username"]),
+                    "saved": request.query_params.get("saved") == "1",
+                    "error": request.query_params.get("error", "")})
+    response = render_template(request, "admin/media.html", "Media Library", context, account["username"])
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.post("/admin/media/upload")
+async def admin_media_upload(request: Request) -> Response:
+    account = actor(request)
+    if not account or account["role"] != "admin":
+        return Response(status_code=403)
+    length = request.headers.get("content-length")
+    if length and (not length.isdecimal() or int(length) > 26 * 1024 * 1024):
+        return RedirectResponse("/admin/media?error=too_large", status_code=303)
+    async with request.form(max_files=1, max_fields=4) as form:
+        if not hmac.compare_digest(str(form.get("settings_token", "")).encode(),
+                                   settings_form_token(request, account["username"]).encode()):
+            return Response(status_code=403)
+        upload = form.get("file")
+        if not isinstance(upload, StarletteUploadFile):
+            return RedirectResponse("/admin/media?error=invalid", status_code=303)
+        try:
+            url = await store_image_upload(upload, UPLOAD_DIR, prefix="media-")
+        except ImageUploadError as exc:
+            return RedirectResponse("/admin/media?error=" + exc.code, status_code=303)
+    return RedirectResponse("/admin/media?saved=1" if url else "/admin/media?error=invalid", status_code=303)
 
 
 @app.get("/admin/root-files", response_class=HTMLResponse)
