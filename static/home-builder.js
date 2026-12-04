@@ -120,6 +120,38 @@
     node.addEventListener('drop', event => event.preventDefault());
     return node;
   }
+  function editChartData(block){
+    const dialog=el('dialog','builder-chart-dialog');dialog.setAttribute('aria-label','Edit chart data');
+    const form=el('form');form.addEventListener('submit',e=>e.preventDefault());
+    const heading=el('h2','','Edit chart data'),table=el('table'),head=el('thead'),tr=el('tr');
+    for(const title of ['Label','Value','Color',''])tr.append(el('th','',title));head.append(tr);table.append(head);
+    const tbody=el('tbody');table.append(tbody);
+    const palette=['#5144c7','#328e99','#dfab51','#6684c7','#b95180'];
+    let entries=block.chart_data.map(r=>({...r}));
+    function draw(){
+      tbody.replaceChildren();
+      entries.forEach((row,i)=>{
+        const tr=el('tr');
+        for(const [key,type] of [['label','text'],['value','number'],['color','color']]){
+          const td=el('td'),input=el('input');input.type=type;input.value=row[key];input.setAttribute('aria-label',key+' '+(i+1));
+          if(key==='label')input.maxLength=120;
+          if(key==='value'){input.step='any';input.required=true;input.min=block.chart_type==='pie'?'0':'-1000000000000';input.max='1000000000000';}
+          input.addEventListener('input',()=>{row[key]=input.value;});td.append(input);tr.append(td);
+        }
+        const td=el('td'),remove=button('Remove',()=>{entries.splice(i,1);draw();});remove.disabled=entries.length<=1;td.append(remove);tr.append(td);tbody.append(tr);
+      });add.disabled=entries.length>=30;
+    }
+    const add=button('+ Add row',()=>{entries.push({label:'',value:0,color:palette[entries.length%palette.length]});draw();});
+    const save=button('Apply data',()=>{
+      if(!form.reportValidity())return;
+      const next=entries.map(r=>({...r,value:Number(r.value)}));
+      if(next.some(r=>!Number.isFinite(r.value)||Math.abs(r.value)>1e12||(block.chart_type==='pie'&&r.value<0)))return;
+      dialog.close();mutate(()=>{block.chart_data=next;});
+    },'settings-primary');
+    const actions=el('div','builder-actions');actions.append(add,button('Cancel',()=>dialog.close()),save);
+    form.append(heading,table,actions);dialog.append(form);document.body.append(dialog);draw();
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+  }
   function newBlock(type) {
     const common = {type, tone:'plain', align:'left', width:'normal'};
     return Object.assign(common, {
@@ -127,7 +159,7 @@
       category:{category:config.categories[0]?.slug || '',count:4},
       heading:{text:t('heading_hint'),level:'h2'}, text:{html:'',foreground:''},
       list:{items:[t('item')],ordered:false}, table:{rows:[[t('heading'),t('heading')],[t('item'),t('item')]],caption:'',header:true},
-      image:{url:'',alt:'',caption:'',link_url:'',link_target:'same_tab'},video:{url:'',alt:'',caption:''},button:{text:t('starter_button'),url:'#',align:'center',appearance:{icon:'none',variant:'plain',hover_effect:'none'}},icon:{icon_name:'star',icon_label:'',appearance:{icon_size:48,background_mode:'none'}},brand_logo:{width:'wide'},icon_button:{text:'Home',url:'#',align:'center',icon_name:'house',appearance:{variant:'solid'}},divider:{line_width:1,line_style:'single',line_color:'#a5b3be',appearance:{padding_top:36,padding_bottom:36}},
+      chart:{chart_type:'column',title:'Chart title',legend:true,show_values:true,x_label:'',y_label:'',chart_data:[{label:'A',value:40,color:'#5144c7'},{label:'B',value:65,color:'#328e99'},{label:'C',value:25,color:'#dfab51'}]},image:{url:'',alt:'',caption:'',link_url:'',link_target:'same_tab'},video:{url:'',alt:'',caption:''},button:{text:t('starter_button'),url:'#',align:'center',appearance:{icon:'none',variant:'plain',hover_effect:'none'}},icon:{icon_name:'star',icon_label:'',appearance:{icon_size:48,background_mode:'none'}},brand_logo:{width:'wide'},icon_button:{text:'Home',url:'#',align:'center',icon_name:'house',appearance:{variant:'solid'}},divider:{line_width:1,line_style:'single',line_color:'#a5b3be',appearance:{padding_top:36,padding_bottom:36}},
       quote:{text:t('quote_hint'),attribution:''},callout:{title:t('callout'),text:t('text_hint'),image_url:'',image_alt:''},
       stats:{items:[{value:'100+',label:t('stat_label')}]},team:{width:'wide',appearance:{direction:'vertical',style:'classic',columns:3,photo_width:180,gap:24},items:[{photo:'',name:'',title:'',bio:'',shape:'rectangle',orientation:'portrait',fit:'cover',zoom:1,focal_x:50,focal_y:50}]},faq:{items:[{question:t('question'),answer:t('answer')}]},legacy_html:{html:''}
     }[type]);
@@ -317,7 +349,7 @@
       presetSection(['Latest news','Recent release','Research note'].map(title=>panel([heading(title),presetText('Add a short update and its date.')])), 'three','plain',{height_mode:'auto',padding_y:0,padding_x:0,gap:16,edge:'flat'})
     ],'#edf5f3','#164e45');
   }
-  const symbols = {icon_button:'◎',icon:'✧',section:'▥',heading:'H',text:'¶',list:'☷',table:'▦',image:'▧',video:'▷',button:'↗',quote:'❝',callout:'!',stats:'№',team:'♙',faq:'?',divider:'―',category:'▤',legacy_html:'<>',brand_logo:'✦'};
+  const symbols = {icon_button:'◎',icon:'✧',section:'▥',heading:'H',text:'¶',list:'☷',table:'▦',chart:'▥',image:'▧',video:'▷',button:'↗',quote:'❝',callout:'!',stats:'№',team:'♙',faq:'?',divider:'―',category:'▤',legacy_html:'<>',brand_logo:'✦'};
   Object.keys(symbols).forEach(type => {
     const node = button('', () => add(type), 'builder-add-button');
     node.dataset.blockType = type;
@@ -1790,6 +1822,7 @@
     group('content','Text formatting',direct(':scope > .builder-rich-toolbar'));
     group('content','Inline images',direct(':scope > .builder-inline-images'));
     if(block.type==='callout')group('content','Image',direct(':scope > .builder-callout-media-fields'));
+    group('content','Chart data & settings',inBody(':scope > .builder-chart-controls'));
     group('content','Content settings',inBody(':scope > .builder-field, :scope > .builder-select, :scope > .builder-media-fields, :scope > .builder-image-link-settings, :scope > .builder-callout-media-fields, :scope > .builder-team-grid, :scope > .builder-ordered, :scope > .builder-table-tools, :scope > .builder-legacy-source'));
     group('style','Divider settings',inBody(':scope > .builder-divider-controls'));
     group('style','Table cells',inBody(':scope > .builder-cell-controls'));
@@ -2620,6 +2653,22 @@
         const toggle=el('label','builder-ordered');const check=el('input');check.type='checkbox';check.checked=block.ordered;check.addEventListener('change',()=>mutate(()=>{block.ordered=check.checked;}));toggle.append(check,el('span','',t('ordered')));body.append(toggle);
         const list=el(block.ordered?'ol':'ul');
         block.items.forEach((item,i)=>{const li=el('li');li.append(editable('span',item,t('item'),v=>{block.items[i]=v;}),button('×',()=>mutate(()=>block.items.splice(i,1))));li.lastChild.setAttribute('aria-label',t('remove'));list.append(li);});body.append(list,button(t('add_item'),()=>{if(block.items.length<100)mutate(()=>block.items.push(t('item')));}));
+      }
+      if(block.type==='chart'){
+        const chart=el('div','friperi-chart');body.append(chart);
+        window.FriPeriChart?.render(chart,block);
+        const controls=el('div','builder-chart-controls');
+        controls.append(select('Chart type',block.chart_type,[['bar','Bar'],['column','Column'],['pie','Pie']],v=>{
+          if(v==='pie'&&block.chart_data.some(r=>r.value<0)){message('Pie charts require non-negative values.',true);return;}
+          block.chart_type=v;
+        }),field('Chart title',block.title,v=>{block.title=v;window.FriPeriChart?.render(chart,block);}));
+        if(block.chart_type!=='pie')controls.append(field('Horizontal axis title',block.x_label,v=>{block.x_label=v;window.FriPeriChart?.render(chart,block);}),field('Vertical axis title',block.y_label,v=>{block.y_label=v;window.FriPeriChart?.render(chart,block);}));
+        for(const [key,label] of [['legend','Show legend'],['show_values','Show values']]){
+          const toggle=el('label','builder-chart-check'),check=el('input');check.type='checkbox';check.checked=block[key]!==false;
+          check.addEventListener('change',()=>mutate(()=>{block[key]=check.checked;}));toggle.append(check,el('span','',label));controls.append(toggle);
+        }
+        controls.append(button('Edit chart data',()=>editChartData(block),'builder-tool builder-media-library-button'));
+        body.append(controls);
       }
       if(block.type==='table') {
         const wrap=el('div','custom-table-scroll'),table=el('table');
