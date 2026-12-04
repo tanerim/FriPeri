@@ -2007,3 +2007,8 @@
   .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-shape-top]:not([data-shape-top=none]){padding-top:calc(min(var(--block-padding-y,30px),12cqw) + min(var(--block-edge-top-height,64px),64px))}
   .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-shape-bottom]:not([data-shape-bottom=none]){padding-bottom:calc(min(var(--block-padding-y,30px),12cqw) + min(var(--block-edge-bottom-height,64px),64px))}
 }
+
+/* Respect image overlap in the visual builder and reset offsets in narrow device previews. */
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block[data-image-layer=front]{position:relative;z-index:4;}
+.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .builder-block[data-image-layer=back]{position:relative;z-index:0;}
+@container friperi-canvas (max-width:640px){.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-image[data-image-mobile=reset] .friperi-image-stage{transform:none;}.hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-image[data-image-mobile=reset] .friperi-image-stage::before{transform:translate(clamp(-8px,var(--block-backplate-x,16px),8px),clamp(-8px,var(--block-backplate-y,16px),8px));}}
