@@ -1354,7 +1354,9 @@
     },'settings-secondary');
     remove.disabled=!block.appearance?.svg_pattern||block.appearance.svg_pattern==='none';
     actions.append(save,remove);
-    panel.append(preview,settings,actions,note);
+    actions.classList.add('builder-svg-actions');
+    panel.append(actions,preview,settings,note);
+    panel._refreshSvgPreview=redraw;
     refreshColors();
     panel.addEventListener('toggle',()=>{
       if(panel.open && panel.isConnected)redraw();
@@ -1688,6 +1690,7 @@
             const name=item.querySelector(':scope > summary')?.textContent||'Background designer';
             // Preserve the SVG details element: its toggle event controls preview generation.
             group('style',name,[item]);
+            if(item.classList.contains('builder-svg-generator'))tabs.style.at(-1).classList.add('builder-inspector-svg-group');
           }
         }else if(detail===layout){
           const controls=nodes.find(n=>n.classList.contains('builder-appearance-controls'));
@@ -1820,6 +1823,7 @@
       const groups=tabs[key];
       if(groups.length){
         const menu=el('div','builder-inspector-pages');
+        if(block.type==='section' && key==='style' && groups.length===7)menu.classList.add('builder-inspector-seven');
         const stage=el('div','builder-inspector-stage');
         let state=inspectorPages.get(block);
         if(!state){state={};inspectorPages.set(block,state);}
@@ -1829,6 +1833,10 @@
           const panel=groups[index];
           panel.open=true;
           stage.replaceChildren(panel);
+          if(panel.classList.contains('builder-inspector-svg-group')){
+            const generator=panel.querySelector('.builder-svg-generator');
+            if(generator){generator.open=true;generator._refreshSvgPreview?.();}
+          }
           visualInspectorChoices(panel);
           visualInspectorColors(panel);
           visualInspectorSpacing(panel);
