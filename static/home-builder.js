@@ -1103,6 +1103,8 @@
         vertical:appearance.vertical_align || 'center', fit:appearance.background_fit || 'cover',
         position:appearance.background_position || 'center', edge:appearance.edge || 'flat', landingStyle:appearance.landing_style || 'none'
       });
+      for(const [key,fallback] of [['grid_first',70],['grid_second',30],['grid_third',30]])body.style.setProperty('--block-'+key.replaceAll('_','-'),(appearance[key]??fallback)+'fr');
+      body.style.setProperty('--block-grid-align',appearance.grid_align||'stretch');
       const currentArt = body.querySelector(':scope > .section-art');
       const pattern = appearance.svg_pattern || 'none';
       const artKey = block.svg_url || pattern;
@@ -1671,6 +1673,7 @@
       if(values.length>(key==='layout'?9:8)||selectNode.multiple)continue;
       const wrapper=el('div','builder-visual-choice-field');
       if(field.dataset.setting)wrapper.dataset.setting=field.dataset.setting;
+      wrapper.hidden=field.hidden;
       if(field.dataset.generalSetting)wrapper.dataset.generalSetting=field.dataset.generalSetting;
       const label=field.querySelector(':scope > span')?.textContent||'Options';
       wrapper.append(el('span','builder-visual-choice-label',label));
