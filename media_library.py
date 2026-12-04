@@ -1,12 +1,13 @@
 """Read-only inventory of existing uploaded images; no database or migration."""
 import stat
+import re
 from urllib.parse import quote
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
 PAGE_SIZE = 48
 
 
-def image_inventory(directory, query="", page=1):
+def image_inventory(directory, query="", page=1, builder_only=False):
     entries = []
     if directory.is_dir():
         for path in directory.iterdir():
@@ -17,6 +18,8 @@ def image_inventory(directory, query="", page=1):
             except FileNotFoundError:
                 continue
             if not stat.S_ISREG(info.st_mode):
+                continue
+            if builder_only and not re.fullmatch(r"[\w.-]+", path.name, flags=re.ASCII):
                 continue
             if query.casefold() not in path.name.casefold():
                 continue
