@@ -65,7 +65,7 @@ def appearance_schema():
         return {"type":"string","enum":list(value)}
     return {kind: {key:rule(value) for key,value in fields.items()} for kind,fields in APPEARANCE_FIELDS.items()}
 
-def create_router(*, db, settings, post_documents, now, allowed_category):
+def create_router(*, db, settings, post_documents, now, allowed_category, render_preview=None):
     router = APIRouter(prefix="/api/agent/v1")
     def response(value):
         return JSONResponse(value, headers={"Cache-Control":"no-store"})
@@ -224,6 +224,19 @@ def create_router(*, db, settings, post_documents, now, allowed_category):
             if not row: raise HTTPException(404,"Page not found")
             state={"title":row["title"],"slug":row["slug"],"documents":json.loads(row["documents_json"]),"published":bool(row["published"]),"show_in_menu":bool(row["show_in_menu"])}
             return response({"id":identifier,**state,"revision":revision(state)})
+    @router.post("/pages/{identifier}/preview")
+    async def preview_page(identifier: int, language: str, request: Request):
+        value=await body(request)
+        with db() as conn:
+            a=authenticate(conn,request,"validate")
+            row,old,_=target(conn,a,"page",identifier,language)
+            title=row["title"]
+        doc=validate(value.get("document",old))
+        if render_preview is None:
+            raise HTTPException(503,"Preview renderer unavailable")
+        rendered=render_preview(request,title,doc,language)
+        rendered.headers["Cache-Control"]="no-store"
+        return rendered
     @router.get("/audit")
     def audit(request: Request, offset: int=0):
         with db() as conn:
