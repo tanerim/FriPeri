@@ -7,6 +7,8 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
 
 TOOLS = {
+    "friperi_document_schema": ("Read recursive native block JSON Schema", {}),
+    "friperi_preview_page": ("Render unpublished page preview without saving; returns HTML", {"identifier":{"type":"integer"},"language":{"type":"string"},"document":{"type":"array","items":{"type":"object"}}}),
     "friperi_schema": ("Read supported blocks and appearance constraints", {}),
     "friperi_context": ("Read account scopes, languages and categories", {}),
     "friperi_list_documents": ("List permitted posts or pages", {"kind":{"enum":["post","page"]},"offset":{"type":"integer","minimum":0}}),
@@ -26,7 +28,7 @@ def call(name,args):
     if parts.scheme!="https" or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or parts.path:
         raise ValueError("FRIPERI_URL must be an HTTPS origin")
     token=os.environ["FRIPERI_TOKEN"]
-    path={"friperi_schema":"/schema","friperi_context":"/context","friperi_validate":"/validate","friperi_audit":"/audit"}.get(name)
+    path={"friperi_document_schema":"/schema/document","friperi_schema":"/schema","friperi_context":"/context","friperi_validate":"/validate","friperi_audit":"/audit"}.get(name)
     payload=None
     if name in ("friperi_list_documents","friperi_read_document","friperi_replace_document"):
         if args["kind"] not in ("post","page"): raise ValueError("Invalid kind")
@@ -46,10 +48,17 @@ def call(name,args):
     if name=="friperi_page_state":
         if type(args["identifier"]) is not int: raise ValueError("Invalid identifier")
         path="/pages/"+str(args["identifier"])
+    if name=="friperi_preview_page":
+        if type(args["identifier"]) is not int: raise ValueError("Invalid identifier")
+        path="/pages/"+str(args["identifier"])+"/preview?"+urlencode({"language":args["language"]})
+        payload={"document":args["document"]}
     req=Request(base+"/api/agent/v1"+path,data=json.dumps(payload).encode() if payload is not None else None,
                 headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"})
     with build_opener(NoRedirect()).open(req,timeout=30) as response:
-        return json.loads(response.read(2_000_000))
+        raw=response.read(2_000_001)
+        if len(raw)>2_000_000: raise ValueError("Response too large")
+        if name=="friperi_preview_page": return {"html":raw.decode("utf-8"),"persisted":False}
+        return json.loads(raw)
 def handle(msg):
     method=msg.get("method");params=msg.get("params") or {}
     if method=="initialize":
