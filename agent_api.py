@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from custom_home import APPEARANCE_FIELDS, BLOCK_TYPES, ICON_BUTTON_NAMES, MAX_DOCUMENT_BYTES, validate_document
 from category_design import CHOICES, DEFAULTS
 from localization import content_languages
+from agent_schema import document_schema
 
 SCOPES = {"read", "validate", "content:write", "content:publish", "audit:read"}
 ROLE_SCOPES = {
@@ -112,6 +113,10 @@ def create_router(*, db, settings, post_documents, now, allowed_category, render
                          "archive":{"choices":CHOICES,"defaults":DEFAULTS},
                          "common":{"tone":["plain","soft","accent","dark","white","custom","page","navigation","secondary"],
                                    "align":["left","center","right"],"width":["normal","wide"]}})
+    @router.get("/schema/document")
+    def block_schema(request: Request):
+        with db() as conn: authenticate(conn,request,"read")
+        return response(document_schema(appearance_schema()))
     @router.get("/context")
     def context(request: Request):
         with db() as conn:
