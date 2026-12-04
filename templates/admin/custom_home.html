@@ -6,7 +6,7 @@
 {% if builder_page|default('home') != 'post' %}
     <header class="settings-page-header{% if builder_page|default('home') != 'post' %} page-compact-publish{% endif %}">
 
-      <div class="builder-actions"><button type="button" class="admin-secondary" id="builder-preview">{{ t(lang, 'common.preview') }}</button><button type="button" class="settings-primary" id="builder-save">{{ icon('save') }}{{ t(lang, 'builder.publish') }}</button></div>
+      <div class="builder-actions"><button type="button" class="admin-secondary" id="builder-preview">{{ t(lang, 'common.preview') }}</button>{% if builder_page == "page" and not page_record.published %}<button type="button" class="admin-secondary" id="builder-save-draft">{{ "Taslak olarak kaydet" if lang == "tr" else "Save as Draft" }}</button>{% endif %}<button type="button" class="settings-primary" id="builder-save">{{ icon('save') }}{{ t(lang, 'builder.publish') }}</button></div>
     </header>
 {% endif %}
     <noscript><p class="error">{{ t(lang, 'builder.javascript') }}</p></noscript>
