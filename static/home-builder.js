@@ -1089,6 +1089,9 @@
       body.dataset.listFontStyle = appearance.font_style || '';
     }
     if (block.type === 'heading') {
+      body.toggleAttribute('data-heading-line-height',appearance.line_height !== undefined);
+      body.toggleAttribute('data-heading-letter-spacing',appearance.letter_spacing !== undefined);
+      body.toggleAttribute('data-heading-max-width',appearance.max_width !== undefined);
       body.dataset.headingFamily = appearance.font_family || 'inherit';
       body.dataset.headingStyle = appearance.font_style || 'normal';
       body.dataset.headingTransform = appearance.text_transform || 'none';
@@ -1196,7 +1199,7 @@
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
         block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
-      label.append(el('span','',labelText+(typeof kind === 'number' && key !== 'columns' && !key.startsWith('grid_') ? ((key.endsWith('_opacity') || key==='width_percent') ? ' (%)' : ' (px)') : '')));
+      label.append(el('span','',labelText+(typeof kind === 'number' && key !== 'columns' && !key.startsWith('grid_') ? ((key.endsWith('_opacity') || key==='width_percent' || key==='line_height') ? ' (%)' : ' (px)') : '')));
       let input;
       if(Array.isArray(kind)) {
         input=el('select'); input.add(new Option(key==='accent_new_line'?'Theme default — new line':t('theme_default'),''));
