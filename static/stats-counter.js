@@ -15,7 +15,7 @@
     return {target, format: n => m[1] + n.toFixed(decimals).replace('.', separator || '.') + m[3]};
   };
   function animate(grid) {
-    const values = Array.from(grid.querySelectorAll('dd')).flatMap(node => {
+    const values = Array.from(grid.querySelectorAll('dd .custom-stat-number, dd:not(:has(.custom-stat-number))')).flatMap(node => {
       const original = node.textContent;
       const parsed = parse(original);
       if (!parsed) return [];
