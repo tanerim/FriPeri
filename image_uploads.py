@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import io
+import os
 import logging
 import secrets
 import tempfile
+import re
+import unicodedata
 from pathlib import Path
 
 from PIL import Image, ImageFile, UnidentifiedImageError
@@ -60,6 +63,15 @@ def _validate_bytes(data: bytes) -> str:
     return FORMAT_EXTENSIONS[fmt]
 
 
+def image_stem(filename: str) -> str:
+    """Keep a searchable, filesystem-safe portion of the original name."""
+    basename = filename.replace(chr(92), "/").rsplit("/", 1)[-1]
+    stem = Path(basename).stem
+    stem = stem.translate(str.maketrans({"ı": "i", "İ": "I"}))
+    stem = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-zA-Z0-9]+", "-", stem).strip("-").lower()[:80].rstrip("-") or "image"
+
+
 async def store_image_upload(upload, directory: Path, prefix: str = "image-") -> str:
     """Read at most 25 MB + one byte, verify all bytes, then atomically publish."""
     if not upload or not getattr(upload, "filename", ""):
@@ -73,14 +85,15 @@ async def store_image_upload(upload, directory: Path, prefix: str = "image-") ->
         if len(data) > MAX_IMAGE_BYTES:
             raise ImageUploadError("too_large")
     extension = _validate_bytes(bytes(data))
-    filename = f"{prefix}{secrets.token_hex(16)}{extension}"
+    filename = f"{prefix}{image_stem(upload.filename)}-{secrets.token_hex(16)}{extension}"
     temporary = None
     try:
         directory.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="wb", dir=directory, prefix=".image-", delete=False) as out:
             temporary = Path(out.name)
             out.write(data)
-        temporary.replace(directory / filename)
+        # Publish without replacing an existing file, even on a name collision.
+        os.link(temporary, directory / filename)
     except OSError as exc:
         logging.getLogger(__name__).exception("Image upload failed")
         raise ImageUploadError("write_failed") from exc
