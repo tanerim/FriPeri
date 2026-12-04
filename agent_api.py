@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import re
 import secrets
 import time
 from fastapi import APIRouter, HTTPException, Request
@@ -79,7 +80,8 @@ def create_router(*, db, settings, post_documents, now, allowed_category):
         return value
     def validate(value):
         try: return validate_document(json.dumps(value,ensure_ascii=False,allow_nan=False))
-        except (ValueError,TypeError,RecursionError,UnicodeError): raise HTTPException(400,"Invalid block document")
+        except ValueError as exc: raise HTTPException(400,{"code":"INVALID_DOCUMENT","message":str(exc)})
+        except (TypeError,RecursionError,UnicodeError): raise HTTPException(400,{"code":"INVALID_DOCUMENT","message":"Invalid block document"})
     def target(conn, account, kind, identifier, language):
         langs=content_languages(settings(conn))
         lang=next((x for x in langs if x["code"]==language),None)
@@ -174,6 +176,54 @@ def create_router(*, db, settings, post_documents, now, allowed_category):
                 conn.execute("INSERT INTO agent_audit(token_id,user_id,action,target,before_revision,after_revision,created_at) VALUES(?,?,?,?,?,?,?)",
                              (a["id"],a["user_id"],"replace_document",f"{kind}:{identifier}:{language}",before,after,int(time.time())))
             return response({"valid":True,"persisted":not dry,"published":published,"before_revision":before,"revision":after,"document":doc})
+    @router.post("/pages")
+    async def create_page(request: Request):
+        value=await body(request)
+        title,slug=value.get("title"),value.get("slug")
+        if not isinstance(title,str) or not title.strip() or len(title)>200 or not isinstance(slug,str) or len(slug)>80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",slug):
+            raise HTTPException(400,{"code":"INVALID_PAGE","message":"Provide title and explicit lowercase slug"})
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            a=authenticate(conn,request,"content:write")
+            if a["role"]=="cc": raise HTTPException(403,"Page access not permitted")
+            existing=conn.execute("SELECT id,title,slug,published FROM custom_pages WHERE slug=?",(slug,)).fetchone()
+            if existing:
+                raise HTTPException(409,{"code":"SLUG_EXISTS","page":dict(existing),"message":"Do not retry creation; inspect existing page"})
+            cursor=conn.execute("INSERT INTO custom_pages(title,slug,created_at,updated_at) VALUES(?,?,?,?)",(title.strip(),slug,now(),now()))
+            identifier=cursor.lastrowid
+            conn.execute("INSERT INTO agent_audit(token_id,user_id,action,target,before_revision,after_revision,created_at) VALUES(?,?,?,?,?,?,?)",
+                         (a["id"],a["user_id"],"create_page",f"page:{identifier}","",revision({"title":title.strip(),"slug":slug}),int(time.time())))
+            return response({"id":identifier,"title":title.strip(),"slug":slug,"published":False,"show_in_menu":False})
+    @router.post("/pages/{identifier}/publish")
+    async def publish_page(identifier: int, request: Request):
+        value=await body(request)
+        if value.get("confirm") is not True: raise HTTPException(400,"Explicit confirmation required")
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            a=authenticate(conn,request,"content:publish")
+            if a["role"]=="cc": raise HTTPException(403,"Page access not permitted")
+            row=conn.execute("SELECT * FROM custom_pages WHERE id=?",(identifier,)).fetchone()
+            if not row: raise HTTPException(404,"Page not found")
+            state={"title":row["title"],"slug":row["slug"],"documents":json.loads(row["documents_json"]),"published":bool(row["published"]),"show_in_menu":bool(row["show_in_menu"])}
+            before=revision(state)
+            if value.get("revision")!=before: raise HTTPException(409,"Revision conflict; reload page state")
+            if not any(validate_document(raw) for raw in state["documents"].values()):
+                raise HTTPException(400,"Cannot publish empty page")
+            conn.execute("UPDATE custom_pages SET published=1,updated_at=? WHERE id=?",(now(),identifier))
+            state["published"]=True
+            after=revision(state)
+            conn.execute("INSERT INTO agent_audit(token_id,user_id,action,target,before_revision,after_revision,created_at) VALUES(?,?,?,?,?,?,?)",
+                         (a["id"],a["user_id"],"publish_page",f"page:{identifier}",before,after,int(time.time())))
+            return response({"id":identifier,"published":True,"url":"/pages/"+row["slug"],"revision":after})
+    @router.get("/pages/{identifier}")
+    def page_state(identifier: int, request: Request):
+        with db() as conn:
+            a=authenticate(conn,request,"read")
+            if a["role"]=="cc": raise HTTPException(403,"Page access not permitted")
+            row=conn.execute("SELECT * FROM custom_pages WHERE id=?",(identifier,)).fetchone()
+            if not row: raise HTTPException(404,"Page not found")
+            state={"title":row["title"],"slug":row["slug"],"documents":json.loads(row["documents_json"]),"published":bool(row["published"]),"show_in_menu":bool(row["show_in_menu"])}
+            return response({"id":identifier,**state,"revision":revision(state)})
     @router.get("/audit")
     def audit(request: Request, offset: int=0):
         with db() as conn:
