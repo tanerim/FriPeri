@@ -916,7 +916,7 @@
   }
   const sectionControls = [
     ['section_layout', [
-      ['layout',['stack','two','split','reverse_split','three','six','actions']],['surface',['standard','full']],
+      ['layout',['stack','two','split','reverse_split','three','six','actions','custom']],['grid_columns',2,3,2],['grid_first',1,100,70],['grid_second',1,100,30],['grid_third',1,100,30],['grid_align',['stretch','start','center','end']],['surface',['standard','full']],
        ['height_mode',['viewport','auto','custom']],
       ['vertical_align',['start','center','end']],['content_width',360,1920,1240],['min_height',0,1200,0],
       ['padding_y',0,200,68],['padding_x',0,120,42],['gap',0,100,24],['radius',0,120,20]
@@ -996,7 +996,7 @@
       const variable = '--block-'+key.replaceAll('_','-');
       if (value === undefined) body.style.removeProperty(variable);
       else {
-        const unit = (key.endsWith('_opacity') || key==='width_percent') ? '%' : typeof value === 'number' && key !== 'columns' ? 'px' : '';
+        const unit = key.startsWith('grid_') ? (['grid_first','grid_second','grid_third'].includes(key)?'fr':'') : (key.endsWith('_opacity') || key==='width_percent') ? '%' : typeof value === 'number' && key !== 'columns' ? 'px' : '';
         body.style.setProperty(variable, value + unit);
       }
     }
@@ -1098,7 +1098,7 @@
     }
     if (block.type === 'section') {
       Object.assign(body.dataset, {
-        layout:appearance.layout || 'stack', surface:appearance.surface || 'standard',
+        layout:appearance.layout || 'stack', gridColumns:appearance.grid_columns||2, surface:appearance.surface || 'standard',
         heightMode:appearance.height_mode || 'auto',
         vertical:appearance.vertical_align || 'center', fit:appearance.background_fit || 'cover',
         position:appearance.background_position || 'center', edge:appearance.edge || 'flat', landingStyle:appearance.landing_style || 'none'
@@ -1157,11 +1157,11 @@
         line_color:'Divider color',text_color:'Text color'
       };
       const highlightLabels={accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
-      const labelText=(block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
+      const labelText=({grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
         block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
-      label.append(el('span','',labelText+(typeof kind === 'number' && key !== 'columns' ? ((key.endsWith('_opacity') || key==='width_percent') ? ' (%)' : ' (px)') : '')));
+      label.append(el('span','',labelText+(typeof kind === 'number' && key !== 'columns' && !key.startsWith('grid_') ? ((key.endsWith('_opacity') || key==='width_percent') ? ' (%)' : ' (px)') : '')));
       let input;
       if(Array.isArray(kind)) {
         input=el('select'); input.add(new Option(key==='accent_new_line'?'Theme default — new line':t('theme_default'),''));
@@ -1657,9 +1657,9 @@
     grid?.before(diagram);sync();
   }
   function visualInspectorChoices(root){
-    const layoutNames={stack:'Single',two:'Two columns',split:'Wide right',reverse_split:'Wide left',three:'Three columns',six:'Six columns',actions:'Buttons'};
+    const layoutNames={custom:'Custom grid',stack:'Single',two:'Two columns',split:'Wide right',reverse_split:'Wide left',three:'Three columns',six:'Six columns',actions:'Buttons'};
     const icons={left:'align-left',center:'align-center',right:'align-right',start:'align-top',end:'align-bottom'};
-    const layoutTracks={stack:[1],two:[1,1],split:[2,3],reverse_split:[3,2],three:[1,1,1],six:[1,1,1,1,1,1],actions:[2,2]};
+    const layoutTracks={custom:[7,3],stack:[1],two:[1,1],split:[2,3],reverse_split:[3,2],three:[1,1,1],six:[1,1,1,1,1,1],actions:[2,2]};
     for(const selectNode of root.querySelectorAll('select')){
       const field=selectNode.parentElement;
       if(selectNode.hidden||field.classList.contains('builder-visual-choice-field'))continue;
@@ -1668,7 +1668,7 @@
       const isAlign=key==='caption_align'||(!key&&values.join(',')==='left,center,right');
       const isLevel=!key&&values.join(',')==='h1,h2,h3';
       if(!isAlign&&!isLevel&&!['layout','vertical_align','font_weight','accent_new_line','height_mode','surface','width_mode','variant','background_fit','fit'].includes(key))continue;
-      if(values.length>8||selectNode.multiple)continue;
+      if(values.length>(key==='layout'?9:8)||selectNode.multiple)continue;
       const wrapper=el('div','builder-visual-choice-field');
       if(field.dataset.setting)wrapper.dataset.setting=field.dataset.setting;
       if(field.dataset.generalSetting)wrapper.dataset.generalSetting=field.dataset.generalSetting;
@@ -1752,7 +1752,7 @@
           const controls=nodes.find(n=>n.classList.contains('builder-appearance-controls'));
           if(controls){
             for(const [name,keys] of [
-              ['Layout',['layout','vertical_align']],
+              ['Layout',['layout','grid_columns','grid_first','grid_second','grid_third','grid_align','vertical_align']],
               ['Dimensions',['surface','height_mode','content_width','min_height']],
               ['Spacing',['padding_y','padding_x','gap','radius']]
             ]){
@@ -1760,6 +1760,17 @@
               for(const key of keys){
                 const field=controls.querySelector('[data-setting="'+key+'"]');
                 if(field)grid.append(field);
+              }
+              if(name==='Layout'){
+                const presets=el('div','builder-custom-grid-presets');
+                presets.append(el('span','','Column proportions'));
+                for(const weights of [[50,50],[30,70],[70,30],[25,75],[75,25],[33,34,33],[25,50,25],[50,25,25]]){
+                  const choice=button(weights.join(' / '),()=>mutate(()=>{block.appearance={...block.appearance,layout:'custom',grid_columns:weights.length,grid_first:weights[0],grid_second:weights[1],grid_third:weights[2]||30};}),'builder-tool');presets.append(choice);
+                }
+                const hint=el('p','builder-help','Weights are relative (70 / 30 gives 70% / 30%). Use nested Sections for independent column backgrounds and padding. Extra blocks wrap into new rows. Narrow sections stack automatically.');
+                presets.append(hint);grid.append(presets);
+                const refresh=()=>{const custom=block.appearance?.layout==='custom';grid.querySelectorAll('[data-setting^="grid_"]').forEach(node=>{node.hidden=!custom||(node.dataset.setting==='grid_third'&&block.appearance?.grid_columns!==3);});};
+                grid.addEventListener('change',refresh);grid.addEventListener('input',refresh);refresh();
               }
               group('style',name,[grid]);
             }
@@ -2356,7 +2367,7 @@
     const rect=card.getBoundingClientRect();
     const parent=card.parentElement.closest('.builder-block');
     const parentLayout=parent?.querySelector(':scope > .custom-section')?.dataset.layout;
-    const horizontal=['two','three','six','split','reverse_split','actions'].includes(parentLayout)
+    const horizontal=['two','three','six','split','reverse_split','actions','custom'].includes(parentLayout)
       && (getComputedStyle(card.parentElement).display==='flex'||getComputedStyle(card.parentElement).gridTemplateColumns.trim().split(/\s+/).length>1);
     const fraction=horizontal?(event.clientX-rect.left)/Math.max(rect.width,1):(event.clientY-rect.top)/Math.max(rect.height,1);
     const inside=block.type==='section'&&fraction>.25&&fraction<.75;
