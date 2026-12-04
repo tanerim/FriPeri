@@ -9,6 +9,7 @@
 .media-library .media-primary{background:#2458ca;color:white;border-color:#2458ca}.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
 .media-card{min-width:0;background:white;border:1px solid #dce4f0;border-radius:12px;overflow:hidden}.media-thumb{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#eef2f7;overflow:hidden}.media-thumb img{width:100%;height:100%;object-fit:contain}.media-meta{padding:12px}.media-name{display:block;font-weight:700;font-size:13px;overflow-wrap:anywhere}.media-size{font-size:12px;color:#65748b}.media-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.media-actions a{color:#2458ca;font-size:13px}.media-pagination{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:24px}.media-notice{padding:12px 16px;border-radius:8px;background:#e4f6ed;color:#157450}.media-error{background:#fff1df;color:#8a4b14}.media-empty{border:1px dashed #cbd5e1;border-radius:12px;text-align:center;padding:45px 20px}.media-url{width:100%;font-size:12px;margin-top:8px}.media-library details summary{cursor:pointer;color:#2458ca;font-size:12px;margin-top:10px}
 @media(max-width:600px){.media-library{padding:20px 14px}.media-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
+.media-library button.media-thumb{width:100%;padding:0;border:0;border-radius:0;background:#eef2f7;display:flex}.media-preview{border:0;border-radius:14px;padding:18px;width:min(1000px,94vw);max-width:94vw;max-height:92vh;background:#fff;color:#192944;box-shadow:0 20px 70px #0005}.media-preview::backdrop{background:rgba(15,23,42,.78)}.media-preview-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}.media-preview-head h2{margin:0;font-size:16px;overflow-wrap:anywhere;min-width:0}.media-preview img{display:block;max-width:100%;max-height:74vh;object-fit:contain;margin:auto}.media-preview .preview-close{flex-shrink:0}
 </style>
 {% endblock %}
 {% block content %}
@@ -33,10 +34,10 @@
   <div class="media-grid">
     {% for image in images %}
     <article class="media-card">
-      <a class="media-thumb" href="{{ image.url }}" target="_blank" rel="noopener noreferrer" aria-label="Preview {{ image.name }}"><img src="{{ image.url }}" alt="{{ image.name }}" loading="lazy" decoding="async"></a>
+      <button type="button" class="media-thumb" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}" aria-label="Preview {{ image.name }}"><img src="{{ image.url }}" alt="{{ image.name }}" loading="lazy" decoding="async"></button>
       <div class="media-meta">
         <span class="media-name">{{ image.name }}</span><span class="media-size">{{ '%.1f KiB' | format(image.size / 1024) }}</span>
-        <div class="media-actions"><a href="{{ image.url }}" target="_blank" rel="noopener noreferrer">Preview ↗</a><button type="button" data-copy-url="{{ image.url }}">Copy URL</button></div>
+        <div class="media-actions"><button type="button" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}">Preview</button><button type="button" data-copy-url="{{ image.url }}">Copy URL</button></div>
         <details><summary>Image URL</summary><input class="media-url" readonly aria-label="Image URL" value="{{ image.url }}" onclick="this.select()"></details>
       </div>
     </article>
@@ -49,8 +50,34 @@
     {% if page < pages %}<a class="media-button" href="?q={{ query | urlencode }}&amp;page={{ page+1 }}">Next</a>{% endif %}
   </nav>{% endif %}
   <p>Image deletion is not available yet, to prevent breaking existing pages.</p>
+<dialog class="media-preview" id="media-preview" aria-labelledby="media-preview-title">
+    <div class="media-preview-head"><h2 id="media-preview-title">Image preview</h2><button type="button" class="preview-close" autofocus aria-label="Close preview">✕ Close</button></div>
+    <img id="media-preview-image" alt="">
+  </dialog>
 </main>
 <script>
+const preview = document.getElementById('media-preview');
+const previewImage = document.getElementById('media-preview-image');
+const previewTitle = document.getElementById('media-preview-title');
+let previewTrigger;
+document.querySelectorAll('[data-preview-url]').forEach(button => button.addEventListener('click', () => {
+  previewTrigger = button;
+  previewTitle.textContent = button.dataset.previewName;
+  previewImage.alt = button.dataset.previewName;
+  previewImage.src = button.dataset.previewUrl;
+  preview.showModal();
+}));
+preview.querySelector('.preview-close').addEventListener('click', () => preview.close());
+preview.addEventListener('click', event => {
+  if (event.target !== preview) return;
+  const rect = preview.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) preview.close();
+});
+preview.addEventListener('close', () => {
+  previewImage.removeAttribute('src');
+  if (previewTrigger) previewTrigger.focus();
+});
+
 document.querySelectorAll('[data-copy-url]').forEach(button => button.addEventListener('click', async () => {
   const input = button.closest('.media-meta').querySelector('.media-url');
   try {
