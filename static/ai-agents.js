@@ -1,0 +1,31 @@
+(() => {
+  const user = document.getElementById('agent-user');
+  const audit = document.querySelector('#agent-create-form input[value="audit:read"]');
+  function updateRole() {
+    if (!user || !audit) return;
+    const role = user.selectedOptions[0]?.dataset.role;
+    audit.disabled = role !== 'admin';
+    if (audit.disabled) audit.checked = false;
+  }
+  user?.addEventListener('change', updateRole);
+  updateRole();
+  const copy = document.getElementById('agent-copy-token');
+  const secret = document.getElementById('agent-issued-secret');
+  const status = document.getElementById('agent-copy-status');
+  copy?.addEventListener('click', async () => {
+    if (!secret || !status) return;
+    try {
+      await navigator.clipboard.writeText(secret.value);
+      status.textContent = 'Token copied.';
+    } catch {
+      secret.focus();
+      secret.select();
+      status.textContent = 'Select and copy the token manually.';
+    }
+  });
+  document.querySelectorAll('[data-revoke-token]').forEach(form => {
+    form.addEventListener('submit', event => {
+      if (!window.confirm('Revoke this agent token? Future API requests using it will be rejected.')) event.preventDefault();
+    });
+  });
+})();
