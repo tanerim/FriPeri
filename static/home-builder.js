@@ -1915,8 +1915,8 @@
         // Preserve the same input nodes and their event listeners.
         if(key==='content' && ((block.type==='heading' &&
            groups.every(panel=>['Heading level','Content settings','Highlighted text'].includes(panel.dataset.groupTitle))) ||
-           (block.type==='list' && groups.every(panel=>['Content settings','Manage items'].includes(panel.dataset.groupTitle))))){
-          stage.classList.add(block.type==='list'?'builder-inspector-list-content':'builder-inspector-heading-content');
+           (['list','stats'].includes(block.type) && groups.every(panel=>['Content settings','Manage items'].includes(panel.dataset.groupTitle))))){
+          stage.classList.add(['list','stats'].includes(block.type)?'builder-inspector-list-content':'builder-inspector-heading-content');
           stage.append(...groups);
           groups.forEach(panel=>{
             visualInspectorChoices(panel);
@@ -2927,6 +2927,12 @@
           keys.forEach(key=>{const itemNode=editable(key==='value'?'strong':'p',item[key],t(key==='label'?'stat_label':key),v=>{item[key]=v;});if(block.type==='stats')itemNode.classList.add('custom-stat-'+key);row.append(itemNode);});
           row.append(button(t('remove'),()=>mutate(()=>block.items.splice(i,1))));group.append(row);
         });
+        if(block.type==='stats'){
+          const toggle=el('label','builder-ordered builder-stats-counter');
+          const check=el('input');check.type='checkbox';check.checked=block.appearance?.count_up==='yes';
+          check.addEventListener('change',()=>mutate(()=>{block.appearance={...block.appearance,count_up:check.checked?'yes':'no'};}));
+          toggle.append(check,el('span','','Count-up animation'));body.append(toggle);
+        }
         body.append(group,button(t('add_item'),()=>{
           const limit=block.type==='stats'?8:20;
           if(block.items.length<limit)mutate(()=>block.items.push(Object.fromEntries(keys.map(key=>[key,'']))));
