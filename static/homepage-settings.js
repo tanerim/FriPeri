@@ -16,6 +16,11 @@
     const isCustom = mode() === 'custom';
     feed.hidden = feed.disabled = isCustom;
     custom.hidden = custom.disabled = !isCustom;
+    const language = document.getElementById('homepage-editor-language');
+    if (language) {
+      language.hidden = !isCustom;
+      language.querySelector('select').disabled = !isCustom || saving || builderBusy;
+    }
     form.querySelectorAll('[data-feed-save]').forEach(button => { button.hidden = isCustom; button.disabled = saving || builderBusy; });
     choices.forEach(input => { input.disabled = saving || builderBusy; });
   };
