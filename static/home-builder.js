@@ -954,7 +954,7 @@
   const appearanceFields = {
     section: [...sectionControls.flatMap(([, fields]) => fields),...layerControls,...shapeControls('top'),...shapeControls('bottom'),
       ['svg_pattern'],['svg_primary'],['svg_secondary'],['svg_opacity']],
-    heading: [['font_size',18,160,48],['font_weight',['normal','bold','heavy']],['accent_color','color','#2563eb'],['accent_opacity',0,100,100],['accent_style',['color_only','underline']],['accent_new_line',['yes','no']],['accent_font_size',18,160,48],['accent_font_weight',['normal','medium','semibold','bold','heavy']],['accent_font_style',['normal','italic']],['accent_font_family',['sans','serif','monospace']]],
+    heading: [['font_size',18,160,48],['font_weight',['normal','bold','heavy']],['font_family',['inherit','sans','serif','monospace']],['font_style',['normal','italic']],['line_height',90,220,115],['letter_spacing',-8,20,0],['text_transform',['none','uppercase','lowercase','capitalize']],['max_width',200,1600,960],['accent_color','color','#2563eb'],['accent_opacity',0,100,100],['accent_style',['color_only','underline']],['accent_new_line',['yes','no']],['accent_font_size',18,160,48],['accent_font_weight',['normal','medium','semibold','bold','heavy']],['accent_font_style',['normal','italic']],['accent_font_family',['sans','serif','monospace']]],
     list: [['font_size',10,72,18],['font_family',['sans','serif','monospace']],['font_weight',['normal','medium','semibold','bold','heavy']],['font_style',['normal','italic']],['item_gap',0,48,8]],
     table: [['cell_background','color','#ffffff'],['cell_color','color','#17243b'],['header_background','color','#eef2ff'],['header_color','color','#17243b']],
     divider: [['padding_top',0,240,36],['padding_bottom',0,240,36]],
@@ -1019,7 +1019,7 @@
       const variable = '--block-'+key.replaceAll('_','-');
       if (value === undefined) body.style.removeProperty(variable);
       else {
-        const unit = key.startsWith('grid_') ? (['grid_first','grid_second','grid_third'].includes(key)?'fr':'') : (key.endsWith('_opacity') || key==='width_percent') ? '%' : typeof value === 'number' && key !== 'columns' ? 'px' : '';
+        const unit = key.startsWith('grid_') ? (['grid_first','grid_second','grid_third'].includes(key)?'fr':'') : (key.endsWith('_opacity') || key==='width_percent' || key==='line_height') ? '%' : typeof value === 'number' && key !== 'columns' ? 'px' : '';
         body.style.setProperty(variable, value + unit);
       }
     }
@@ -1089,6 +1089,9 @@
       body.dataset.listFontStyle = appearance.font_style || '';
     }
     if (block.type === 'heading') {
+      body.dataset.headingFamily = appearance.font_family || 'inherit';
+      body.dataset.headingStyle = appearance.font_style || 'normal';
+      body.dataset.headingTransform = appearance.text_transform || 'none';
       body.dataset.headingWeight = appearance.font_weight || '';
       body.dataset.accent = appearance.accent_style || '';
       body.dataset.accentNewLine = appearance.accent_new_line || 'yes';
@@ -1188,7 +1191,7 @@
         title_color:'Title text color',body_color:'Body text color',
         line_color:'Divider color',text_color:'Text color'
       };
-      const highlightLabels={accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
+      const highlightLabels={font_family:'Font family',font_style:'Font style',line_height:'Line height',letter_spacing:'Letter spacing',text_transform:'Letter case',max_width:'Heading max width',accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
       const labelText=({edge:'Legacy bottom edge',edge_color:'Legacy edge color'}[key]) || ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')] && /^edge_(top|bottom)_/.test(key) ? ({shape:'Shape',height:'Height',color:'Color',secondary:'Second color',opacity:'Opacity',flip:'Flip horizontally'}[key.replace(/^edge_(top|bottom)_/,'')]) : undefined) || ({layer_mode:'Position mode',layer_overlap:'Overlap previous section',layer_x:'Horizontal offset',layer_y:'Vertical offset',layer_order:'Layer order',surface_opacity:'Background opacity',layer_mobile:'On narrow screens',grid_columns:'Columns',grid_first:'Column 1 weight',grid_second:'Column 2 weight',grid_third:'Column 3 weight',grid_align:'Column alignment'}[key]) || (block.type==='callout' ? ({accent_type:'Accent type',accent_side:'Accent side',accent_color:'Accent color',border_width:'Border width',image_width:'Image width'}[key]) : undefined) || highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
@@ -1851,7 +1854,7 @@
     if(styles){styles.classList.add('builder-general-style');group('style','General style',[styles]);}
     const appearance=direct(':scope > .builder-appearance-controls, :scope > .builder-image-appearance, :scope > .builder-callout-appearance');
     const partitions=[
-      ['Typography',/^(font_|title_(size|weight|style|font|decoration)|body_(size|weight|style|decoration)|value_size|label_size|attribution_size|caption_size)/],
+      ['Typography',/^(font_|line_height|letter_spacing|text_transform|max_width|title_(size|weight|style|font|decoration)|body_(size|weight|style|decoration)|value_size|label_size|attribution_size|caption_size)/],
       ['Highlight',/^accent_(color|opacity|style|new_line)$/],
       ['Colors',/color|background|button_hover/],
       ['Size & spacing',/width|height|padding|gap|radius|columns|size/],
