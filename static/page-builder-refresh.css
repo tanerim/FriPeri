@@ -1978,3 +1978,22 @@
   .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-layout=custom] > .builder-section-content{grid-template-columns:var(--grid-tracks);align-items:var(--block-grid-align,stretch)}
   .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas .custom-section[data-layout=custom] > .builder-section-content:has(> :only-child){grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* The canvas positions the editor wrapper so handles and hit targets travel
+   with the section; the public renderer positions the section itself. */
+.hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-layer-mode=overlap]{
+  position:relative;margin-top:calc(-1 * var(--block-layer-overlap,0px));
+  left:var(--block-layer-x,0px);top:var(--block-layer-y,0px);z-index:1;
+}
+.hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-layer-mode=overlap][data-layer-order=back]{z-index:0}
+.hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-layer-mode=overlap][data-layer-order=front]{z-index:3}
+@media(max-width:760px){
+  .hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-layer-mode=overlap][data-layer-mobile=reset]{margin-top:0;left:auto;top:auto;z-index:auto}
+}
+@container friperi-canvas (max-width:540px){
+  .hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-layer-mode=overlap][data-layer-mobile=reset]{margin-top:0;left:auto;top:auto;z-index:auto}
+}
+@container friperi-section (max-width:540px){
+  .hyperui-admin .page-builder-refresh #builder-canvas .builder-block[data-layer-mode=overlap][data-layer-mobile=reset]{margin-top:0;left:auto;top:auto;z-index:auto}
+}
