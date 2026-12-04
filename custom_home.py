@@ -115,6 +115,10 @@ APPEARANCE_FIELDS = {
         'fetch_priority': ('auto', 'high', 'low'),
     },
     'callout': {
+        'card_style': ('classic', 'minimal', 'outline', 'filled', 'soft'),
+        'card_align': ('inherit', 'left', 'center', 'right'), 'card_min_height': (0, 800),
+        'card_hover': ('none', 'lift'), 'icon_color': 'color', 'icon_size': (12, 100),
+        'icon_background': 'color', 'icon_frame': ('none', 'circle', 'rounded'), 'link_color': 'color',
         'accent_side': ('left', 'right', 'top', 'bottom', 'none'),
         'accent_type': ('line', 'double', 'gradient'),
         'accent_color': 'color', 'accent_width': (0, 24),
@@ -532,6 +536,13 @@ def _validate_blocks(data, depth, remaining, anchors):
             if image_url and not block['image_url']:
                 raise ValueError('Invalid callout image URL')
             block['image_alt'] = text(item.get('image_alt', ''), 500)
+            card_icon = item.get('card_icon', '')
+            block['card_icon'] = card_icon if card_icon in ICON_BUTTON_NAMES else ''
+            block['card_link_label'] = text(item.get('card_link_label', ''), 160)
+            raw_link = text(item.get('card_link_url', ''), 2048).strip()
+            block['card_link_url'] = safe_url(raw_link) if raw_link else ''
+            if raw_link and not block['card_link_url']:
+                raise ValueError('Invalid feature card link URL')
         elif kind in {'stats', 'team', 'faq'}:
             items = item.get('items', [])
             if not isinstance(items, list) or len(items) > (8 if kind in {'stats', 'team'} else 20):
