@@ -1878,3 +1878,39 @@
 .hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-topbar.page-compact-toolbar{padding:8px 12px;margin:0 0 10px;gap:12px}
 .hyperui-admin .page-compact-toolbar > .builder-actions{margin-left:auto}
 .hyperui-admin #homepage-custom-panel.page-builder-refresh .page-layout-library{margin-top:8px;margin-bottom:10px}
+
+/* Homepage: equal mode cards, visible descriptions and one editor toolbar. */
+.hyperui-admin #homepage-form .homepage-compact-modebar{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:10px 12px;
+}
+.hyperui-admin #homepage-form .homepage-editor-language{
+  display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;margin:0;
+}
+.hyperui-admin #homepage-form .homepage-editor-language select{width:auto;min-height:32px;padding:4px 8px;font-size:12px}
+.hyperui-admin #homepage-form .homepage-compact-modes{
+  grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;background:transparent;padding:0;margin:0;border:0;
+}
+.hyperui-admin #homepage-form .homepage-compact-modes label{
+  display:flex;align-items:center;gap:10px;min-width:0;min-height:58px;padding:9px 12px;
+  border:1px solid #d9e1ea;border-radius:7px;background:#f8fafc;color:#334155;
+}
+.hyperui-admin #homepage-form .homepage-compact-modes label:has(input:checked){
+  background:#eeecfc;border-color:#5144c7;color:#312e81;
+}
+.hyperui-admin #homepage-form .homepage-compact-modes .homepage-mode-copy{
+  display:grid;gap:3px;min-width:0;white-space:normal;
+}
+.hyperui-admin #homepage-form .homepage-mode-copy strong{display:flex;align-items:center;gap:6px;font-size:13px}
+.hyperui-admin #homepage-form .homepage-mode-copy small{font-size:11px;line-height:1.35;font-weight:400;color:#526078}
+.hyperui-admin #homepage-form .homepage-compact-modebar > button{grid-column:2;grid-row:1}
+.hyperui-admin #homepage-custom-panel .homepage-builder-history{
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding-right:9px;border-right:1px solid #d9e1ea;
+}
+.hyperui-admin #homepage-custom-panel .homepage-builder-history #builder-dirty{font-size:10px;color:#62728a;white-space:nowrap}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh .page-layout-library{margin:0 0 8px}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh #builder-status:empty{display:none}
+@media(max-width:580px){
+  .hyperui-admin #homepage-form .homepage-compact-modes{grid-template-columns:minmax(0,1fr)}
+  .hyperui-admin #homepage-custom-panel .homepage-builder-history{border-right:0;padding-right:0}
+}
