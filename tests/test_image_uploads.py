@@ -64,3 +64,15 @@ def test_larger_than_64kb_jpeg_is_not_rejected(tmp_path):
     assert len(output.getvalue()) > 65536
     path = asyncio.run(store_image_upload(Uploaded(output.getvalue(), "test.jpg"), tmp_path))
     assert path.endswith(".jpg")
+
+
+def test_searchable_upload_name_and_unique_suffix(tmp_path):
+    data = generated_image("PNG")
+    first = asyncio.run(store_image_upload(Uploaded(data, "../../ReRanDe Logo.PNG"), tmp_path, prefix="media-"))
+    second = asyncio.run(store_image_upload(Uploaded(data, "../../ReRanDe Logo.PNG"), tmp_path, prefix="media-"))
+    assert first.startswith("/static/uploads/media-rerande-logo-")
+    assert first.endswith(".png")
+    assert first != second
+    assert len(list(tmp_path.iterdir())) == 2
+    from media_library import image_inventory
+    assert image_inventory(tmp_path, "rerande")["count"] == 2
