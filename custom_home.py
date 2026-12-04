@@ -1,6 +1,7 @@
 """Validated, language-aware page blocks for the visual homepage builder."""
 import html
 import json
+import math
 import re
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, parse_qs
@@ -25,7 +26,7 @@ ICON_BUTTON_NAMES = (
     'arrow-down', 'arrow-down-circle-fill', 'arrow-up', 'arrow-up-circle-fill', 'arrow-left-circle-fill', 'arrow-right-circle-fill', 'arrow-left-short', 'arrow-right-short', 'arrow-up-short', 'arrow-down-short', 'chevron-up', 'chevron-down', 'chevron-left', 'chevron-double-left', 'chevron-double-right', 'chevron-double-up', 'chevron-double-down', 'arrow-up-left', 'arrow-down-left', 'arrow-down-right', 'box-arrow-up-right', 'check-lg', 'check-circle', 'x-lg', 'plus-circle', 'minus-circle', 'lightning-charge', 'bar-chart', 'bar-chart-line', 'pie-chart', 'diagram-3', 'share-fill', 'cloud-download', 'person', 'person-circle', 'shield-check', 'mortarboard', 'journal-text', 'chat-square-text', 'database', 'code-slash', 'layers', 'palette', 'brush', 'flower1', 'sun', 'moon', 'compass', 'pin-map', 'paperclip', 'clock', 'bell', 'flag', 'eye', 'lock', 'unlock',
 )
 
-BLOCK_TYPES = {'section', 'heading', 'text', 'list', 'table', 'image', 'video', 'button', 'icon_button', 'icon', 'brand_logo', 'divider', 'category', 'quote', 'callout', 'stats', 'team', 'faq', 'legacy_html'}
+BLOCK_TYPES = {'section', 'heading', 'text', 'list', 'table', 'chart', 'image', 'video', 'button', 'icon_button', 'icon', 'brand_logo', 'divider', 'category', 'quote', 'callout', 'stats', 'team', 'faq', 'legacy_html'}
 
 # Optional presentation settings keep existing documents on their theme defaults.
 APPEARANCE_FIELDS = {
@@ -562,6 +563,31 @@ def _validate_blocks(data, depth, remaining, anchors):
             if not isinstance(items, list) or len(items) > 100:
                 raise ValueError('Invalid list')
             block.update(items=[text(entry, 2000) for entry in items], ordered=item.get('ordered') is True)
+        elif kind == 'chart':
+            chart_type = item.get('chart_type', 'column')
+            if chart_type not in ('bar', 'column', 'pie'):
+                raise ValueError('Invalid chart type')
+            block['chart_type'] = chart_type
+            for key in ('title', 'x_label', 'y_label'):
+                block[key] = text(item.get(key, ''), 200)
+            block['legend'] = item.get('legend', True) is True
+            block['show_values'] = item.get('show_values', True) is True
+            rows = item.get('chart_data', [])
+            if not isinstance(rows, list) or not 1 <= len(rows) <= 30:
+                raise ValueError('Use between 1 and 30 chart rows')
+            block['chart_data'] = []
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise ValueError('Invalid chart row')
+                value = row.get('value')
+                if type(value) not in (int, float) or abs(value) > 1e12 or not math.isfinite(value):
+                    raise ValueError('Invalid chart value')
+                if chart_type == 'pie' and value < 0:
+                    raise ValueError('Pie chart values must be non-negative')
+                color = row.get('color', '#5144c7')
+                if not isinstance(color, str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', color):
+                    raise ValueError('Invalid chart color')
+                block['chart_data'].append({'label': text(row.get('label', ''), 120), 'value': value, 'color': color})
         elif kind == 'table':
             rows = item.get('rows', [])
             if not isinstance(rows, list) or len(rows) > 30:
