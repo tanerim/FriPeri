@@ -38,3 +38,12 @@ def test_schema_and_revision():
     assert appearance_schema()["section"]["gap"]["maximum"]==100
     assert appearance_schema()["button"]["button_text"]["pattern"]
     assert revision({"a":1,"b":2})==revision({"b":2,"a":1})
+
+
+def test_named_token_and_migration(db):
+    key,secret=issue_token(db,"agent",["read"],label="Hermes")
+    install_schema(db)
+    row=db.execute("SELECT label,secret_hash FROM agent_tokens WHERE id=?",(key,)).fetchone()
+    assert row["label"]=="Hermes"
+    assert row["secret_hash"]!=secret
+    with pytest.raises(ValueError): issue_token(db,"agent",["read"],label="x"*101)
