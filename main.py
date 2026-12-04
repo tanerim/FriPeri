@@ -2723,6 +2723,12 @@ def custom_home_enabled():
         return get_site_settings(conn).get('homepage_mode') == 'custom'
 
 
+def builder_auth_error(request):
+    if not require_user(request):
+        return JSONResponse({"error": "Sign in before editing.", "code": "AUTH_REQUIRED", "reauthentication_required": True}, status_code=401)
+    return JSONResponse({"error": "Missing or invalid editor_token. Reload the editor and submit editor_token.", "code": "INVALID_EDITOR_TOKEN", "required_field": "editor_token", "reauthentication_required": False}, status_code=403)
+
+
 def custom_home_authorized(request, form):
     user = require_user(request)
     return user and hmac.compare_digest(str(form.get('editor_token', '')).encode(), custom_home_token(user).encode())
@@ -2818,9 +2824,12 @@ async def save_custom_page(page_id: int, request: Request) -> Response:
     form = await request.form()
     lang = pick_lang(request)
     if not custom_home_authorized(request, form):
-        return JSONResponse({'error': t(lang, 'builder.session_error')}, status_code=403)
+        return builder_auth_error(request)
     if stale_language_form(request, form) is not None:
         return JSONResponse({'error': t(lang, 'language.stale')}, status_code=409)
+    action = str(form.get('save_action', 'publish'))
+    if action not in {'draft', 'publish'}:
+        return JSONResponse({'error': 'Invalid save_action'}, status_code=400)
     title, slug = str(form.get('title', '')).strip(), str(form.get('slug', '')).strip()
     if not title or len(title) > 200 or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', slug) or len(slug) > 80:
         return JSONResponse({'error': t(lang, 'pages.invalid')}, status_code=400)
@@ -2831,6 +2840,8 @@ async def save_custom_page(page_id: int, request: Request) -> Response:
             return JSONResponse({'error': t(lang, 'common.empty')}, status_code=404)
         if conn.execute('SELECT id FROM custom_pages WHERE slug=? AND id!=?', (slug, page_id)).fetchone():
             return JSONResponse({'error': t(lang, 'pages.slug_taken')}, status_code=409)
+        if action == 'draft' and page['published']:
+            return JSONResponse({'error': 'Published pages cannot be saved as draft.'}, status_code=409)
         documents = json.loads(page['documents_json'])
         try:
             for language in content_languages(get_site_settings(conn)):
@@ -2841,10 +2852,10 @@ async def save_custom_page(page_id: int, request: Request) -> Response:
         except ValueError as exc:
             return JSONResponse({'error': str(exc)}, status_code=400)
         conn.execute('''UPDATE custom_pages SET title=?, slug=?, documents_json=?, show_in_menu=?,
-                        published=1, updated_at=? WHERE id=?''',
+                        published=?, updated_at=? WHERE id=?''',
                      (title, slug, json.dumps(documents, ensure_ascii=False),
-                      int(form.get('show_in_menu') == '1'), now_iso(), page_id))
-    return JSONResponse({'message': t(lang, 'pages.saved'), 'url': f'/pages/{slug}'})
+                      int(form.get('show_in_menu') == '1'), int(action == 'publish'), now_iso(), page_id))
+    return JSONResponse({'message': t(lang, 'pages.saved'), 'published': action == 'publish', 'url': f'/pages/{slug}' if action == 'publish' else None})
 
 
 @app.post('/admin/pages/{page_id:int}/delete')
@@ -2875,7 +2886,7 @@ async def public_custom_page(slug: str, request: Request) -> Response:
 async def save_custom_home(request: Request) -> Response:
     form = await request.form()
     if not custom_home_authorized(request, form):
-        return JSONResponse({'error': t(pick_lang(request), 'builder.session_error')}, status_code=403)
+        return builder_auth_error(request)
     if builder_page(request) == 'home' and form.get('homepage_mode') != 'custom' and not custom_home_enabled():
         return JSONResponse({'error': t(pick_lang(request), 'builder.disabled')}, status_code=409)
     stale = stale_language_form(request, form)
@@ -2916,7 +2927,7 @@ async def save_custom_home(request: Request) -> Response:
 async def preview_custom_home(request: Request) -> Response:
     form = await request.form()
     if not custom_home_authorized(request, form):
-        return JSONResponse({'error': t(pick_lang(request), 'builder.session_error')}, status_code=403)
+        return builder_auth_error(request)
     if builder_page(request) == 'home' and form.get('homepage_mode') != 'custom' and not custom_home_enabled():
         return JSONResponse({'error': t(pick_lang(request), 'builder.disabled')}, status_code=409)
     try:
@@ -2953,7 +2964,7 @@ async def preview_custom_home(request: Request) -> Response:
 async def save_section_svg(request: Request) -> Response:
     form = await request.form()
     if not custom_home_authorized(request, form):
-        return JSONResponse({'error': t(pick_lang(request), 'builder.session_error')}, status_code=403)
+        return builder_auth_error(request)
     defaults = {
         'svg_pattern': 'ribbons', 'svg_primary': '#7466ef',
         'svg_secondary': '#5ed8ce', 'svg_tertiary': '#f2c14e',
@@ -3010,7 +3021,7 @@ async def save_section_svg(request: Request) -> Response:
 async def upload_custom_home_media(request: Request) -> Response:
     form = await request.form()
     if not custom_home_authorized(request, form):
-        return JSONResponse({'error': t(pick_lang(request), 'builder.session_error')}, status_code=403)
+        return builder_auth_error(request)
     if builder_page(request) == 'home' and form.get('homepage_mode') != 'custom' and not custom_home_enabled():
         return JSONResponse({'error': t(pick_lang(request), 'builder.disabled')}, status_code=409)
     upload = form.get('file')
