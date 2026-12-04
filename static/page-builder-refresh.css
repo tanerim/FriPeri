@@ -1722,3 +1722,19 @@
 .hyperui-admin .page-builder-refresh .builder-inspector-svg-group .builder-theme-swatches{gap:3px}
 .hyperui-admin .page-builder-refresh .builder-inspector-svg-group .builder-theme-swatch{width:17px;height:17px;min-width:17px;min-height:17px}
 .hyperui-admin .page-builder-refresh .builder-inspector-svg-group .builder-help{font-size:10px;margin:5px 0 0}
+
+
+/* Inspector navigation already identifies the selected group. Direct panels
+   need neither disclosure chrome nor duplicate headings. */
+.hyperui-admin .page-builder-refresh .builder-inspector-stage > .builder-inspector-direct{
+  min-width:0;padding:4px 0;margin:0;border:0;background:transparent;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-heading-content{
+  display:grid;gap:10px;align-content:start;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-heading-content > .builder-inspector-direct{
+  padding:0;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-heading-content .builder-style-controls{
+  padding:0;
+}
