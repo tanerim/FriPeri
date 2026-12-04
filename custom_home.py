@@ -30,7 +30,9 @@ BLOCK_TYPES = {'section', 'heading', 'text', 'list', 'table', 'chart', 'image', 
 
 # Optional presentation settings keep existing documents on their theme defaults.
 APPEARANCE_FIELDS = {
-    'section': {'layout': ('stack', 'two', 'split', 'reverse_split', 'three', 'six', 'actions'),
+    'section': {'layout': ('stack', 'two', 'split', 'reverse_split', 'three', 'six', 'actions', 'custom'),
+                'grid_columns': (2, 3), 'grid_first': (1, 100), 'grid_second': (1, 100), 'grid_third': (1, 100),
+                'grid_align': ('stretch', 'start', 'center', 'end'),
                 'surface': ('standard', 'full'), 'vertical_align': ('start', 'center', 'end'),
                  'height_mode': ('auto', 'viewport', 'custom'),
                 'content_width': (360, 1920), 'min_height': (0, 1200), 'padding_y': (0, 200),
