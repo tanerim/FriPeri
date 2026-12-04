@@ -13,13 +13,13 @@
     {% elif block.type == 'team' %}
     data-team-direction="{{ appearance.get('direction', 'vertical') }}" data-team-style="{{ appearance.get('style', 'classic') }}" data-team-columns="{{ appearance.get('columns', 3) }}" data-title-weight="{{ appearance.get('title_weight', 'normal') }}" data-title-style="{{ appearance.get('title_style', 'normal') }}" data-title-font="{{ appearance.get('title_font', 'inherit') }}"
     {% elif block.type == 'callout' %}
-    data-accent-side="{{ appearance.get('accent_side', 'left') }}"
+    data-accent-side="{{ appearance.get('accent_side', 'left') }}" data-accent-type="{{ appearance.get('accent_type', 'line') }}"
     {% elif block.type == 'list' %}
     data-list-font-family="{{ appearance.get('font_family', '') }}" data-list-font-weight="{{ appearance.get('font_weight', '') }}" data-list-font-style="{{ appearance.get('font_style', '') }}"
     {% elif block.type == 'heading' %}
     {% if 'font_size' in appearance %}data-heading-size{% endif %} data-heading-weight="{{ appearance.get('font_weight', '') }}" data-accent="{{ appearance.get('accent_style', '') }}" data-accent-new-line="{{ appearance.get('accent_new_line', 'yes') }}" data-accent-font-weight="{{ appearance.get('accent_font_weight', '') }}" data-accent-font-style="{{ appearance.get('accent_font_style', '') }}" data-accent-font-family="{{ appearance.get('accent_font_family', '') }}"
     {% elif block.type in ['button', 'icon_button'] %}
-    data-variant="{{ appearance.get('variant', 'solid') }}" data-hover-effect="{{ appearance.get('hover_effect', 'none' if appearance.get('variant') == 'plain' else 'color') }}"
+    data-button-font-weight="{{ appearance.get('font_weight', '') }}" data-variant="{{ appearance.get('variant', 'solid') }}" data-hover-effect="{{ appearance.get('hover_effect', 'none' if appearance.get('variant') == 'plain' else 'color') }}"
     {% elif block.type == 'icon' %}
     data-icon-background="{{ appearance.get('background_mode', 'none') }}" data-icon-shadow="{{ appearance.get('shadow', 'none') }}"
     {% endif %}
