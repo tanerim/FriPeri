@@ -1738,3 +1738,8 @@
 .hyperui-admin .page-builder-refresh .builder-inspector-heading-content .builder-style-controls{
   padding:0;
 }
+
+.hyperui-admin .page-builder-refresh .builder-highlight-settings{border-top:1px solid #dce3ed;padding-top:10px;display:grid;gap:8px;min-width:0}
+.hyperui-admin .page-builder-refresh .builder-highlight-settings h4{font-size:13px;color:#3730a3;margin:0;font-weight:750}
+.hyperui-admin .page-builder-refresh .builder-highlight-settings .builder-style-controls{padding:0;gap:8px}
+.hyperui-admin .page-builder-refresh .builder-highlight-settings [data-setting=accent_new_line]{grid-column:1/-1}
