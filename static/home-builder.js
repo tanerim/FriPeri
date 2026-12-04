@@ -3587,9 +3587,75 @@
       }
       return story(name,q);
     }
+    // Complete, editable demonstration sites. All metrics and organizations below
+    // are illustrative unless they describe FriPeri's actual block capabilities.
+    function completeSite(name,q){
+      const band=(id,children,opts={})=>({...decorated(children,q,{paddingY:48,gap:20,...opts}),anchor:id,editor_name:id.replaceAll('-',' ')});
+      const card=(children,opts={})=>({...decorated(children,q,{background:'#ffffff',paddingY:24,gap:12,...opts}),appearance:{...decorated([],q,{paddingY:24,gap:12,...opts}).appearance,surface:'standard',radius:16}});
+      const head=(s,size=48,level='h2',align='left')=>({...slogan(s,level,size),align});
+      const text=(s,align='left')=>({...p(s),align});
+      const link=(s,url='#')=>themedButton(s,url,q);
+      const icon=(name)=>({...newBlock('icon'),icon_name:name,align:'left',appearance:{icon_size:38,icon_color:q.primary,background_mode:'none'}});
+      const stat=(items,columns=3)=>({...newBlock('stats'),width:'wide',align:'center',items:items.map(([value,label])=>({value,label})),appearance:{columns,count_up:'yes',value_color:q.primary,value_size:48,label_color:q.dark,gap:18,padding:18,card_background:'#ffffff'}});
+      const chart=(title,type,items)=>({...newBlock('chart'),width:'wide',title,chart_type:type,legend:true,show_values:true,chart_data:items.map(([label,value],i)=>({label,value,color:[q.primary,q.accent,q.highlight,q.deep,q.warm][i%5]}))});
+      const table=(rows,caption='')=>({...newBlock('table'),width:'wide',header:true,rows,caption,appearance:{header_background:q.deep,header_color:'#ffffff',cell_background:'#ffffff',cell_color:q.dark}});
+      const grid=(children,layout='three')=>card(children,{layout,background:q.light,paddingY:18,gap:18});
+      const faq=items=>({...newBlock('faq'),items:items.map(([question,answer])=>({question,answer}))});
+      const feature=(symbol,title,description)=>card([icon(symbol),head(title,26,'h3'),text(description)]);
+      const full=(id,children,opts={})=>band(id,children,{hero:true,paddingY:68,...opts});
+      switch(name){
+        case 'FriPeri — One Page Landing':return [
+          full('welcome',[
+            card([{...head('Make space for your next idea.',72,'h1'),accent:'Build with FriPeri.',appearance:{font_size:72,font_weight:'heavy',accent_color:q.highlight,accent_new_line:'yes'}},text('A visual publishing framework for independent creators, researchers and teams. Shape every page, share your work and keep control of your website.'),link('Discover the builder','#features')],{background:q.dark,text:'#ffffff'}),
+            {...newBlock('brand_logo'),align:'center',width:'wide'}
+          ],{dark:true,layout:'two',art:'orbits',opacity:30}),
+          full('features',[head('Everything you need to create.',50,'h2','center'),text('From a blank canvas to a published page — without losing your own visual identity.','center'),grid([
+            feature('layers','Visual composition','Build with editable sections, content blocks and responsive layouts.'),
+            feature('image','Reusable media','Choose existing images from your media library instead of uploading them again.'),
+            feature('bar-chart','Data storytelling','Show numbers, comparisons and datasets with statistics, charts and tables.')
+          ]),link('See the data blocks','#data')],{background:q.light}),
+          full('data',[head('Give your data a voice.',48),text('Illustrative content below demonstrates the three data presentation blocks.'),stat([['20','Example block types'],['3','Chart formats'],['100%','Editable demo content']]),grid([chart('Sample publishing activity','column',[['Jan',12],['Feb',19],['Mar',25],['Apr',32]]),chart('Example content mix','pie',[['Research',45],['Writing',30],['Projects',25]])],'two')],{background:q.paper,paddingY:42}),
+          full('compare',[head('One workspace. Many possibilities.',48),table([['Capability','Use it for'],['Pages & layouts','Landing pages, profiles and project sites'],['Statistics & charts','Illustrating findings and progress'],['Media library','Reusing uploaded images'],['Access management','Controlling protected directories']]),text('Create a page, personalize the blocks, preview and publish.'),link('Explore questions','#questions')],{background:q.light}),
+          full('questions',[head('Your questions, answered.',48),faq([['Do I need to code?','The visual builder lets you assemble and style pages with editable blocks.'],['Can I reuse images?','Yes, choose existing images through the Media Library.'],['Can I publish research data?','Use tables, statistics and charts to present selected data.']]),link('Back to the beginning','#welcome')],{background:q.paper}),
+          full('start',[head('Your ideas deserve a home.',64,'h2','center'),text('Start with a layout and make it your own.','center'),{...newBlock('brand_logo'),align:'center'},link('Back to top','#welcome')],{dark:true,align:'center',art:'waves',opacity:35})
+        ];
+        case 'Analytics Dashboard':return [
+          band('overview',[head('Research operations dashboard',48,'h1'),text('DEMO DATA · Quarterly overview · All figures are illustrative.'),stat([['128','Documents'],['42','Datasets'],['86%','Reviewed'],['12','Active projects']],4)],{background:q.light,paddingY:30,vertical:'start'}),
+          band('performance',[head('Activity & distribution',32),grid([chart('Monthly documents','column',[['Jan',18],['Feb',24],['Mar',31],['Apr',39],['May',45],['Jun',52]]),chart('Resource mix','pie',[['Corpus',50],['Images',30],['Reports',20]])],'two')],{paddingY:24}),
+          band('progress',[grid([chart('Work by project','bar',[['Atlas',84],['Lexicon',65],['Archive',48]]),table([['Project','Owner','Progress'],['Atlas','Team A','84%'],['Lexicon','Team B','65%'],['Archive','Team C','48%']],'Illustrative workstream tracker')],'two')],{paddingY:24}),
+          band('notes',[{...newBlock('callout'),title:'Reporting note',text:'This is an editable demonstration dashboard, not a live analytics connection.',appearance:{accent_side:'left',accent_color:q.primary,accent_width:5,background_color:q.light,padding:20}}],{paddingY:20})
+        ];
+        case 'Research Project':return [
+          band('project',[head('Mapping the language of change',58,'h1'),text('LANGUAGE & SOCIETY LAB / Demonstration research project'),text('How do public narratives change as communities respond to major events? This sample project illustrates a reproducible corpus-based workflow.'),link('Explore the findings','#findings')],{dark:true,art:'grid',opacity:22}),
+          band('method',[head('From evidence to insight',40),grid([feature('database','Collect','Build a documented collection of public texts.'),feature('gear','Analyze','Normalize, tokenize and compare linguistic patterns.'),feature('journal-text','Interpret','Connect quantitative observations with close reading.')])],{background:q.light}),
+          band('findings',[head('Illustrative findings',42),stat([['12,000','Sample documents'],['4','Themes'],['6','Time periods']]),chart('Example theme distribution','bar',[['Support',42],['Information',31],['Response',18],['Other',9]]),table([['Stage','Output'],['Collection','Document inventory'],['Analysis','Frequency tables'],['Interpretation','Annotated findings']])],{paddingY:36}),
+          band('limitations',[head('Transparency & limitations',34),text('The numbers above are synthetic examples. Replace them with verified project data before publication.'),link('Contact the team','/contact')],{background:q.light})
+        ];
+        case 'Academic Profile':return [
+          band('profile',[card([icon('mortarboard'),head('Alex Morgan',54,'h1'),text('Researcher · Language and digital society'),text('An illustrative academic profile focused on how language, data and technology intersect.'),link('Get in touch','/contact')]),card([head('Research interests',30),{...newBlock('list'),items:['Corpus-based language research','Digital communication','Computational methods']},head('Open to collaboration',24,'h3'),text('Research visits, joint projects and interdisciplinary discussions.')],{background:q.light})],{layout:'two',paddingY:52}),
+          band('publications',[head('Selected work',40),table([['Year','Topic','Format'],['2026','Language and public narratives','Working paper'],['2025','Corpus design principles','Research note'],['2024','Digital text analysis','Workshop']],'Illustrative bibliography — replace with verified publications.')],{background:q.light}),
+          band('teaching',[head('Teaching & research',36),grid([feature('book','Teaching','Applied language research and text analysis.'),feature('code-slash','Methods','Reproducible workflows and open tools.'),feature('people','Collaboration','Shared questions across disciplines.')])]),
+          band('contact',[head('Let us connect.',36),text('For academic enquiries and research collaborations.'),link('Contact','/contact')],{dark:true})
+        ];
+        case 'Event & Workshop':return [
+          band('event',[card([head('Working with language data',58,'h1'),text('A sample one-day practical workshop for researchers and students.'),link('View the program','#program')],{background:q.dark,text:'#ffffff'}),card([icon('calendar'),head('One-day workshop',34),text('Example schedule · 09:30–16:30'),text('Bring a laptop and curiosity. Replace the date and venue before publishing.')],{background:q.light})],{dark:true,layout:'two',art:'diagonals',opacity:25}),
+          band('program',[head('Program',42),table([['Time','Session'],['09:30','Welcome and research questions'],['10:00','Building a text collection'],['11:30','Exploring frequency and context'],['13:30','Visualizing results'],['15:30','Discussion and next steps']])],{paddingY:35}),
+          band('outcomes',[head('What you will practice',40),grid([feature('database','Prepare','Organize and document a dataset.'),feature('search','Explore','Find patterns and inspect context.'),feature('bar-chart','Present','Build clear tables and graphics.')])],{background:q.light}),
+          band('registration',[head('Participation',36),faq([['Who is it for?','Anyone beginning a text-based research project.'],['What should I bring?','A laptop and a small text dataset.']]),link('Register interest','/contact')],{paddingY:35})
+        ];
+        case 'Resources & Knowledge Hub':return [
+          band('library',[head('Language Resources',58,'h1'),text('A practical resource hub for text analysis, corpora and reproducible research.'),link('Browse the collection','#collection')],{background:q.light,art:'dots',opacity:20}),
+          band('collection',[head('Browse by topic',38),grid([feature('book','Guides','Step-by-step approaches to preparing text.'),feature('database','Datasets','Documented collections and sample data.'),feature('code-slash','Tools','Reusable scripts and analytical utilities.')])]),
+          band('catalogue',[head('Resource catalogue',38),table([['Resource','Category','Access'],['Corpus preparation checklist','Guide','Example'],['Token frequency sample','Dataset','Example'],['Text cleaning workflow','Tool','Example'],['Visual analysis primer','Guide','Example']]),text('All catalogue entries are illustrative and can be replaced with real links and resources.')],{background:q.light}),
+          band('help',[head('Find your starting point',36),faq([['New to corpus analysis?','Begin with the preparation checklist and a small collection.'],['Working with your own data?','Document its source, structure and processing choices.']]),link('Ask a question','/contact')])
+        ];
+      }
+      return null;
+    }
     const originalLayouts=layouts.map(item=>item.slice());
     const themedLayouts=originalLayouts.map(([name,description,build],index)=>{
       const key=pagePalettes[index],palette=paletteLibrary[key];
+      if(['Research Project','Academic Profile','Event & Workshop','Resources & Knowledge Hub'].includes(name))return [name,description,()=>completeSite(name,palette),key];
       if(name==='FriPeri — Full Landing'){
         return [name,description,()=>{
           const result=build();
@@ -3610,6 +3676,13 @@
       }
       return [name,description,()=>distinctPage(name,palette),key];
     });
+
+    themedLayouts.unshift(
+      ['FriPeri — One Page Landing','Six full-height product sections with statistics, charts, table and FAQ',()=>completeSite('FriPeri — One Page Landing',paletteLibrary['friperi-world']),'friperi-world'],
+      ['Analytics Dashboard','KPI cards, three chart types and a project progress table',()=>completeSite('Analytics Dashboard',paletteLibrary['electric-orchid']),'electric-orchid']
+    );
+    const layoutCount=document.querySelector('.page-library-count');
+    if(layoutCount)layoutCount.textContent=themedLayouts.length+' ready-to-edit layouts';
 
     // Derive miniature page previews from the same block factory as insertion.
     // No live content, external assets, editable controls or network requests.
@@ -3671,6 +3744,20 @@
           for(const stat of (block.items||[]).slice(0,4)){
             const tile=el('span','mini-stat');tile.append(el('b','',stat.value),el('small','',stat.label));node.append(tile);
           }
+        }else if(block.type==='chart'){
+          node.dataset.chartType=block.chart_type;
+          const plot=el('span','mini-chart-plot');
+          if(block.chart_type==='pie'){
+            let at=0;const total=block.chart_data.reduce((s,r)=>s+Math.max(0,r.value),0);
+            const stops=block.chart_data.map(r=>{const start=at;at+=total?Math.max(0,r.value)/total*100:0;return r.color+' '+start+'% '+at+'%';});
+            plot.style.background='conic-gradient('+stops.join(',')+')';
+          }else{
+            const max=Math.max(1,...block.chart_data.map(r=>r.value));
+            block.chart_data.forEach(r=>{const mark=el('span','mini-chart-mark');mark.style.background=r.color;mark.style.setProperty('--mini-value',Math.max(0,r.value)/max*100+'%');plot.append(mark);});
+          }
+          node.append(plot);
+        }else if(block.type==='table'){
+          for(const row of (block.rows||[]).slice(0,4)){const line=el('span','mini-table-row');row.forEach(v=>line.append(el('span','',v)));node.append(line);}
         }else if(block.type==='faq'){
           for(const item of (block.items||[]).slice(0,3))node.append(el('span','mini-faq-row',(item.question||'Question')+'  +'));
         }else{
