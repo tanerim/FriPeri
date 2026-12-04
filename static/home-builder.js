@@ -1669,8 +1669,12 @@
     const body=card.querySelector(':scope > .custom-block');
     const group=(tab,title,nodes)=>{
       if(!nodes.length)return;
-      const panel=bindPanelState(block,'inspector:'+tab+':'+title,el('details','builder-inspector-group'),true);
-      panel.append(el('summary','',title),...nodes);
+      // The inspector already navigates between mutually exclusive settings pages.
+      // A second disclosure adds clicks and hides the very controls the user chose.
+      const panel=el('section','builder-inspector-group builder-inspector-direct');
+      panel.dataset.groupTitle=title;
+      panel.setAttribute('aria-label',title);
+      panel.append(...nodes);
       tabs[tab].push(panel);
     };
     const direct=selector=>Array.from(card.querySelectorAll(selector));
@@ -1688,9 +1692,13 @@
           group('style','Background',nodes.filter(n=>n.tagName!=='DETAILS'));
           for(const item of nested){
             const name=item.querySelector(':scope > summary')?.textContent||'Background designer';
-            // Preserve the SVG details element: its toggle event controls preview generation.
-            group('style',name,[item]);
-            if(item.classList.contains('builder-svg-generator'))tabs.style.at(-1).classList.add('builder-inspector-svg-group');
+            // Keep SVG lifecycle intact; the background image only needs its fields.
+            if(item.classList.contains('builder-svg-generator')){
+              group('style',name,[item]);
+              tabs.style.at(-1).classList.add('builder-inspector-svg-group');
+            }else{
+              group('style',name,Array.from(item.children).filter(n=>n.tagName!=='SUMMARY'));
+            }
           }
         }else if(detail===layout){
           const controls=nodes.find(n=>n.classList.contains('builder-appearance-controls'));
@@ -1831,7 +1839,6 @@
           state[key]=index;
           Array.from(menu.children).forEach((node,i)=>node.setAttribute('aria-pressed',String(i===index)));
           const panel=groups[index];
-          panel.open=true;
           stage.replaceChildren(panel);
           if(panel.classList.contains('builder-inspector-svg-group')){
             const generator=panel.querySelector('.builder-svg-generator');
@@ -1852,7 +1859,7 @@
           stage.scrollTop=0;
         };
         groups.forEach((panel,index)=>{
-          const name=panel.querySelector(':scope > summary')?.textContent||'Settings';
+          const name=panel.dataset.groupTitle||'Settings';
           const item=button('',()=>show(index),'builder-inspector-page');
           const iconMap={
             'Layout':'grid-3x3-gap','Dimensions':'aspect-ratio','Spacing':'bounding-box',
@@ -1867,9 +1874,23 @@
           item.append(icon,el('span','',name));item.title=name;
           menu.append(item);
         });
-        if(groups.length>1)content.append(menu);
-        content.append(stage);
-        show(Math.min(state[key]||0,groups.length-1));
+        // Heading content has just two small fields: display both directly.
+        // Preserve the same input nodes and their event listeners.
+        if(block.type==='heading' && key==='content' &&
+           groups.every(panel=>['Heading level','Content settings'].includes(panel.dataset.groupTitle))){
+          stage.classList.add('builder-inspector-heading-content');
+          stage.append(...groups);
+          groups.forEach(panel=>{
+            visualInspectorChoices(panel);
+            visualInspectorColors(panel);
+            visualInspectorSpacing(panel);
+          });
+          content.append(stage);
+        }else{
+          if(groups.length>1)content.append(menu);
+          content.append(stage);
+          show(Math.min(state[key]||0,groups.length-1));
+        }
       }
       if(!tabs[key].length)content.append(el('p','builder-inspector-empty',key==='content'?'Edit the content directly on the canvas.':'No additional settings for this block.'));
     }
