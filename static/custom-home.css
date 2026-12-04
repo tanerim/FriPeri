@@ -947,3 +947,11 @@
 .custom-block.custom-callout[data-accent-type=gradient][data-accent-side=top]{border-top-color:transparent;background:linear-gradient(var(--block-background-color,#fff),var(--block-background-color,#fff)) padding-box,linear-gradient(90deg,var(--callout-accent),color-mix(in srgb,var(--callout-accent) 25%,var(--block-background-color,#fff))) border-box!important}
 .custom-block.custom-callout[data-accent-type=double][data-accent-side=bottom]{border-bottom-style:double}
 .custom-block.custom-callout[data-accent-type=gradient][data-accent-side=bottom]{border-bottom-color:transparent;background:linear-gradient(var(--block-background-color,#fff),var(--block-background-color,#fff)) padding-box,linear-gradient(90deg,var(--callout-accent),color-mix(in srgb,var(--callout-accent) 25%,var(--block-background-color,#fff))) border-box!important}
+
+/* Chart block, shared by the editor and published content. */
+.friperi-chart{width:100%;min-width:0;text-align:center}
+.friperi-chart h3{font-size:clamp(18px,2.2vw,27px);margin:0 0 12px}
+.friperi-chart svg{display:block;width:100%;height:auto;max-width:100%;overflow:visible}
+.friperi-chart-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;list-style:none;padding:0;margin:12px 0;font-size:13px}
+.friperi-chart-legend li{display:flex;align-items:center;gap:6px}
+.friperi-chart-legend span{width:12px;height:12px;border-radius:3px;flex:none}
