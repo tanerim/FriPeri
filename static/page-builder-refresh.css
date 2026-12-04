@@ -2048,3 +2048,15 @@
 .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device="mobile"] .custom-block.custom-section[data-mobile-align=right] > .builder-section-content{text-align:right;}
 .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device="mobile"] .custom-block.custom-section[data-mobile-align=right] > .builder-section-content > .builder-block > .custom-block:not(.custom-section){text-align:right;}
 .hyperui-admin .page-builder-refresh #builder-canvas.is-visual-canvas[data-device="mobile"] .builder-block[data-mobile-visibility=hide] > .custom-section{opacity:.35;outline:2px dashed #9a3412;}
+
+/* Posts use the shared page canvas, retaining their own metadata and publishing form. */
+.hyperui-admin .post-builder-refresh #page-details.content-editor-form{display:block;width:100%;margin:0 0 16px;padding:18px 24px;box-sizing:border-box;}
+.hyperui-admin .post-builder-refresh .content-title-fields{display:grid;gap:10px;}
+.hyperui-admin .post-builder-refresh .content-title-fields > [data-builder-language-fields][hidden]{display:none!important;}
+.hyperui-admin .post-builder-refresh .content-title-fields .settings-grid-v3{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+.hyperui-admin .post-builder-refresh .content-publishing-grid{display:grid;grid-template-columns:minmax(130px,1fr) minmax(110px,.7fr) minmax(130px,1fr) minmax(180px,1.3fr) auto;align-items:end;gap:12px;}
+.hyperui-admin .post-builder-refresh .content-publishing-field{min-width:0;}
+.hyperui-admin .post-builder-refresh .content-publishing-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.hyperui-admin .post-builder-refresh .homepage-settings-form{min-width:0;width:100%;}
+@media(max-width:1100px){.hyperui-admin .post-builder-refresh .content-publishing-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:640px){.hyperui-admin .post-builder-refresh #page-details.content-editor-form{padding:14px;}.hyperui-admin .post-builder-refresh .content-publishing-grid{grid-template-columns:minmax(0,1fr);}}
