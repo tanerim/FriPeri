@@ -26,3 +26,12 @@ def test_inventory_pagination(tmp_path):
 def test_inventory_url_encoding(tmp_path):
     (tmp_path / "a # b.png").touch()
     assert image_inventory(tmp_path)["images"][0]["url"] == "/static/uploads/a%20%23%20b.png"
+
+
+def test_picker_excludes_urls_incompatible_with_builder(tmp_path):
+    (tmp_path / "home-logo.png").touch()
+    (tmp_path / "legacy image.png").touch()
+    assert image_inventory(tmp_path)["count"] == 2
+    result = image_inventory(tmp_path, builder_only=True)
+    assert result["count"] == 1
+    assert result["images"][0]["url"] == "/static/uploads/home-logo.png"
