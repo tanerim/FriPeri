@@ -1480,7 +1480,7 @@ async def enforce_roles(request: Request, call_next):
     if role == "admin":
         return await call_next(request)
     method = request.method
-    allowed = path in ("/admin", "/admin/documentation") and method in ("GET", "HEAD")
+    allowed = path in ("/admin", "/admin/documentation", "/admin/media/picker") and method in ("GET", "HEAD")
     if path.startswith("/admin/posts"):
         allowed = method in ("GET", "HEAD", "POST") and not (
             role == "cc" and path.endswith("/delete"))
@@ -3613,6 +3613,18 @@ async def published_root_file(request: Request, root_name: str) -> Response:
     return FileResponse(path, media_type=ROOT_FILE_TYPES[path.suffix.lower()],
                         headers={"Cache-Control": "public, max-age=300",
                                  "X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/admin/media/picker")
+async def admin_media_picker(request: Request, q: str = "", page: int = 1) -> Response:
+    account = actor(request)
+    if not account or account["role"] not in ("admin", "editor", "cc"):
+        return Response(status_code=403)
+    try:
+        data = await media_threadpool(image_inventory, UPLOAD_DIR, q.strip()[:200], page, True)
+    except OSError:
+        return JSONResponse({"error": "Unable to read media library."}, status_code=503)
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/admin/media", response_class=HTMLResponse)
