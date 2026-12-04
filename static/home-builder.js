@@ -897,7 +897,7 @@
   const appearanceFields = {
     section: [...sectionControls.flatMap(([, fields]) => fields),
       ['svg_pattern'],['svg_primary'],['svg_secondary'],['svg_opacity']],
-    heading: [['font_size',18,160,48],['font_weight',['normal','bold','heavy']],['accent_color','color','#2563eb'],['accent_opacity',0,100,100],['accent_style',['color_only','underline']],['accent_new_line',['no','yes']]],
+    heading: [['font_size',18,160,48],['font_weight',['normal','bold','heavy']],['accent_color','color','#2563eb'],['accent_opacity',0,100,100],['accent_style',['color_only','underline']],['accent_new_line',['yes','no']],['accent_font_size',18,160,48],['accent_font_weight',['normal','medium','semibold','bold','heavy']],['accent_font_style',['normal','italic']],['accent_font_family',['sans','serif','monospace']]],
     list: [['font_size',10,72,18],['item_gap',0,48,8]],
     table: [['cell_background','color','#ffffff'],['cell_color','color','#17243b'],['header_background','color','#eef2ff'],['header_color','color','#17243b']],
     divider: [['padding_top',0,240,36],['padding_bottom',0,240,36]],
@@ -1029,7 +1029,10 @@
     if (block.type === 'heading') {
       body.dataset.headingWeight = appearance.font_weight || '';
       body.dataset.accent = appearance.accent_style || '';
-      body.dataset.accentNewLine = appearance.accent_new_line || 'no';
+      body.dataset.accentNewLine = appearance.accent_new_line || 'yes';
+      body.dataset.accentFontWeight = appearance.accent_font_weight || '';
+      body.dataset.accentFontStyle = appearance.accent_font_style || '';
+      body.dataset.accentFontFamily = appearance.accent_font_family || '';
       body.toggleAttribute('data-heading-size', appearance.font_size !== undefined);
     }
     if (block.type === 'button' || block.type === 'icon_button') {
@@ -1113,14 +1116,15 @@
         title_color:'Title text color',body_color:'Body text color',
         line_color:'Divider color',text_color:'Text color'
       };
-      const labelText=kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
+      const highlightLabels={accent_font_size:'Highlight font size',accent_font_weight:'Highlight font weight',accent_font_style:'Highlight font style',accent_font_family:'Highlight font family',accent_new_line:'Highlighted text position'};
+      const labelText=highlightLabels[key] || (kind==='color'?(explicitColorLabels[key]||key.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())):
         block.type==='team'?(teamLabels[key]||t(key)):
         ['icon','button'].includes(block.type)?(iconLabels[key]||t(key)):
-        block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key));
+        block.type==='image'?(imageLabels[key]||t(key)):(key==='landing_style'?'Landing appearance':key==='height_mode'?'Section height':t(key)));
       label.append(el('span','',labelText+(typeof kind === 'number' && key !== 'columns' ? (key.endsWith('_opacity') ? ' (%)' : ' (px)') : '')));
       let input;
       if(Array.isArray(kind)) {
-        input=el('select'); input.add(new Option(t('theme_default'),''));
+        input=el('select'); input.add(new Option(key==='accent_new_line'?'Theme default — new line':t('theme_default'),''));
         const imageOptionLabels={
           original:'Original proportions',square:'Square (1:1)',four_three:'Landscape (4:3)',
           three_two:'Photo (3:2)',wide:'Widescreen (16:9)',portrait:'Portrait (3:4)',
@@ -1749,6 +1753,17 @@
       }
       const labels=Array.from(panel.querySelectorAll(':scope > label[data-setting]'));
       const used=new Set();
+      if(block.type==='heading'){
+        const fields=labels.filter(n=>n.dataset.setting.startsWith('accent_'));
+        const text=body.querySelector(':scope > .builder-field');
+        if(text && fields.length){
+          const grid=el('div','builder-style-controls builder-inspector-compact-fields');
+          grid.append(...fields);fields.forEach(n=>used.add(n));
+          const highlight=el('div','builder-highlight-settings');
+          highlight.append(el('h4','','Highlighted text'),text,grid);
+          group('content','Highlighted text',[highlight]);
+        }
+      }
       for(const [title,pattern] of partitions){
         const matches=labels.filter(n=>!used.has(n)&&pattern.test(n.dataset.setting));
         matches.forEach(n=>used.add(n));
@@ -1877,7 +1892,7 @@
         // Heading content has just two small fields: display both directly.
         // Preserve the same input nodes and their event listeners.
         if(block.type==='heading' && key==='content' &&
-           groups.every(panel=>['Heading level','Content settings'].includes(panel.dataset.groupTitle))){
+           groups.every(panel=>['Heading level','Content settings','Highlighted text'].includes(panel.dataset.groupTitle))){
           stage.classList.add('builder-inspector-heading-content');
           stage.append(...groups);
           groups.forEach(panel=>{
@@ -2562,7 +2577,7 @@
         const highlightedText=editable('span',block.text,t('heading_hint'),v=>{block.text=v;});
         const space=el('span','section-heading-accent-gap',' ');
         heading.append(highlightedText,space,accent);
-        body.append(heading,field(t('heading_accent'),block.accent,value=>{block.accent=value;accent.textContent=value;}));
+        body.append(heading,field('Text (optional)',block.accent,value=>{block.accent=value;accent.textContent=value;}));
       }
       if(block.type==='legacy_html') {
         body.append(el('p','builder-help',t('legacy_help')));
