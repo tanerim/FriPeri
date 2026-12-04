@@ -1835,7 +1835,15 @@
         const nodes=Array.from(detail.children).filter(n=>n.tagName!=='SUMMARY');
         if(detail.classList.contains('builder-section-background-panel')){
           const nested=nodes.filter(n=>n.tagName==='DETAILS');
-          group('style','Background',nodes.filter(n=>n.tagName!=='DETAILS'));
+          const general=card.querySelector(':scope > .builder-style-controls:not(.builder-appearance-controls)');
+          const tone=general?.querySelector('[data-general-setting="tone"]');
+          const color=general?.querySelector('[data-general-setting="background"]');
+          const colorControls=el('div','builder-style-controls builder-inspector-compact-fields');
+          if(tone)colorControls.append(tone);
+          if(color)colorControls.append(color);
+          const textColor=general?.querySelector('[data-general-setting="foreground"]');
+          if(textColor)colorControls.append(textColor);
+          group('style','Background',[colorControls,...nodes.filter(n=>n.tagName!=='DETAILS')]);
           for(const item of nested){
             const name=item.querySelector(':scope > summary')?.textContent||'Background designer';
             // Keep SVG lifecycle intact; the background image only needs its fields.
@@ -2814,10 +2822,20 @@
       // Text/color picker — always available for any block type
       if(block.type!=='divider'){
         const textColorPicker = field('Text color',block.foreground||'#17243b',v=>{block.foreground=v;card.querySelector('.custom-block').style.setProperty('--text-color',v);},'color');
-        styles.append(textColorPicker);
+        textColorPicker.dataset.generalSetting='foreground';styles.append(textColorPicker);
       }
-      if(block.tone==='custom') {
-        const bgColor = field('Block background color',block.background || '#ffffff',v=>{block.background=v;const target=card.querySelector('.custom-block');if(block.type==='section')target.style.setProperty('--section-custom-color',v);else target.style.backgroundColor=v;},'color');
+      if(block.tone==='custom'||block.type==='section') {
+        const bgColor = field(block.type==='section'?'Background color':'Block background color',block.background || '#ffffff',v=>{
+          block.background=v;const target=card.querySelector(':scope > .custom-block');
+          if(block.type==='section'){
+            block.tone='custom';
+            if(target){for(const tone of ['plain','soft','accent','dark','white','page','navigation','secondary','custom'])target.classList.remove('tone-'+tone);target.classList.add('tone-custom');target.style.setProperty('--section-custom-color',v);}
+            const toneSelect=styles.querySelector('[data-general-setting="tone"] select')||card.querySelector('[data-general-setting="tone"] select')||document.querySelector('.builder-block-inspector [data-general-setting="tone"] select');
+            if(toneSelect)toneSelect.value='custom';
+          }else if(target)target.style.backgroundColor=v;
+        },'color');
+        bgColor.dataset.generalSetting='background';
+        if(block.type==='section')bgColor.append(el('small','builder-help','Choosing a color switches Background to Custom color.'));
         styles.append(bgColor);
       }
       if(block.type==='heading')styles.append(select(t('heading'),block.level,[['h1','H1'],['h2','H2'],['h3','H3']],v=>{block.level=v;}));
