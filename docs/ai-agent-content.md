@@ -259,3 +259,33 @@ Prefer UI. If using an HTTP client, GET the real editor first and parse script#b
 Reopen the editor; confirm persisted metadata, blocks, language versions, cover and target slug. Preview desktop/tablet/mobile; check headings, spacing, button normal/hover/focus contrast, images, links, anchors and overflow. On publication check public URL. Report actual changes, object IDs, status, verification results and limitations. Do not claim a browser test if only code or form validation was performed.
 
 Sources: custom_home.py; main.py; static/home-builder.js; static/editor.js; static/custom-home.css; static/page-builder-refresh.css; templates/admin/custom_home.html, post_form.html, page.html, homepage.html, about.html; templates/partials/content_blocks.html; media_library.py.
+
+## 12. Agent API v1 and MCP (initial implementation)
+
+The dedicated API is available under /api/agent/v1 after deploying the new application and running its normal database migration. Browser username/password authentication remains unchanged. Programmatic agents require a separate scoped bearer credential issued by a trusted server operator; do not send a CMS password to this API.
+
+On the server, from the project environment, with the actual configured database path:
+```bash
+python agent_tokens.py --db db/site.db issue agent_username --scopes read validate content:write --ttl 86400
+python agent_tokens.py --db db/site.db list
+python agent_tokens.py --db db/site.db revoke TOKEN_ID
+```
+The bearer secret is shown once. Store securely and supply via Authorization: Bearer TOKEN. Add content:publish only if the agent may modify already-published content. Audit access requires admin and audit:read. Tokens expire, are revocable, are bound to a user and its session epoch, and have effective scopes intersected with current role.
+
+| Method | Endpoint suffix | Scope |
+|---|---|---|
+| GET | /schema | read |
+| GET | /context | read |
+| GET | /documents/post or /documents/page?offset=0 | read |
+| GET | /documents/{kind}/{id}?language=en | read |
+| POST | /validate | validate |
+| POST | /documents/{kind}/{id}?language=en | content:write; content:publish additionally for published target |
+| GET | /audit?offset=0 | audit:read |
+
+Validate accepts {"document":[...]}; returns normalized document, revision and persisted=false. Read document first; use its revision, actual language code and replacement blocks. POST replacement accepts {"revision":"...","document":[...],"dry_run":true}. Review normalized result before explicitly setting dry_run=false. Re-read after mutation. A 409 means stale revision: merge rather than blindly retry. Status remains unchanged; this endpoint does not create, delete or publish a draft. Audit entries record successful mutations with token/user IDs, target, timestamp and before/after revisions, not content or secrets. Dry-runs do not change documents or append mutation records. A validation result does not certify visual layout or links.
+
+MCP stdio bridge: run python /absolute/path/friperi_mcp.py with FRIPERI_URL (HTTPS origin only) and FRIPERI_TOKEN injected via the MCP client's secret environment. The bridge exposes schema, context, list/read/validate/replace document and audit tools. It does not use browser cookies. It refuses redirects. Example client configuration (adapt secret injection to your client):
+```json
+{"mcpServers":{"friperi":{"command":"python","args":["/absolute/path/friperi_mcp.py"],"env":{"FRIPERI_URL":"https://your-site.example","FRIPERI_TOKEN":"<secret supplied securely>"}}}}
+```
+Initial scope: existing post/page block documents only. Category mutations, new content creation, metadata changes, design, configuration, media upload and standalone publish remain browser workflows; do not assume MCP tools exist for these. The schema endpoint is a generated capability/appearance reference, not yet a complete recursive JSON Schema for every content field. Browser and MCP interoperability tests are required before production use.
