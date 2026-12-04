@@ -15,7 +15,7 @@
     {% elif block.type == 'team' %}
     data-team-direction="{{ appearance.get('direction', 'vertical') }}" data-team-style="{{ appearance.get('style', 'classic') }}" data-team-columns="{{ appearance.get('columns', 3) }}" data-title-weight="{{ appearance.get('title_weight', 'normal') }}" data-title-style="{{ appearance.get('title_style', 'normal') }}" data-title-font="{{ appearance.get('title_font', 'inherit') }}"
     {% elif block.type == 'callout' %}
-    data-accent-side="{{ appearance.get('accent_side', 'left') }}" data-accent-type="{{ appearance.get('accent_type', 'line') }}"
+    data-accent-side="{{ appearance.get('accent_side', 'left') }}" data-accent-type="{{ appearance.get('accent_type', 'line') }}" data-card-style="{{ appearance.get('card_style','classic') }}" data-card-align="{{ appearance.get('card_align','inherit') }}" data-card-hover="{{ appearance.get('card_hover','none') }}" data-card-icon-frame="{{ appearance.get('icon_frame','none') }}" data-callout-shadow="{{ appearance.get('shadow','none') }}" data-title-weight="{{ appearance.get('title_weight','bold') }}" data-body-weight="{{ appearance.get('body_weight','normal') }}" data-image-ratio="{{ appearance.get('image_ratio','four_three') }}"
     {% elif block.type == 'list' %}
     data-list-font-family="{{ appearance.get('font_family', '') }}" data-list-font-weight="{{ appearance.get('font_weight', '') }}" data-list-font-style="{{ appearance.get('font_style', '') }}"
     {% elif block.type == 'heading' %}
@@ -102,8 +102,10 @@
           <figure class="friperi-callout-media"><img src="{{ block.image_url }}" alt="{{ block.image_alt }}" loading="lazy" decoding="async"></figure>
         {% endif %}
         <div class="friperi-callout-copy">
+          {% if block.card_icon %}<span class="friperi-feature-icon" aria-hidden="true"><i class="bi bi-{{ block.card_icon }}"></i></span>{% endif %}
           <h3>{{ block.title }}</h3>
           <p>{{ block.text }}</p>
+          {% if block.card_link_label and block.card_link_url %}<a class="friperi-feature-link" href="{{ block.card_link_url }}">{{ block.card_link_label }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>{% endif %}
         </div>
       </div>
     {% elif block.type == 'stats' %}
