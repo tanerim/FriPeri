@@ -292,7 +292,9 @@
 }
 .custom-section > .section-content:has(> .custom-block:only-child) { grid-template-columns: minmax(0,1fr); }
 .custom-heading[data-heading-size] > :is(h1,h2,h3) { font-size: clamp(18px, 10vw, var(--block-font-size, 160px)); }
-.custom-heading > :is(h1,h2,h3,h4,h5,h6) { line-height: var(--block-line-height,inherit); letter-spacing: var(--block-letter-spacing,inherit); max-width: var(--block-max-width,none); }
+.custom-heading[data-heading-line-height] > :is(h1,h2,h3,h4,h5,h6) { line-height: var(--block-line-height); }
+.custom-heading[data-heading-letter-spacing] > :is(h1,h2,h3,h4,h5,h6) { letter-spacing: var(--block-letter-spacing); }
+.custom-heading[data-heading-max-width] > :is(h1,h2,h3,h4,h5,h6) { max-width: var(--block-max-width); }
 .custom-heading[data-heading-family=sans] > :is(h1,h2,h3,h4,h5,h6) { font-family: system-ui,sans-serif; }
 .custom-heading[data-heading-family=serif] > :is(h1,h2,h3,h4,h5,h6) { font-family: Georgia,serif; }
 .custom-heading[data-heading-family=monospace] > :is(h1,h2,h3,h4,h5,h6) { font-family: ui-monospace,monospace; }
