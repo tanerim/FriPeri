@@ -4,17 +4,36 @@
 {% endfor %}
 <template id="builder-section-edge">{{ section_edge() }}</template>
 {% if builder_page|default('home') != 'post' %}
-    <header class="settings-page-header">
-      <div><h2 id="custom-home-title"><span class="page-heading-icon">{{ icon('design') }}</span>{{ t(lang, 'admin.pages' if builder_page|default('home') == 'page' else ('admin.about' if builder_page|default('home') == 'about' else 'admin.custom_home')) }}</h2><p>{{ t(lang, 'builder.intro') }}</p></div>
+    <header class="settings-page-header{% if builder_page|default('home') == 'page' %} page-compact-publish{% endif %}">
+      {% if builder_page|default('home') != 'page' %}<div><h2 id="custom-home-title"><span class="page-heading-icon">{{ icon('design') }}</span>{{ t(lang, 'admin.pages' if builder_page|default('home') == 'page' else ('admin.about' if builder_page|default('home') == 'about' else 'admin.custom_home')) }}</h2><p>{{ t(lang, 'builder.intro') }}</p></div>{% endif %}
       <div class="builder-actions"><button type="button" class="admin-secondary" id="builder-preview">{{ t(lang, 'common.preview') }}</button><button type="button" class="settings-primary" id="builder-save">{{ icon('save') }}{{ t(lang, 'builder.publish') }}</button></div>
     </header>
 {% endif %}
     <noscript><p class="error">{{ t(lang, 'builder.javascript') }}</p></noscript>
     <div id="builder-status" role="status" aria-live="polite"></div>
+{% if builder_page|default('home') == 'page' %}
+    <div class="builder-topbar page-compact-toolbar">
+      <div class="page-compact-heading"><h2 id="custom-home-title" title="{{ t(lang, 'builder.intro') }}">{{ icon('design') }}{{ t(lang, 'admin.pages') }}</h2><span class="page-editor-sr-only">{{ t(lang, 'builder.intro') }}</span></div>
+
+    <form id="page-details" class="page-compact-details">
+      <div class="page-compact-fields">
+        <label><span>{{ t(lang, 'pages.title') }}</span><input name="title" value="{{ page_record.title }}" maxlength="200" required></label>
+        <label><span>{{ t(lang, 'pages.slug') }}</span><input name="slug" value="{{ page_record.slug }}" maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="page-slug-help" required><small id="page-slug-help" class="page-editor-sr-only">{{ t(lang, 'pages.slug_help') }}</small></label>
+        <label class="settings-check"><input type="checkbox" name="show_in_menu" aria-describedby="page-visibility-help" value="1" {% if page_record.show_in_menu %}checked{% endif %}><span>{{ t(lang, 'pages.show_menu') }}</span></label>
+      </div>
+      <p class="page-editor-sr-only" id="page-visibility-help">{{ t(lang, 'pages.visibility_help') }}</p>
+    </form>
+
+      <label class="page-compact-language">{{ t(lang, 'language.title') }} <select id="builder-language">{% for language in languages %}<option value="{{ language.suffix }}">{{ language.name }}</option>{% endfor %}</select></label>
+    <div class="page-actions"><a class="settings-secondary" href="/admin/pages">← {{ t(lang, 'admin.pages') }}</a><a id="page-public-link" class="settings-secondary" href="/pages/{{ page_record.slug }}" target="_blank" rel="noopener noreferrer" {% if not page_record.published %}hidden{% endif %}>{{ t(lang, 'pages.view') }}</a></div>
+      <div class="builder-actions"><button type="button" class="admin-secondary" id="builder-undo">↶ {{ t(lang, 'builder.undo') }}</button><button type="button" class="admin-secondary" id="builder-redo">↷ {{ t(lang, 'builder.redo') }}</button><span id="builder-dirty">{{ t(lang, 'builder.ready') }}</span></div>
+    </div>
+{% else %}
     <div class="builder-topbar">
       <label>{{ t(lang, 'language.title') }} <select id="builder-language">{% for language in languages %}<option value="{{ language.suffix }}">{{ language.name }}</option>{% endfor %}</select></label>
       <div class="builder-actions"><button type="button" class="admin-secondary" id="builder-undo">↶ {{ t(lang, 'builder.undo') }}</button><button type="button" class="admin-secondary" id="builder-redo">↷ {{ t(lang, 'builder.redo') }}</button><span id="builder-dirty">{{ t(lang, 'builder.ready') }}</span></div>
     </div>
+{% endif %}
     <div class="builder-layout">
       {% if builder_page|default('home') != 'post' %}
         <div class="builder-workspace-tools" role="toolbar" aria-label="Page builder tools">
