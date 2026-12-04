@@ -468,6 +468,9 @@
     dialog.addEventListener('close',()=>{++requestId;clearTimeout(delay);dialog.remove();if(selectedURL)onSelected(selectedURL);},{once:true});
     dialog.showModal();search.focus();load();
   }
+  document.getElementById('post-cover-library')?.addEventListener('click',()=>chooseMedia(url=>{
+    document.dispatchEvent(new CustomEvent('content:image-library-selected',{detail:url}));
+  }));
   function libraryButton(callback) {
     const pick=button('',()=>chooseMedia(callback),'builder-tool builder-media-library-button');
     const icon=el('i','bi bi-images');icon.setAttribute('aria-hidden','true');
