@@ -1799,3 +1799,19 @@
 @container (max-width:400px){
   .hyperui-admin .page-builder-refresh .builder-block-inspector .builder-table-dimensions{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Make image reuse a prominent, shared action across all builder image fields. */
+.hyperui-admin .page-builder-refresh .builder-media-library-button{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  min-height:36px;padding:8px 12px;background:#5144c7;color:#fff;
+  border:1px solid #4338a8;border-radius:6px;font-size:12px;font-weight:700;
+}
+.hyperui-admin .page-builder-refresh .builder-media-library-button:hover{background:#4338a8;color:#fff}
+.hyperui-admin .page-builder-refresh .builder-media-library-button:focus-visible{outline:3px solid #818cf8;outline-offset:2px}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-general-style{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-general-style > [data-general-setting=tone],
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-general-style > [data-general-setting=width]{grid-column:auto;min-width:0}
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-general-style > [data-general-setting=align]{grid-column:1/-1}
+.hyperui-admin .page-builder-refresh .builder-block-inspector [data-setting][hidden]{display:none!important}
