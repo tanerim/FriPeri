@@ -33,7 +33,7 @@
 .custom-block caption { text-align: left; margin-bottom: 12px; }
 .custom-block li + li { margin-top: 8px; }
 .custom-block ul,.custom-block ol { display: inline-block; text-align: left; padding-left: 24px; }
-.custom-block .custom-button { display: inline-flex; gap: 30px; align-items: center; padding: 16px 24px; border-radius: 100px; background: var(--color-accent,#2563eb); color: #fff; font-weight: 650; text-decoration: none; }
+.custom-block .custom-button:not(.custom-block) { display: inline-flex; gap: 30px; align-items: center; padding: 16px 24px; border-radius: 100px; background: var(--color-accent,#2563eb); color: #fff; font-weight: 650; text-decoration: none; }
 .custom-block hr { border: 0; height: 1px; background: currentColor; opacity: .2; }
 .custom-divider { padding-top: 8px; padding-bottom: 8px; }
 
@@ -131,9 +131,9 @@
 .custom-heading:has(h1) + .custom-text:not(.section-content > *) { padding-top:0; padding-bottom:16px; margin-bottom:0; color:var(--muted); }
 .custom-heading:has(h1) + .custom-text:not(.section-content > *) .custom-rich-text { max-width:52ch; margin-inline:auto; }
 .custom-heading:has(h1) + .custom-text:not(.section-content > *) + .custom-button { padding-top:12px; margin-bottom:40px; }
-.custom-block .custom-button { border-radius:12px; background:var(--color-nav,#07468d); box-shadow:0 6px 18px #17293612; }
-.custom-block .custom-button:hover { background:var(--color-nav-hover,#b95f3a); }
-.custom-block .custom-button:focus-visible { outline:3px solid var(--color-accent,#2563eb); outline-offset:4px; }
+.custom-block .custom-button:not(.custom-block) { border-radius:12px; background:var(--color-nav,#07468d); box-shadow:0 6px 18px #17293612; }
+.custom-block .custom-button:not(.custom-block):hover { background:var(--color-nav-hover,#b95f3a); }
+.custom-block .custom-button:not(.custom-block):focus-visible { outline:3px solid var(--color-accent,#2563eb); outline-offset:4px; }
 
 /* Rich-text images stay inside their block; text wraps on desktop. */
 .custom-rich-text { display: block; }
@@ -1150,3 +1150,16 @@
 .custom-block.custom-section[data-mobile-align=right] > .section-content > .custom-block:not(.custom-section){text-align:right;}
 .custom-block.custom-section[data-mobile-visibility=hide]{display:none!important;}
 }
+
+/* Button wrappers are layout elements, never painted as interactive controls.
+   Keep each face's background and foreground paired in every state. */
+.custom-block.custom-button.tone-plain {background:transparent;box-shadow:none;border:0;}
+.custom-block.custom-button.tone-plain:hover {background:transparent;box-shadow:none;}
+.custom-block.custom-button > .custom-button:not(.custom-block){background:var(--block-button-background,var(--color-accent,#2563eb));color:var(--block-button-text,#fff);}
+.custom-block.custom-button > .custom-button:not(.custom-block):is(:hover,:focus-visible){background:var(--block-button-hover,var(--block-button-background,var(--color-accent,#2563eb)));color:var(--block-button-hover-text,var(--block-button-text,#fff));}
+.custom-block.custom-button:is([data-variant=outline],[data-variant=ghost],[data-variant=text_link],[data-variant=underlined],[data-variant=plain]) > .custom-button:not(.custom-block){background:transparent;color:var(--block-button-text,inherit);box-shadow:none;}
+.custom-block.custom-button:is([data-variant=outline],[data-variant=ghost],[data-variant=text_link],[data-variant=underlined],[data-variant=plain]) > .custom-button:not(.custom-block):is(:hover,:focus-visible){background:var(--block-button-hover,transparent);color:var(--block-button-hover-text,var(--block-button-text,inherit));}
+.custom-block.custom-button[data-hover-effect=none] > .custom-button:not(.custom-block):is(:hover,:focus-visible){background:var(--block-button-background,var(--color-accent,#2563eb));color:var(--block-button-text,#fff);}
+.custom-block.custom-button[data-hover-effect=none]:is([data-variant=outline],[data-variant=ghost],[data-variant=text_link],[data-variant=underlined],[data-variant=plain]) > .custom-button:not(.custom-block):is(:hover,:focus-visible){background:transparent;color:var(--block-button-text,inherit);}
+.custom-block.custom-button > .custom-button:not(.custom-block):focus-visible{outline:3px solid var(--block-border-color,var(--color-accent,#286e7a));outline-offset:4px;}
+.custom-block.custom-button > .custom-button:not(.custom-block) .bi{color:inherit;}
