@@ -13,6 +13,7 @@ from language_migration import backup_before_language_migration, migrate_languag
 from site_defaults import DEFAULT_SITE_SETTINGS
 from privileges import install_schema as install_privilege_schema
 from custom_home import starter_document
+from agent_api import install_schema as install_agent_schema
 
 class SiteConnection(sqlite3.Connection):
     def __exit__(self, *args):
@@ -200,6 +201,7 @@ def migrate_database(path: Path, settings=None, username=None, password=None) ->
         add_column(conn, "posts", "editor_creation_key", "TEXT")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS posts_editor_creation_key ON posts(editor_creation_key)")
 
+        install_agent_schema(conn)
         migrate_languages(conn, add_column, set_site_settings)
 
         for key, value in DEFAULT_SITE_SETTINGS.items():
