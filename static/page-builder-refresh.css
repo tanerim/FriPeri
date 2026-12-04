@@ -1743,3 +1743,32 @@
 .hyperui-admin .page-builder-refresh .builder-highlight-settings h4{font-size:13px;color:#3730a3;margin:0;font-weight:750}
 .hyperui-admin .page-builder-refresh .builder-highlight-settings .builder-style-controls{padding:0;gap:8px}
 .hyperui-admin .page-builder-refresh .builder-highlight-settings [data-setting=accent_new_line]{grid-column:1/-1}
+
+/* List content: a single compact row with native checkbox and item action. */
+.hyperui-admin .page-builder-refresh .builder-inspector-list-content{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-list-content > .builder-inspector-direct{
+  min-width:0;padding:0;margin:0;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-list-content label.builder-ordered{
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+  width:100%;min-height:36px;gap:8px;padding:7px 10px;margin:0;
+  border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;
+  color:#334155;font-size:12px;font-weight:650;box-sizing:border-box;cursor:pointer;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-list-content label.builder-ordered input[type=checkbox]{
+  appearance:auto;flex:0 0 auto;width:16px;height:16px;min-width:16px;min-height:16px;
+  margin:0;padding:0;accent-color:#5144c7;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-list-content label.builder-ordered > span{
+  flex:1;min-width:0;width:auto;white-space:normal;text-align:left;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-list-content .builder-tool{
+  width:100%;min-height:36px;margin:0;background:#5144c7;color:white;
+  border:1px solid #4338a8;font-size:12px;font-weight:650;
+}
+.hyperui-admin .page-builder-refresh .builder-inspector-list-content .builder-tool:hover{background:#4338a8}
+@container (max-width:240px){
+  .hyperui-admin .page-builder-refresh .builder-inspector-list-content{grid-template-columns:minmax(0,1fr)}
+}
