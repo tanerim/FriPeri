@@ -1848,3 +1848,33 @@
   .hyperui-admin .page-compact-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hyperui-admin .page-compact-fields > .settings-check{grid-column:1/-1}
 }
+
+/* Shared compact workspace chrome for About and Homepage. */
+.hyperui-admin #homepage-form .homepage-compact-modebar{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;
+  padding:9px 12px;margin:0 0 8px;background:#fff;border:1px solid #d9e1ea;border-radius:9px;
+}
+.hyperui-admin #homepage-form .homepage-compact-modebar h1{
+  display:flex;align-items:center;gap:6px;font-size:16px;margin:0;white-space:nowrap;
+}
+.hyperui-admin #homepage-form .homepage-compact-modes{
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px;border:0;padding:3px;margin:0;background:#eef1f6;border-radius:7px;min-width:0;
+}
+.hyperui-admin #homepage-form .homepage-compact-modes label{
+  display:flex;align-items:center;gap:6px;min-height:30px;padding:5px 10px;margin:0;
+  border:1px solid transparent;border-radius:5px;cursor:pointer;font-size:12px;font-weight:650;
+}
+.hyperui-admin #homepage-form .homepage-compact-modes label:has(input:checked){
+  background:#5144c7;color:#fff;border-color:#4338a8;
+}
+.hyperui-admin #homepage-form .homepage-compact-modes input[type=radio]{
+  appearance:auto;width:14px;height:14px;min-width:14px;min-height:14px;margin:0;padding:0;accent-color:#5144c7;flex:none;
+}
+.hyperui-admin #homepage-form .homepage-compact-modes label span{display:flex;align-items:center;gap:6px}
+.hyperui-admin #homepage-form .homepage-compact-modebar > button{margin-left:auto;min-height:32px;padding:5px 10px}
+.hyperui-admin #homepage-form .homepage-compact-modebar [hidden]{display:none!important}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh{padding-top:0}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh > .settings-page-header.page-compact-publish{display:contents}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh .builder-topbar.page-compact-toolbar{padding:8px 12px;margin:0 0 10px;gap:12px}
+.hyperui-admin .page-compact-toolbar > .builder-actions{margin-left:auto}
+.hyperui-admin #homepage-custom-panel.page-builder-refresh .page-layout-library{margin-top:8px;margin-bottom:10px}
