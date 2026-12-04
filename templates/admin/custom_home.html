@@ -11,7 +11,9 @@
 {% endif %}
     <noscript><p class="error">{{ t(lang, 'builder.javascript') }}</p></noscript>
     <div id="builder-status" role="status" aria-live="polite"></div>
-{% if builder_page|default('home') != 'post' %}
+{% if builder_page|default('home') == 'home' %}
+    {# Homepage language and history controls are in the mode and workspace bars. #}
+{% elif builder_page|default('home') != 'post' %}
     <div class="builder-topbar page-compact-toolbar">
       <div class="page-compact-heading"><h2 id="custom-home-title" title="{{ t(lang, 'builder.intro') }}">{{ icon('design') }}{{ t(lang, 'admin.pages' if builder_page == 'page' else ('admin.about' if builder_page == 'about' else 'admin.custom_home')) }}</h2><span class="page-editor-sr-only">{{ t(lang, 'builder.intro') }}</span></div>
 
@@ -44,6 +46,7 @@
             <span id="builder-structure-count" aria-live="polite"></span>
           </div>
           <div class="builder-workspace-tool-buttons">
+            {% if builder_page|default('home') == 'home' %}<div class="homepage-builder-history"><button type="button" class="admin-secondary" id="builder-undo">↶ {{ t(lang, 'builder.undo') }}</button><button type="button" class="admin-secondary" id="builder-redo">↷ {{ t(lang, 'builder.redo') }}</button><span id="builder-dirty">{{ t(lang, 'builder.ready') }}</span></div>{% endif %}
             <button type="button" class="admin-secondary" id="builder-collapse-all" aria-controls="builder-canvas">Collapse All</button>
             <button type="button" class="admin-secondary" id="builder-expand-all" aria-controls="builder-canvas">Expand All</button>
             <button type="button" class="admin-secondary" id="builder-focus" aria-pressed="false" aria-controls="builder-canvas">Focus canvas</button>
