@@ -302,3 +302,6 @@ Use a short-lived bearer token with read, validate, content:write. Do NOT grant 
 7. Stop and request approval. Publication is a separate privileged operation: GET /pages/{id} for the whole-page revision, then POST /pages/{id}/publish with {"revision":"<whole-page revision>","confirm":true}. This requires content:publish. Do not perform this operation without explicit approval. A draft-only token cannot publish.
 
 Browser fallback: POST /admin/pages accepts editor_token and title as form fields. Read the 303 Location RESPONSE HEADER, never the body. For preview send editor_token and document to /admin/pages/{id}/preview?lang=en. For save send editor_token, title, slug, page_en and all other configured page_<suffix> documents, show_in_menu (0/1), content_language_code if applicable, and save_action=draft or publish. The field token is incorrect. A 403 INVALID_EDITOR_TOKEN is not session expiry; do not repeatedly log in. Never repeat a successful POST to recover a missing response header.
+
+## Agent integration guides
+For programmatic integration, see [Python SDK](ai-agent-sdk.md) and [Generic MCP Integration](ai-agent-mcp.md). Prefer scoped bearer tokens over browser credentials for autonomous draft workflows.
