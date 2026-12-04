@@ -1772,3 +1772,30 @@
 @container (max-width:240px){
   .hyperui-admin .page-builder-refresh .builder-inspector-list-content{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Table content: paired dimension steppers and explicit header setting. */
+.hyperui-admin .page-builder-refresh .builder-block-inspector .builder-table-dimensions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px;
+}
+.hyperui-admin .page-builder-refresh .builder-table-dimension{
+  display:grid;grid-template-columns:1fr 32px minmax(24px,auto) 32px;align-items:center;gap:4px;
+  border:1px solid #cbd5e1;border-radius:6px;padding:6px;min-width:0;background:#f8fafc;
+}
+.hyperui-admin .page-builder-refresh .builder-table-dimension-label{font-size:12px;font-weight:650}
+.hyperui-admin .page-builder-refresh .builder-table-dimension output{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.hyperui-admin .page-builder-refresh .builder-table-dimension button{width:32px;height:32px;min-width:0;padding:0;font-size:18px;font-weight:700}
+.hyperui-admin .page-builder-refresh .builder-table-dimension button:last-child{background:#5144c7;color:#fff;border-color:#4338a8}
+.hyperui-admin .page-builder-refresh .builder-table-dimension button:disabled{opacity:.4;cursor:not-allowed}
+.hyperui-admin .page-builder-refresh .builder-table-dimensions > :is(.builder-table-header,.builder-help){grid-column:1/-1}
+.hyperui-admin .page-builder-refresh .builder-block-inspector label.builder-table-header{
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;margin:0;padding:8px;
+  border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-size:12px;cursor:pointer;
+}
+.hyperui-admin .page-builder-refresh .builder-table-header input[type=checkbox]{
+  appearance:auto;width:16px;height:16px;min-width:16px;min-height:16px;flex:0 0 16px;margin:0;padding:0;accent-color:#5144c7;
+}
+.hyperui-admin .page-builder-refresh .builder-table-header > span{flex:1;width:auto;text-align:left}
+.hyperui-admin .page-builder-refresh .builder-table-dimensions > .builder-help{margin:0;font-size:11px}
+@container (max-width:400px){
+  .hyperui-admin .page-builder-refresh .builder-block-inspector .builder-table-dimensions{grid-template-columns:minmax(0,1fr)}
+}
