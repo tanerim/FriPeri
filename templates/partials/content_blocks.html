@@ -25,6 +25,7 @@
     {% elif block.type == 'icon' %}
     data-icon-background="{{ appearance.get('background_mode', 'none') }}" data-icon-shadow="{{ appearance.get('shadow', 'none') }}"
     {% endif %}
+    {% if block.type == 'stats' %}{% for key, default in [('stats_style','classic'),('stats_align','inherit'),('value_weight','bold'),('value_family','inherit'),('label_weight','normal'),('label_family','inherit'),('stats_divider','default'),('shadow','default'),('mobile_columns','one')] %}data-{{ key|replace('_','-') }}="{{ appearance.get(key,default) }}" {% endfor %}{% endif %}
     data-stats-columns="{{ appearance.get('columns', '') }}"
     data-button-width="{{ appearance.get('width_mode', 'auto') }}"
     style="{% if block.type == 'section' %}{% for key in ['layer_overlap','layer_x','layer_y'] %}{% if key not in appearance %}--block-{{ key|replace('_','-') }}:0px;{% endif %}{% endfor %}{% if 'surface_opacity' not in appearance %}--block-surface-opacity:100%;{% endif %}{% for key, fallback in [('grid_first',70),('grid_second',30),('grid_third',30)] %}{% if key not in appearance %}--block-{{ key|replace('_','-') }}:{{ fallback }}fr;{% endif %}{% endfor %}{% if 'grid_align' not in appearance %}--block-grid-align:stretch;{% endif %}{% endif %}{% if block.tone == 'custom' %}{% if block.type == 'section' %}--section-custom-color: {{ block.background }};{% else %}background: {{ block.background }};{% endif %}{% endif %}{% if block.foreground %}--text-color: {{ block.foreground }};{% endif %}{% for key, value in appearance.items() %}--block-{{ key|replace('_', '-') }}: {{ value }}{% if key in ['grid_first', 'grid_second', 'grid_third'] %}fr{% elif key in ['grid_columns', 'grid_align'] %}{% elif key in ['svg_opacity', 'overlay_opacity', 'accent_opacity', 'width_percent', 'line_height'] %}%{% elif value is number and key != 'columns' %}px{% endif %};{% endfor %}">
@@ -106,7 +107,7 @@
         </div>
       </div>
     {% elif block.type == 'stats' %}
-      <dl class="custom-stats-grid"{% if appearance.get('count_up') == 'yes' %} data-count-up="yes"{% endif %}>{% for item in block['items'] %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}</dl>
+      <dl class="custom-stats-grid"{% if appearance.get('count_up') == 'yes' %} data-count-up="yes"{% endif %}>{% for item in block['items'] %}<div>{% if item.icon %}<i class="bi bi-{{ item.icon }} custom-stat-icon" aria-hidden="true"></i>{% endif %}<dt>{{ item.label }}</dt><dd>{% if item.prefix %}<span class="custom-stat-prefix">{{ item.prefix }}</span>{% endif %}<span class="custom-stat-number">{{ item.value }}</span>{% if item.suffix %}<span class="custom-stat-suffix">{{ item.suffix }}</span>{% endif %}</dd></div>{% endfor %}</dl>
     {% elif block.type == 'team' %}
       <div class="custom-team-grid">
         {% for member in block['items'] %}
