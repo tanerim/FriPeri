@@ -13,6 +13,8 @@ TOOLS = {
     "friperi_read_document": ("Read document and revision", {"kind":{"enum":["post","page"]},"identifier":{"type":"integer"},"language":{"type":"string"}}),
     "friperi_validate": ("Validate blocks without saving", {"document":{"type":"array","items":{"type":"object"}}}),
     "friperi_replace_document": ("Dry-run or replace existing document; published content requires publish scope", {"kind":{"enum":["post","page"]},"identifier":{"type":"integer"},"language":{"type":"string"},"revision":{"type":"string"},"document":{"type":"array","items":{"type":"object"}},"dry_run":{"type":"boolean","default":True}}),
+    "friperi_create_page": ("Create unpublished hidden page with explicit unique slug; on conflict inspect existing page", {"title":{"type":"string"},"slug":{"type":"string"}}),
+    "friperi_page_state": ("Read page metadata and whole-page revision", {"identifier":{"type":"integer"}}),
     "friperi_audit": ("Read successful mutation audit entries (admin scope)", {"offset":{"type":"integer","minimum":0}}),
 }
 OPTIONAL = {"offset","dry_run"}
@@ -38,6 +40,12 @@ def call(name,args):
     if name in ("friperi_audit","friperi_list_documents"):
         path+="?"+urlencode({"offset":args.get("offset",0)})
     if name=="friperi_validate": payload={"document":args["document"]}
+    if name=="friperi_create_page":
+        path="/pages"
+        payload={k:args[k] for k in ("title","slug")}
+    if name=="friperi_page_state":
+        if type(args["identifier"]) is not int: raise ValueError("Invalid identifier")
+        path="/pages/"+str(args["identifier"])
     req=Request(base+"/api/agent/v1"+path,data=json.dumps(payload).encode() if payload is not None else None,
                 headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"})
     with build_opener(NoRedirect()).open(req,timeout=30) as response:
@@ -57,7 +65,11 @@ def handle(msg):
             result=call(name,args)
             return {"content":[{"type":"text","text":json.dumps(result,ensure_ascii=False)}]}
         except HTTPError as exc:
-            return {"isError":True,"content":[{"type":"text","text":"FriPeri HTTP "+str(exc.code)}]}
+            try:
+                detail=json.loads(exc.read(16384)).get("detail")
+            except (ValueError, AttributeError):
+                detail=None
+            return {"isError":True,"content":[{"type":"text","text":json.dumps({"status":exc.code,"detail":detail},ensure_ascii=False)}]}
         except Exception:
             return {"isError":True,"content":[{"type":"text","text":"Invalid arguments or connection failure"}]}
     raise KeyError("Unknown method")
