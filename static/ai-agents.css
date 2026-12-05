@@ -145,3 +145,31 @@
 .agents-workspace .agents-integration-content>p:not(.agents-note){font-size:13px;line-height:1.6;color:var(--ag-muted);margin:0 0 12px}
 .agents-workspace .agents-skill-panel .agents-integration-content .agents-note{margin-top:16px;margin-bottom:0}
 @media(max-width:680px){.agents-workspace .agents-integration-toggle{padding:16px 18px}.agents-workspace .agents-integration-content{padding:0 18px 18px}}
+
+/* OAuth administration: full-width, compact and consistent with agent cards. */
+.agents-workspace .agents-oauth .agents-section-title>.agents-state{margin-left:auto}
+.agents-workspace .agents-oauth-settings{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:16px;margin-bottom:14px}
+.agents-workspace .agents-oauth-switch{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;min-height:40px}
+.agents-workspace .agents-oauth-switch input,.agents-workspace .agents-oauth-scopes input{width:16px;height:16px;accent-color:var(--ag-accent);margin:0}
+.agents-workspace .agents-oauth-endpoints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.agents-workspace .agents-oauth-endpoints>div{background:#f4f7fc;border:1px solid var(--ag-line);padding:12px;border-radius:8px;min-width:0}
+.agents-workspace .agents-oauth-endpoints small{display:block;color:var(--ag-muted);font-size:11px;margin-bottom:5px}
+.agents-workspace .agents-oauth-endpoints code{font-size:12px;overflow-wrap:anywhere}
+.agents-workspace .agents-oauth-title{display:flex;justify-content:space-between;align-items:center;margin-top:24px}
+.agents-workspace .agents-oauth-title h3{font-size:16px;margin:0}
+.agents-workspace .agents-oauth-title span,.agents-workspace .agents-oauth-help{font-size:12px;color:var(--ag-muted)}
+.agents-workspace .agents-oauth-client,.agents-workspace .agents-oauth-new{border:1px solid var(--ag-line);border-radius:10px;margin-top:10px;overflow:hidden}
+.agents-workspace .agents-oauth-client summary{grid-template-columns:38px minmax(0,1fr) auto 16px}
+.agents-workspace .agents-oauth-new summary{cursor:pointer;padding:15px;font-weight:650;color:var(--ag-accent);font-size:13px}
+.agents-workspace .agents-oauth-new>.agents-oauth-client-form{padding:16px;border-top:1px solid var(--ag-line)}
+.agents-workspace .agents-oauth-client-form{display:flex;flex-direction:column;gap:14px}
+.agents-workspace .agents-oauth-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.agents-workspace .agents-oauth-scopes{border:0;padding:0;margin:0;min-width:0}
+.agents-workspace .agents-oauth-scopes legend{font-size:12px;font-weight:650;margin-bottom:8px}
+.agents-workspace .agents-oauth-scopes>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.agents-workspace .agents-oauth-scopes label{display:flex;align-items:center;gap:8px;padding:10px;background:#fff;border:1px solid var(--ag-line);border-radius:7px;overflow-wrap:anywhere}
+.agents-workspace .agents-oauth-scopes label:has(input:checked){background:#f5f4ff;border-color:#a8a0ee}
+.agents-workspace .agents-oauth-client-form .agents-actions{margin-top:0}
+.agents-workspace .agents-oauth-client [data-delete-oauth-client]{margin-top:16px;border-top:1px solid var(--ag-line);padding-top:12px}
+@media(max-width:1000px){.agents-workspace .agents-oauth-scopes>div{grid-template-columns:repeat(2,minmax(0,1fr))}.agents-workspace .agents-oauth-settings{grid-template-columns:1fr auto}.agents-workspace .agents-oauth-settings>.agents-field{grid-column:1/-1}}
+@media(max-width:680px){.agents-workspace .agents-oauth-fields,.agents-workspace .agents-oauth-endpoints,.agents-workspace .agents-oauth-settings,.agents-workspace .agents-oauth-scopes>div{grid-template-columns:1fr}}
