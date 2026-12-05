@@ -12,7 +12,7 @@
 </header>
 {% set active_count = tokens|selectattr('state','equalto','Active')|list|length %}
 <div class="agents-metrics">
-{% for glyph,label,value,detail in [('key','Total credentials',tokens|length,'Issued tokens'),('shield-check','Active credentials',active_count,'Currently valid'),('clock-history','Inactive credentials',tokens|length-active_count,'Expired, revoked or invalidated'),('activity','Recent mutations',activity|length,'Latest 100 successful changes')] %}
+{% for glyph,label,value,detail in [('key','Total credentials',tokens|length,'Issued tokens'),('shield-check','Active credentials',active_count,'Currently valid'),('clock-history','Inactive credentials',tokens|length-active_count,'Expired, revoked or invalidated'),('activity','Total mutations',activity_total,'All successful changes')] %}
 <div class="agents-metric"><span class="agents-metric-icon"><i class="bi bi-{{ glyph }}"></i></span><div><span class="agents-metric-label">{{ label }}</span><strong>{{ value }}</strong><small>{{ detail }}</small></div></div>
 {% endfor %}
 </div>
@@ -25,6 +25,7 @@
 <p class="agents-note"><i class="bi bi-shield-lock"></i> Store it in a secret manager or protected environment variable. Never paste it into an agent prompt.</p>
 </section>
 {% endif %}
+<div class="agents-connect-grid">
 <section class="agents-panel agents-skill-panel">
 <div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-box-seam"></i></span><div><h2>FriPeri Designer</h2><p>Universal Agent Skill · Open Agent Skills standard</p></div></div>
 <p>One skill for ChatGPT, Claude, Gemini CLI, Hermes and other compatible agents. Use your own site's scoped credentials and a supported HTTP or MCP connection.</p>
@@ -32,7 +33,13 @@
 <div class="agents-actions"><a class="agents-primary" href="/admin/ai-agents/skill/download"><i class="bi bi-download"></i> Download Universal Skill</a><a class="agents-secondary" href="https://github.com/tanerim/FriPeri/tree/main/skills/friperi-designer" target="_blank" rel="noopener noreferrer">Installation guide <i class="bi bi-arrow-up-right"></i></a></div>
 <p class="agents-note">The package contains instructions only, never credentials. Host tool availability and invocation syntax vary.</p>
 </section>
-<div class="agents-main-grid">
+<aside class="agents-panel agents-connect"><div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-terminal"></i></span><div><h2>Connect your agent</h2><p>Choose the integration that fits your agent host.</p></div></div>
+<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-code-slash"></i></span><div><strong>Python SDK</strong><small>Native Python client for scripted workflows.</small><a href="/admin/documentation?file=ai-agent-sdk.md">SDK guide <i class="bi bi-arrow-up-right"></i></a></div></div>
+<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-plug"></i></span><div><strong>Generic MCP</strong><small>Local stdio or Remote MCP over HTTPS.</small><a href="/admin/documentation?file=ai-agent-mcp.md">MCP guide <i class="bi bi-arrow-up-right"></i></a></div></div>
+<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-file-earmark-code"></i></span><div><strong>Agent Documentation</strong><small>Single entry point for token-authenticated agents.</small><a href="/admin/documentation/ai-agent-index.md">Raw Markdown <i class="bi bi-arrow-up-right"></i></a></div></div>
+<div class="agents-mcp-url"><span>Remote MCP endpoint</span><code>/mcp</code></div><div class="agents-connect-security"><i class="bi bi-shield-lock"></i><div><strong>Draft-first by default</strong><p>Keep publication disabled for human-reviewed workflows.</p></div></div>
+</aside>
+</div>
 <section class="agents-panel agents-create">
 <div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-plus-lg"></i></span><div><h2>Create AI Agent</h2><p>Issue a dedicated credential with the minimum required permissions.</p></div></div>
 <form method="post" action="/admin/ai-agents/issue" class="agents-form" id="agent-create-form">
@@ -51,24 +58,17 @@
 <div class="agents-note"><i class="bi bi-info-circle"></i><span>Permissions cannot exceed the assigned user's role. Content creators cannot create pages. Global colors and category design require dedicated permissions. Configuration and deletion are unavailable.</span></div>
 <div class="agents-actions agents-submit"><button type="submit" class="agents-primary"><i class="bi bi-key"></i> Generate Agent Token <i class="bi bi-arrow-right"></i></button><span>Secret shown once</span></div>
 </form></section>
-<aside class="agents-panel agents-connect"><span class="agents-section-icon"><i class="bi bi-terminal"></i></span><h2>Connect your agent</h2><p>One credential. Two integration paths. No browser login required.</p>
-<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-code-slash"></i></span><div><strong>Python SDK</strong><small>Native Python client for scripted workflows.</small><a href="/admin/documentation?file=ai-agent-sdk.md">SDK guide <i class="bi bi-arrow-up-right"></i></a></div></div>
-<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-plug"></i></span><div><strong>Generic MCP</strong><small>Connect a compatible agent host via stdio.</small><a href="/admin/documentation?file=ai-agent-mcp.md">MCP guide <i class="bi bi-arrow-up-right"></i></a></div></div>
-<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-file-earmark-code"></i></span><div><strong>Agent Documentation</strong><small>Single entry point for token-authenticated agents.</small><a href="/admin/documentation/ai-agent-index.md">Raw Markdown <i class="bi bi-arrow-up-right"></i></a></div></div>
-<div class="agents-connect-security"><i class="bi bi-shield-lock"></i><div><strong>Draft-first by default</strong><p>Keep publication disabled for human-reviewed workflows.</p></div></div>
-</aside>
-</div>
 <section class="agents-panel agents-token-panel">
-<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-key"></i></span><div><h2>Agent credentials</h2><p>Inspect scopes, expiry dates and revoke access when necessary.</p></div><span class="agents-count">{{ tokens|length }} total</span></div>
+<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-key"></i></span><div><h2>Agent credentials</h2><p>Inspect scopes, expiry dates, revoke or permanently delete credentials.</p></div><span class="agents-count">{{ tokens|length }} total</span></div>
 {% if tokens %}<div class="agents-token-list">{% for token in tokens %}
 <details class="agents-token"><summary><span class="agents-token-avatar"><i class="bi bi-robot"></i></span><span class="agents-token-name"><strong>{{ token.label or 'CLI token' }}</strong><small>{{ token.username }} · {{ token.id[:12] }}</small></span><span class="agents-state state-{{ token.state|lower }}"><span></span>{{ token.state }}</span><span class="agents-expiry">{{ token.expiry }}</span><i class="bi bi-chevron-down agents-chevron"></i></summary>
 <div class="agents-token-body"><div class="agents-scopes">{% for scope in token.scope_list %}<code>{{ scope }}</code>{% endfor %}</div><p>Token ID: <code>{{ token.id }}</code></p>
-{% if token.state == 'Active' %}<form method="post" action="/admin/ai-agents/{{ token.id }}/revoke" data-revoke-token><input type="hidden" name="csrf" value="{{ csrf }}"><button class="agents-danger" type="submit"><i class="bi bi-slash-circle"></i> Revoke token</button></form>{% endif %}</div></details>
+<div class="agents-token-actions">{% if token.state == 'Active' %}<form method="post" action="/admin/ai-agents/{{ token.id }}/revoke" data-revoke-token><input type="hidden" name="csrf" value="{{ csrf }}"><button class="agents-danger" type="submit"><i class="bi bi-slash-circle"></i> Revoke token</button></form>{% endif %}<form method="post" action="/admin/ai-agents/{{ token.id }}/delete" data-delete-token><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="confirm" value="delete"><button class="agents-danger agents-delete" type="submit"><i class="bi bi-trash3"></i> Delete permanently</button></form><small>Audit history is retained.</small></div></div></details>
 {% endfor %}</div>{% else %}<div class="agents-empty"><span><i class="bi bi-key"></i></span><strong>No credentials yet</strong><p>Create your first agent token to connect an AI tool.</p></div>{% endif %}
 </section>
-<section class="agents-panel">
-<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-activity"></i></span><div><h2>Agent Activity Log</h2><p>Latest 100 successful content mutations · UTC</p></div></div>
-{% if activity %}<div class="agents-table-wrap"><table class="agents-table"><thead><tr><th scope="col">Time</th><th scope="col">Agent / User</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead><tbody>{% for event in activity %}<tr><td>{{ event.timestamp }}</td><td><strong>{{ event.label or event.token_id[:12] }}</strong><small>{{ event.username or 'Deleted user' }}</small></td><td><span class="agents-action-label">{{ event.action|replace('_',' ') }}</span></td><td><code>{{ event.target }}</code></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="agents-empty"><span><i class="bi bi-activity"></i></span><strong>No activity recorded</strong><p>Successful agent content changes will appear here.</p></div>{% endif %}
+<section class="agents-panel" id="agent-activity">
+<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-activity"></i></span><div><h2>Agent Activity Log</h2><p>Successful content mutations · UTC</p></div></div>
+{% if activity %}<div class="agents-table-wrap"><table class="agents-table"><thead><tr><th scope="col">Time</th><th scope="col">Agent / User</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead><tbody>{% for event in activity %}<tr><td>{{ event.timestamp }}</td><td><strong>{{ event.label or event.token_id[:12] }}</strong><small>{{ event.username or 'Deleted user' }}</small></td><td><span class="agents-action-label">{{ event.action|replace('_',' ') }}</span></td><td><code>{{ event.target }}</code></td></tr>{% endfor %}</tbody></table></div><nav class="agents-pagination" aria-label="Activity log pages"><span>Showing {{ activity_start }}–{{ activity_end }} of {{ activity_total }}</span><div>{% if activity_page > 1 %}<a class="agents-secondary" href="?activity_page=1#agent-activity" aria-label="First page"><i class="bi bi-chevron-double-left"></i></a><a class="agents-secondary" href="?activity_page={{ activity_page-1 }}#agent-activity"><i class="bi bi-chevron-left"></i> Previous</a>{% endif %}<strong>Page {{ activity_page }} / {{ activity_pages }}</strong>{% if activity_page < activity_pages %}<a class="agents-secondary" href="?activity_page={{ activity_page+1 }}#agent-activity">Next <i class="bi bi-chevron-right"></i></a><a class="agents-secondary" href="?activity_page={{ activity_pages }}#agent-activity" aria-label="Last page"><i class="bi bi-chevron-double-right"></i></a>{% endif %}</div></nav>{% else %}<div class="agents-empty"><span><i class="bi bi-activity"></i></span><strong>No activity recorded</strong><p>Successful agent content changes will appear here.</p></div>{% endif %}
 </section>
 </div></main>
 {% endblock %}
