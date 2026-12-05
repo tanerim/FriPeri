@@ -1,4 +1,16 @@
 (() => {
+  const integrationGrid = document.getElementById('agents-integration-grid');
+  if (integrationGrid) {
+    const toggles = [...integrationGrid.querySelectorAll('.agents-integration-toggle')];
+    const panels = [...integrationGrid.querySelectorAll('.agents-integration-content')];
+    let expanded = false;
+    const sync = () => {
+      toggles.forEach(button => button.setAttribute('aria-expanded', String(expanded)));
+      panels.forEach(panel => { panel.hidden = !expanded; });
+    };
+    toggles.forEach(button => button.addEventListener('click', () => { expanded = !expanded; sync(); }));
+    sync();
+  }
   const user = document.getElementById('agent-user');
   const audit = document.querySelector('#agent-create-form input[value="audit:read"]');
   function updateRole() {
