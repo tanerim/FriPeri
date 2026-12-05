@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 SCOPE_NAMES = {"read", "validate", "content:write", "content:publish",
-               "website:write", "design:write", "media:read", "audit:read"}
+               "website:write", "design:write", "media:read", "audit:read", "menu:write"}
 HEADERS = {"Cache-Control": "no-store", "Pragma": "no-cache",
            "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
 FORM_HEADERS = {**HEADERS, "Referrer-Policy": "same-origin", "Content-Security-Policy":
