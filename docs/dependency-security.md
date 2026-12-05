@@ -1,6 +1,8 @@
-# Dependency security review
+# Dependency Security
 
-**Date:** 2026-11-21. **Scope:** pinned requirements in FriPeri's `requirements.txt`. This is a security advisory review, *not* a completed local `pip-audit` scan or compatibility test.
+<!-- docs-updated: 2026-12-05 -->
+
+**Historical advisory review:** 2026-11-21. **Scope:** pinned requirements in FriPeri's `requirements.txt`. This is a security advisory review, *not* a completed local `pip-audit` scan or compatibility test.
 
 ## Known vulnerable pinned versions
 
@@ -49,7 +51,7 @@ No GitHub Actions should be enabled or executed for this project.
 
 ## Security pin update (2026-11-21)
 
-The current `requirements.txt` pins were changed to `fastapi==0.120.4`, `starlette==0.49.3`, `python-multipart==0.0.31`, and `pillow==13.0.0`. FastAPI was upgraded alongside Starlette because the previous FastAPI release constrained Starlette below the security-fixed range. These are version changes in source control; **they are not proof that a clean installation, audit or application regression test has passed.** Run the local release checks below before production use.
+At that intermediate revision, `requirements.txt` pins were changed to `fastapi==0.120.4`, `starlette==0.49.3`, `python-multipart==0.0.31`, and `pillow==13.0.0`. FastAPI was upgraded alongside Starlette because the previous FastAPI release constrained Starlette below the security-fixed range. These are version changes in source control; **they are not proof that a clean installation, audit or application regression test has passed.** Run the local release checks below before production use.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -63,7 +65,7 @@ Keep the previously reviewed vulnerable pins in the historical table above as au
 
 ## Additional November 2026 upstream advisory check
 
-An online advisory review on 2026-11-21 found that the repository's current **starlette==0.49.3** remains affected by important newer vulnerabilities:
+An online advisory review on 2026-11-21 found that the then-pinned **starlette==0.49.3** remains affected by important newer vulnerabilities:
 
 - **CVE-2026-48710 / GHSA-86qp-5c8j-p5mr:** malformed HTTP Host header can poison `request.url.path`, potentially bypassing path-based security checks. The advisory calls for **Starlette >=1.0.1**. FriPeri has security-sensitive middleware that checks `request.url.path`, so this deserves priority.
 - **CVE-2026-54283 / GHSA-82w8-qh3p-5jfq:** `application/x-www-form-urlencoded` parsing ignores field count/size constraints, enabling denial-of-service; fixed in **Starlette >=1.3.1**. FriPeri calls `request.form()` extensively.
@@ -72,11 +74,11 @@ Upstream references:
 - https://github.com/advisories/GHSA-86qp-5c8j-p5mr
 - https://github.com/advisories/GHSA-82w8-qh3p-5jfq
 
-FastAPI published **GHSA-f56c-v883-vx8r** on 2026-11-17, affecting FastAPI **>=0.123.2,<0.163.2** and fixed in 0.163.2. FriPeri's current **fastapi==0.120.4** is *outside the affected range listed by that particular advisory*, but a future upgrade through that range should not stop at an affected release.
+FastAPI published **GHSA-f56c-v883-vx8r** on 2026-11-17, affecting FastAPI **>=0.123.2,<0.163.2** and fixed in 0.163.2. FriPeri's then-pinned **fastapi==0.120.4** is *outside the affected range listed by that particular advisory*, but a future upgrade through that range should not stop at an affected release.
 
 - https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r
 
-**Compatibility gate:** do not update Starlette independently of FastAPI's declared dependency range. Plan and test a compatible FastAPI/Starlette upgrade (target at least Starlette 1.3.1), resolve fresh packages, and rerun all integration and optional browser tests before production rollout. The current pin set cannot be called fully vulnerability-free.
+**Compatibility gate:** do not update Starlette independently of FastAPI's declared dependency range. Plan and test a compatible FastAPI/Starlette upgrade (target at least Starlette 1.3.1), resolve fresh packages, and rerun all integration and optional browser tests before production rollout. That historical pin set was subsequently superseded; no pin set alone certifies security.
 
 ### Audit status
 
@@ -95,7 +97,7 @@ The first audit checks repository pins and resolved dependencies; the second exa
 
 The user's local `pip-audit -r requirements.txt` output reported **10 advisory rows for Starlette 0.49.3**, with fixes from 1.0.1 through 1.3.1 (some rows were duplicates). The full environment audit also reported **three advisory rows for setuptools 79.0.1**, in addition to the Starlette findings.
 
-In response, `requirements.txt` has been updated to:
+In response, `requirements.txt` was updated to the following pins, confirmed in the current source on 2026-12-05:
 
 - `fastapi==0.165.0`
 - `starlette==1.10.0`
@@ -114,3 +116,7 @@ python -m pip_audit
 ```
 
 A clean audit must be observed on the installed system. The code changes alone do not certify that the deployed environment is vulnerability-free.
+
+## Current Source Pins
+
+The 2026-12-05 source lists FastAPI 0.165.0, Starlette 1.10.0, python-multipart 0.0.31, Pillow 13.0.0, Markdown 3.11.3 and Pygments 2.21.0. This is a source comparison only, not a fresh advisory lookup, dependency installation or audit. Use the full requirements file and rerun the local checks above.
