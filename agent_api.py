@@ -46,7 +46,7 @@ def digest(value):
 def revision(value):
     return digest(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
 
-def issue_token(conn, username, scopes, lifetime=86400, label='', *, audience=''):
+def issue_token(conn, username, scopes, lifetime=86400, label='', *, audience='', oauth_client_id=''):
     user = conn.execute("SELECT id,role,session_epoch FROM users WHERE username=?", (username,)).fetchone()
     if not user or not scopes or not set(scopes) <= ROLE_SCOPES.get(user["role"], set()):
         raise ValueError("Unknown account or invalid scope")
@@ -56,8 +56,8 @@ def issue_token(conn, username, scopes, lifetime=86400, label='', *, audience=''
         raise ValueError("Invalid agent label")
     token_id = secrets.token_hex(16)
     secret = "fp_" + secrets.token_urlsafe(48)
-    conn.execute("INSERT INTO agent_tokens(id,user_id,secret_hash,scopes,expires_at,session_epoch,label,audience) VALUES(?,?,?,?,?,?,?,?)",
-                 (token_id, user["id"], digest(secret), json.dumps(sorted(set(scopes))), int(time.time())+lifetime, user["session_epoch"], label.strip(), audience))
+    conn.execute("INSERT INTO agent_tokens(id,user_id,secret_hash,scopes,expires_at,session_epoch,label,audience,oauth_client_id) VALUES(?,?,?,?,?,?,?,?,?)",
+                 (token_id, user["id"], digest(secret), json.dumps(sorted(set(scopes))), int(time.time())+lifetime, user["session_epoch"], label.strip(), audience, oauth_client_id))
     return token_id, secret
 
 def authenticate(conn, request, scope):
@@ -72,6 +72,12 @@ def authenticate(conn, request, scope):
     if row["audience"] and row["audience"] != request.scope.get("friperi_oauth_audience"):
         raise HTTPException(401, "Invalid token audience", headers={"WWW-Authenticate":"Bearer error=\"invalid_token\""})
     scopes = set(json.loads(row["scopes"])) & ROLE_SCOPES.get(row["role"], set())
+    if row["audience"]:
+        from agent_oauth import config
+        cfg=config(conn)
+        client=cfg[1].get(row["oauth_client_id"]) if cfg and row["audience"]==cfg[0]+"/mcp" else None
+        if not client or not set(json.loads(row["scopes"]))<=set(client["scopes"]):
+            raise HTTPException(401,"OAuth grant no longer valid",headers={"WWW-Authenticate":"Bearer error=\"invalid_token\""})
     if scope not in scopes:
         raise HTTPException(403, "Scope not granted")
     return dict(row)
