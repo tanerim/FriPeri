@@ -1,4 +1,9 @@
 (() => {
+  document.querySelectorAll('[data-delete-oauth-client]').forEach(form => {
+    form.addEventListener('submit', event => {
+      if (!window.confirm('Delete this OAuth client and revoke all its grants? Manual agent tokens and audit history will be retained.')) event.preventDefault();
+    });
+  });
   const integrationGrid = document.getElementById('agents-integration-grid');
   if (integrationGrid) {
     const toggles = [...integrationGrid.querySelectorAll('.agents-integration-toggle')];
