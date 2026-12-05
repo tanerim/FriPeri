@@ -1,4 +1,6 @@
-## Maintenance and Backups
+# Maintenance and Backups
+
+<!-- docs-updated: 2026-12-05 -->
 
 ### Backing Up and Restoring
 
@@ -9,7 +11,7 @@
 - `static/images/`: bundled site images.
 - `.env`: stored in the archive as `env/.env`.
 
-**Current releases use the configured `SITE_DB_PATH`, `SITE_UPLOAD_DIR`, and `SITE_STATIC_DIR` when building and restoring backups.** Older versions used fixed paths; consult the hardened-backup notes below and verify the configured paths before restoring a legacy archive. ZIP backups do not include the application source, templates, or all static assets. They may contain credentials and private messages; keep downloaded archives private.
+**Current releases use the configured `SITE_DB_PATH`, `SITE_UPLOAD_DIR`, and `SITE_STATIC_DIR` when building and restoring backups.** Older versions used fixed paths; consult the hardened-backup notes below and verify the configured paths before restoring a legacy archive. ZIP backups include supported root-file storage as well as the recognized database and media paths. They do not include the application source, templates, all static assets, protected user-files directories or externally mapped archives; back these up separately. They may contain credentials and private messages; keep downloaded archives private.
 
 Restore only trusted FriPeri archives. Restoration overwrites matching files and does not remove extra files absent from the archive. SQLite is captured using its backup API, including committed WAL content. Restoring the database and media together is not atomic: stop writes during restoration, keep a separate backup, and restart afterward to reload configuration and session state.
 
@@ -74,3 +76,5 @@ python -m pip_audit -r requirements.txt
 ---
 
 [Documentation index](index.md) · [Project README](../README.md)
+
+Agent credentials and mutation history reside in SQLite and can be restored with a database snapshot. After restore, review outstanding credentials and revoke tokens that should no longer be valid. Do not assume that a restored snapshot preserves revocations made after it was captured.
