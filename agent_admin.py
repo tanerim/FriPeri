@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from agent_api import SCOPES, ROLE_SCOPES, issue_token
+from agent_oauth import admin_state, validate_origin, validate_client, invalidate_grants
 
 def create_admin_router(*, db, actor, csrf, render):
     router=APIRouter(prefix="/admin/ai-agents")
@@ -20,6 +21,7 @@ def create_admin_router(*, db, actor, csrf, render):
         return account and hmac.compare_digest(str(form.get("csrf","")).encode(), csrf(request,account["username"]).encode())
     def page(request, account, *, secret=None, error="", status=200):
         with db() as conn:
+            oauth=admin_state(conn)
             users=[dict(r) for r in conn.execute("SELECT id,username,role FROM users ORDER BY username")]
             tokens=[dict(r) for r in conn.execute("""SELECT t.id,t.label,t.scopes,t.expires_at,t.revoked,t.session_epoch,
                 u.username,u.role,u.session_epoch AS current_epoch FROM agent_tokens t JOIN users u ON u.id=t.user_id
@@ -45,6 +47,7 @@ def create_admin_router(*, db, actor, csrf, render):
             event["timestamp"]=datetime.fromtimestamp(event["created_at"],timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         result=render(request,"admin/ai_agents.html","AI Agents",{"active_admin":"ai_agents","accounts":users,"tokens":tokens,"activity":activity,
             "csrf":csrf(request,account["username"]),"issued_secret":secret,"error":error,
+            "oauth":oauth,"oauth_scopes":sorted(SCOPES),
             "activity_total":activity_total,"activity_page":activity_page,"activity_pages":activity_pages,
             "activity_start":offset+1 if activity_total else 0,"activity_end":offset+len(activity)},account["username"],status_code=status)
         result.headers["Cache-Control"]="no-store, private"
@@ -57,6 +60,71 @@ def create_admin_router(*, db, actor, csrf, render):
         account=administrator(request)
         if not account: return Response(status_code=403)
         return page(request,account)
+    @router.post("/oauth/settings")
+    async def oauth_settings(request: Request):
+        account=administrator(request)
+        if not account: return Response(status_code=403)
+        form=await request.form()
+        if not permitted(request,account,form): return Response(status_code=403)
+        try:
+            enabled=form.get("enabled")=="1"
+            raw=str(form.get("origin",""))
+            origin=validate_origin(raw) if raw.strip() or enabled else ""
+            with db() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                old=admin_state(conn)
+                if old["origin"]!=origin or old["enabled"]!=enabled:
+                    invalidate_grants(conn)
+                conn.execute("UPDATE agent_oauth_settings SET enabled=?,origin=? WHERE id=1",(int(enabled),origin))
+        except ValueError as exc:
+            return page(request,account,error=str(exc),status=400)
+        return RedirectResponse("/admin/ai-agents#oauth-configuration",status_code=303)
+
+    @router.post("/oauth/clients/save")
+    async def oauth_client_save(request: Request):
+        account=administrator(request)
+        if not account: return Response(status_code=403)
+        form=await request.form()
+        if not permitted(request,account,form): return Response(status_code=403)
+        cid=str(form.get("client_id","")).strip()
+        original=str(form.get("original_id",""))
+        try:
+            if original and original!=cid: raise ValueError("Client ID cannot be changed; create a new client")
+            client=validate_client(cid,str(form.get("name","")),str(form.get("redirect_uris","")).split(),set(form.getlist("scopes")))
+            enabled=form.get("enabled")=="1"
+            with db() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                old=conn.execute("SELECT * FROM agent_oauth_clients WHERE client_id=?",(cid,)).fetchone()
+                if original and not old: raise ValueError("Client not found")
+                if not original and old: raise ValueError("Client ID already exists")
+                redirects=json.dumps(client["redirect_uris"])
+                scopes=json.dumps(client["scopes"])
+                if old and (old["redirect_uris"]!=redirects or old["scopes"]!=scopes or bool(old["enabled"])!=enabled):
+                    invalidate_grants(conn,cid)
+                conn.execute("""INSERT INTO agent_oauth_clients(client_id,name,redirect_uris,scopes,enabled)
+                    VALUES(?,?,?,?,?) ON CONFLICT(client_id) DO UPDATE SET name=excluded.name,
+                    redirect_uris=excluded.redirect_uris,scopes=excluded.scopes,enabled=excluded.enabled""",
+                    (cid,client["name"],redirects,scopes,int(enabled)))
+        except ValueError as exc:
+            return page(request,account,error=str(exc),status=400)
+        return RedirectResponse("/admin/ai-agents#oauth-configuration",status_code=303)
+
+    @router.post("/oauth/clients/delete")
+    async def oauth_client_delete(request: Request):
+        account=administrator(request)
+        if not account: return Response(status_code=403)
+        form=await request.form()
+        if not permitted(request,account,form): return Response(status_code=403)
+        if form.get("confirm")!="delete": return Response(status_code=400)
+        cid=str(form.get("client_id",""))
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if not conn.execute("SELECT 1 FROM agent_oauth_clients WHERE client_id=?",(cid,)).fetchone():
+                return Response(status_code=404)
+            invalidate_grants(conn,cid)
+            conn.execute("DELETE FROM agent_oauth_clients WHERE client_id=?",(cid,))
+        return RedirectResponse("/admin/ai-agents#oauth-configuration",status_code=303)
+
     @router.get("/skill/download")
     def download_skill(request: Request):
         if not administrator(request):
