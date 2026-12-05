@@ -6,6 +6,12 @@
     const role = user.selectedOptions[0]?.dataset.role;
     audit.disabled = role !== 'admin';
     if (audit.disabled) audit.checked = false;
+    for (const scope of ['website:write','design:write','media:read']) {
+      const input = document.querySelector('#agent-create-form input[value="'+scope+'"]');
+      if (!input) continue;
+      input.disabled = scope === 'design:write' ? role !== 'admin' : !['admin','editor'].includes(role);
+      if (input.disabled) input.checked = false;
+    }
   }
   user?.addEventListener('change', updateRole);
   updateRole();
