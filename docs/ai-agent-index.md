@@ -1,4 +1,4 @@
-# FriPeri — AI Agent Documentation
+# Agent Documentation Index
 
 You are reading the documentation bundled with this FriPeri installation. Use the site origin from which this file was retrieved for API requests. All Markdown URLs below require a valid FriPeri Agent bearer token with the read scope, or an authenticated administrative browser session. Agents should use the bearer token, not browser login.
 
@@ -36,4 +36,4 @@ Stop on 401, 403, 409 or 429. On validation failure correct the specific error. 
 
 ## Transport
 
-Agents can fetch each linked Markdown document from /admin/documentation/{filename} with their read-scoped bearer token. These are raw UTF-8 Markdown responses, not HTML administration pages. The existing human-readable Documentation screen remains at /admin/documentation.
+Agents can fetch each linked Markdown document from /admin/documentation/{filename} with their read-scoped bearer token. These are raw UTF-8 Markdown responses, not HTML administration pages. The Documentation workspace and AI Agents console link directly to these guides. The existing human-readable Documentation screen remains at /admin/documentation.
