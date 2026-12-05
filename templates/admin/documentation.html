@@ -1,25 +1,42 @@
 {% extends 'admin/base.html' %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ static_url('documentation.css') }}">
+<script src="{{ static_url('documentation.js') }}" defer></script>
+{% endblock %}
 {% block content %}
-<main id="admin-content" class="admin-settings-page admin-compact-page" tabindex="-1">
-  <div class="admin-settings-container">
-    <header class="settings-page-header">
-      <div>
-        <h1><span class="page-heading-icon">{{ icon('documentation') }}</span>{{ t(lang, 'admin.documentation') }}</h1>
-        <p>{{ t(lang, 'admin.documentation_help') }}</p>
+<main id="admin-content" class="admin-settings-page docs-workspace" tabindex="-1">
+  <div class="docs-layout">
+    <nav class="docs-sidebar" aria-label="{{ t(lang, 'admin.documentation') }}">
+      <div class="docs-sidebar-heading"><span class="docs-brand-icon"><i class="bi bi-book"></i></span><div><strong>Documentation</strong><small>FRIPERI KNOWLEDGE BASE</small></div></div>
+      <label class="docs-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="docs-search" placeholder="Find a guide..." aria-label="Find a guide"></label>
+      <div class="docs-nav-scroll">
+      {% for doc in documents %}
+        {% if loop.changed(doc.group) %}
+          {% if not loop.first %}</div></section>{% endif %}
+          <section class="docs-nav-group docs-topic-{{ doc.color }}"><h2><span></span>{{ doc.group }}</h2><div class="docs-nav-items">
+        {% endif %}
+        <a class="docs-nav-link" href="/admin/documentation?file={{ doc.name|urlencode }}" {% if doc.name == selected_document %}aria-current="page"{% endif %}><span>{{ doc.title }}</span>{% if doc.name == selected_document %}<i class="bi bi-chevron-right" aria-hidden="true"></i>{% endif %}</a>
+        {% if loop.last %}</div></section>{% endif %}
+      {% else %}<p>{{ t(lang, 'admin.documentation_empty') }}</p>{% endfor %}
+      <p id="docs-no-results" hidden>No matching guides.</p>
       </div>
-    </header>
-    <div class="documentation-layout">
-      <nav class="documentation-list" aria-label="{{ t(lang, 'admin.documentation') }}">
-        <h2>{{ t(lang, 'admin.documentation_contents') }}</h2>
-        {% for doc in documents %}
-          <a href="/admin/documentation?file={{ doc.name|urlencode }}" {% if doc.name == selected_document %}aria-current="page"{% endif %}>{{ doc.title }}</a>
-        {% else %}
-          <p>{{ t(lang, 'admin.documentation_empty') }}</p>
-        {% endfor %}
-      </nav>
-      <article class="documentation-article" aria-label="{{ document_title }}">
-        <div class="documentation-prose">{{ document_html|safe }}</div>
-      </article>
+    </nav>
+    {% set selected = documents|selectattr('name','equalto',selected_document)|first|default({}) %}
+    <div class="docs-main">
+      <header class="docs-header docs-topic-{{ selected.color|default('overview') }}">
+        <div class="docs-header-meta"><span class="docs-topic-label"><span></span>{{ selected.group|default('Overview') }}</span><span class="docs-source">{{ selected_document }}</span></div>
+        <h1>{{ document_title }}</h1>
+        <p>FriPeri · Local installation documentation</p>
+        {% if selected_document.startswith('ai-agent-') and selected_document in ['ai-agent-index.md','ai-agent-content.md','ai-agent-design.md','ai-agent-configuration.md','ai-agent-sdk.md','ai-agent-mcp.md'] %}
+        <a class="docs-raw-link" href="/admin/documentation/{{ selected_document|urlencode }}"><i class="bi bi-file-earmark-code"></i> View raw Markdown <i class="bi bi-arrow-up-right"></i></a>
+        {% endif %}
+      </header>
+      <div class="docs-reading-grid">
+        <article class="documentation-article docs-article" aria-label="{{ document_title }}">
+          <div class="documentation-prose">{{ document_html|safe }}</div>
+        </article>
+        <aside class="docs-toc" id="docs-toc" hidden><h2>On this page</h2><nav aria-label="On this page" id="docs-toc-links"></nav></aside>
+      </div>
     </div>
   </div>
 </main>
