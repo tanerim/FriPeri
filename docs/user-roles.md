@@ -1,5 +1,7 @@
 # Users, roles and category permissions
 
+<!-- docs-updated: 2026-12-05 -->
+
 FriPeri uses **three account roles**. The initial account created during first-run setup is an **administrator**; pre-existing accounts are migrated to administrator access, preserving their previous permissions.
 
 ## Role matrix
@@ -70,3 +72,7 @@ python -m pytest -q tests/
 ```
 
 The new `tests/test_roles.py` checks role migration, post ownership, creator category grants, visual-builder saves, account management, session revocation and editor restrictions. No GitHub Actions are used.
+
+## Agent API Credentials
+
+Only administrators issue or revoke tokens. Effective scopes are restricted by the current account role. Editor/admin tokens can create pages; creators can update their own permitted posts. Publication requires content:publish; audit:read is administrator-only. Scopes are not per-page grants. See [Agent Index](ai-agent-index.md).
