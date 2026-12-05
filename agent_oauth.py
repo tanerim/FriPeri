@@ -10,7 +10,6 @@ import hashlib
 import hmac
 import html
 import json
-import os
 import re
 import secrets
 import time
@@ -36,41 +35,76 @@ def install_schema(conn):
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         session_epoch INTEGER NOT NULL, expires_at INTEGER NOT NULL)""")
     conn.execute("CREATE INDEX IF NOT EXISTS agent_oauth_codes_expiry ON agent_oauth_codes(expires_at)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS agent_oauth_settings (
+        id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL DEFAULT 0, origin TEXT NOT NULL DEFAULT '')""")
+    conn.execute("INSERT OR IGNORE INTO agent_oauth_settings(id) VALUES(1)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS agent_oauth_clients (
+        client_id TEXT PRIMARY KEY, name TEXT NOT NULL, redirect_uris TEXT NOT NULL,
+        scopes TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1)""")
+    if "oauth_client_id" not in {r[1] for r in conn.execute("PRAGMA table_info(agent_tokens)")}:
+        conn.execute("ALTER TABLE agent_tokens ADD COLUMN oauth_client_id TEXT NOT NULL DEFAULT ''")
+        # Previous environment-configured OAuth grants have no reliable client binding.
+        conn.execute("UPDATE agent_tokens SET revoked=1 WHERE audience!=''")
+        conn.execute("DELETE FROM agent_oauth_codes")
 
 
-def config():
-    """Explicit trusted deployment config; never derive issuer from request Host."""
-    origin = os.getenv("FRIPERI_OAUTH_ORIGIN", "").strip().rstrip("/")
-    if not origin:
+
+def validate_origin(value):
+    origin=value.strip().rstrip("/")
+    p=urlsplit(origin)
+    if (p.scheme!="https" or not p.hostname or p.username or p.password or p.path
+            or p.query or p.fragment or any(c.isspace() or ord(c)<32 for c in origin)
+            or "\\" in origin or len(origin)>512):
+        raise ValueError("Enter a canonical HTTPS origin without a path")
+    try: p.port
+    except ValueError: raise ValueError("Invalid origin port")
+    return origin
+
+
+def validate_client(cid, name, redirects, scopes):
+    if not re.fullmatch(r"[A-Za-z0-9._~-]{1,128}",cid) or not name.strip() or len(name)>100:
+        raise ValueError("Invalid client ID or name")
+    if not redirects or len(redirects)>10 or not scopes<=SCOPE_NAMES or "read" not in scopes:
+        raise ValueError("Exact callback URLs and read scope are required")
+    for uri in redirects:
+        u=urlsplit(uri)
+        if (len(uri)>2048 or any(c.isspace() or ord(c)<32 for c in uri) or "\\" in uri
+                or u.scheme!="https" or not u.hostname or u.username or u.password or u.fragment):
+            raise ValueError("Only exact HTTPS callback URLs are supported")
+        try: u.port
+        except ValueError: raise ValueError("Invalid callback port")
+    return {"name":name.strip(),"redirect_uris":sorted(set(redirects)),"scopes":sorted(scopes)}
+
+
+def admin_state(conn):
+    row=conn.execute("SELECT enabled,origin FROM agent_oauth_settings WHERE id=1").fetchone()
+    clients=[]
+    for r in conn.execute("SELECT * FROM agent_oauth_clients ORDER BY name,client_id"):
+        clients.append({"client_id":r["client_id"],"name":r["name"],"enabled":bool(r["enabled"]),
+                        "redirect_uris":json.loads(r["redirect_uris"]),"scopes":json.loads(r["scopes"])})
+    return {"enabled":bool(row["enabled"]),"origin":row["origin"],"clients":clients}
+
+
+def config(conn):
+    state=admin_state(conn)
+    if not state["enabled"]:
         return None
-    p = urlsplit(origin)
-    if (p.scheme != "https" or not p.hostname or p.username or p.password or p.path
-            or p.query or p.fragment or any(c.isspace() for c in origin)):
-        raise RuntimeError("FRIPERI_OAUTH_ORIGIN must be a canonical HTTPS origin")
-    clients = json.loads(os.getenv("FRIPERI_OAUTH_CLIENTS", "{}"))
-    if not isinstance(clients, dict):
-        raise RuntimeError("FRIPERI_OAUTH_CLIENTS must be an object")
-    for cid, entry in clients.items():
-        if not isinstance(cid,str) or not cid or len(cid)>256 or not isinstance(entry,dict):
-            raise RuntimeError("Invalid OAuth client configuration")
-        redirects = entry.get("redirect_uris")
-        scopes = entry.get("scopes", ["read"])
-        if (not isinstance(redirects,list) or not redirects or not isinstance(scopes,list)
-                or any(not isinstance(v,str) or v not in SCOPE_NAMES for v in scopes)
-                or "read" not in scopes):
-            raise RuntimeError("Invalid OAuth client redirect or scope configuration")
-        for uri in redirects:
-            if not isinstance(uri,str) or len(uri)>2048 or any(c.isspace() for c in uri):
-                raise RuntimeError("Invalid redirect URI")
-            u = urlsplit(uri)
-            if u.scheme!="https" or not u.hostname or u.username or u.password or u.fragment:
-                raise RuntimeError("Only exact HTTPS redirect URIs are supported")
-    return origin, clients
+    return state["origin"],{r["client_id"]:r for r in state["clients"] if r["enabled"]}
 
 
-def resource_url():
-    cfg = config()
-    return cfg[0] + "/mcp" if cfg else None
+def resource_url(conn):
+    cfg=config(conn)
+    return cfg[0]+"/mcp" if cfg else None
+
+
+def invalidate_grants(conn, client_id=None):
+    if client_id is None:
+        conn.execute("DELETE FROM agent_oauth_codes")
+        conn.execute("UPDATE agent_tokens SET revoked=1 WHERE audience!=''")
+    else:
+        conn.execute("DELETE FROM agent_oauth_codes WHERE client_id=?",(client_id,))
+        conn.execute("UPDATE agent_tokens SET revoked=1 WHERE oauth_client_id=?",(client_id,))
+
 
 
 def digest(value):
@@ -140,7 +174,7 @@ def redirect_result(uri, state, **params):
 def create_router(*, db, actor, csrf):
     router=APIRouter()
     def enabled():
-        cfg=config()
+        with db() as conn: cfg=config(conn)
         if cfg is None: raise HTTPException(404,"OAuth is not enabled")
         return cfg
 
@@ -215,6 +249,11 @@ def create_router(*, db, actor, csrf):
         code=secrets.token_urlsafe(32)
         with db() as conn:
             conn.execute("BEGIN IMMEDIATE")
+            current=config(conn)
+            try:
+                if current is None: raise ValueError("OAuth disabled")
+                authorization_params(values,current)
+            except ValueError: return oauth_error("access_denied","Client configuration changed",403)
             user=conn.execute("SELECT role,session_epoch FROM users WHERE id=?",(account["id"],)).fetchone()
             if not user or not scopes<=ROLE_SCOPES.get(user["role"],set()):
                 return oauth_error("access_denied","Account permission changed",403)
@@ -243,6 +282,10 @@ def create_router(*, db, actor, csrf):
         from agent_api import ROLE_SCOPES, issue_token
         with db() as conn:
             conn.execute("BEGIN IMMEDIATE")
+            current=config(conn)
+            if current is None or current[0]!=cfg[0] or cid not in current[1]:
+                return oauth_error("invalid_grant","Client configuration changed")
+            client=current[1][cid]
             row=conn.execute("""SELECT c.*,u.username,u.role,u.session_epoch AS current_epoch
                 FROM agent_oauth_codes c JOIN users u ON u.id=c.user_id WHERE c.code_hash=?""",(digest(code),)).fetchone()
             if (not row or row["expires_at"]<=time.time() or row["session_epoch"]!=row["current_epoch"]
@@ -254,7 +297,7 @@ def create_router(*, db, actor, csrf):
             if not scopes<=set(client.get("scopes",["read"])) or not scopes<=ROLE_SCOPES.get(row["role"],set()):
                 return oauth_error("invalid_grant","Permissions changed")
             conn.execute("DELETE FROM agent_oauth_codes WHERE code_hash=?",(row["code_hash"],))
-            _,secret=issue_token(conn,row["username"],scopes,3600,"OAuth: "+str(client.get("name",cid))[:90],audience=row["resource"])
+            _,secret=issue_token(conn,row["username"],scopes,3600,"OAuth: "+str(client.get("name",cid))[:90],audience=row["resource"],oauth_client_id=cid)
         return JSONResponse({"access_token":secret,"token_type":"Bearer","expires_in":3600,
                              "scope":" ".join(sorted(scopes))},headers=HEADERS)
     return router
