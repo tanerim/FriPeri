@@ -471,6 +471,10 @@ def create_router(*, db, settings, post_documents, now, allowed_category, render
             orders=dict(state["page_orders"])
             groups={"custom-"+str(i) for i in existing}|{key}
             nodes=groups|{"page-"+str(i) for i in known}|{"category-"+str(r["id"]) for r in state["categories"]}|{"builtin-about","builtin-contact","builtin-login"}
+            # Deleted categories/pages/groups can leave stale hierarchy mappings.
+            # Remove only references to nonexistent nodes; preserve valid unrelated menus.
+            parents={k:v for k,v in parents.items() if k in nodes and (not v or v in groups)}
+            orders={k:v for k,v in orders.items() if k in {str(i) for i in known}}
             for pid,(sort,visible,parent) in selected.items():
                 pagekey="page-"+str(pid)
                 if parent: parents[pagekey]=key
