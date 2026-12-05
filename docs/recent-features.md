@@ -1,6 +1,8 @@
-# Recent features: administration, visual design, and protected access
+# Recent Features
 
-This page summarizes functionality introduced in FriPeri's November 2026 development cycle. It describes the current implementation rather than a future roadmap.
+<!-- docs-updated: 2026-12-05 -->
+
+This page summarizes functionality introduced in FriPeri's November–December 2026 development cycle. It describes the current implementation rather than a future roadmap.
 
 ## Administration dashboard
 
@@ -28,18 +30,18 @@ The administrator sidebar uses a compact logo with height constrained to the vie
 
 ## Controlled directory privileges
 
-**Configuration → Privileges** controls **top-level folders under `/static`**, with Public as the default. The `images` and `uploads` folders are not eligible for per-directory privilege management and remain publicly served by this mechanism. A Private folder requires a distinct directory-access account and administrator approval. This is independent of CMS login accounts.
+**Configuration → Privileges** controls **eligible top-level folders under `/user_files`**, with Public as the default. The `images` and `uploads` folders are not eligible for per-directory privilege management and remain publicly served by this mechanism. A Private folder requires a distinct directory-access account and administrator approval. This is independent of CMS login accounts.
 
 Users can register (first name, last name, email, password), request access, and sign in to view approval status. New requests start as **Pending**. Administrators can **Approve**, **Deny**, **Revoke**, or reset an account password. Revocation and password resets invalidate previously issued directory sessions. An email address supplied during registration is **not automatically verified**; administrators should confirm the applicant's identity before approving.
 
 The public access screen uses the configured **site name** followed by “Controlled Access.” Login and registration are mutually exclusive views and do not expose the protected directory name or unnecessary navigation links. Registration requires a signed form token. For browsers sending `Origin: null`, the backend accepts the request only when `Sec-Fetch-Site: same-origin` and the signed token validates. Cross-site submissions remain rejected.
 
-**Deployment is security-sensitive:** all `/static/` requests must reach FastAPI rather than bypassing authorization through a reverse-proxy file alias or CDN. Private mode also requires `PRIVILEGES_STATIC_PROXY_CONFIRMED=1` after checking the proxy. Read [the full privileges and Nginx guide](PRIVILEGES.md) before enabling Private access.
+**Deployment is security-sensitive:** protected `/user_files/` requests must pass through FastAPI. Do not serve them directly through aliases or CDN storage. The legacy `PRIVILEGES_STATIC_PROXY_CONFIRMED` setting relates to legacy static-folder handling, not the separated user-files mount. See [Directory Privileges](PRIVILEGES.md).
 
 ## External directory mappings
 
 Administrators can approve existing external directory symlinks per eligible
-static folder, with optional extension restrictions and enable/disable controls.
+user-files folder, with optional extension restrictions and enable/disable controls.
 Mappings are stored in SQLite and inherit the folder's access policy. Existing
 video links must be registered in the panel after upgrading. See
 [Privileges](PRIVILEGES.md) for deployment and security details.
@@ -60,3 +62,7 @@ The Starlette test client in the pinned application requires `httpx2`, which is 
 ## Screenshots
 
 The repository README presents screenshots of the Dashboard, Website Design, and Homepage editor under **Admin interface**.
+
+## December 2026: Shared Builder & Agent Integration
+
+Posts, Pages, About and Custom Home use the shared block editor with responsive previews, layout templates, nested grids, appearance controls and reusable media. New standalone pages can be saved as drafts before publication. Configuration → AI Agents manages scoped bearer credentials and successful mutation history. The REST API supports schema discovery, page creation, validation, preview, revision-aware saves and authorized publication. The Python SDK and generic stdio MCP bridge support draft workflows. Documentation provides categorized navigation, search, highlighted code, and authenticated raw Agent guides. See [Agent Documentation](ai-agent-index.md).
