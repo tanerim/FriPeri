@@ -1,13 +1,28 @@
-# FriPeri documentation
+# FriPeri Documentation
 
 This is the full documentation for **FriPeri**, a self-hosted personal publishing application built with FastAPI, Jinja2, and SQLite. The [repository README](../README.md) provides a short introduction and quick start; the guides below contain the complete instructions and reference material.
 
-## What's new
+## What's New
 
 - **[Recent features (November 2026)](recent-features.md)** — Dashboard metrics and charts, improved admin navigation, website design and homepage composition, private directory access, and protected video streaming.
 - **[Directory privileges and deployment security](PRIVILEGES.md)** — Approval workflow, secure static-file serving, proxy configuration, and video archive symlink rules.
 
-## Start here
+## AI & Integrations
+
+FriPeri now includes a token-authenticated Agent API, a recursive native block schema, a Python SDK and a generic stdio MCP bridge. Administrators manage credentials under **Configuration → AI Agents**.
+
+| Guide | What it covers |
+| --- | --- |
+| [Agent documentation index](ai-agent-index.md) | Authenticated on-site Markdown discovery and REST workflow |
+| [Content & page builder](ai-agent-content.md) | Native blocks, appearance, responsive layout and editor |
+| [Design & CMS design](ai-agent-design.md) | Website and category presentation |
+| [Configuration & administration](ai-agent-configuration.md) | Roles, token management and administration |
+| [Python SDK](ai-agent-sdk.md) | Programmatic draft workflows |
+| [Generic MCP integration](ai-agent-mcp.md) | Local stdio bridge and tool discovery |
+
+The Agent API supports page creation, existing post/page block updates, page previews and explicitly authorized page publication. The SDK and MCP bridge are draft-oriented. See the linked guides for scope boundaries.
+
+## Getting Started
 
 | Guide | What it covers |
 | --- | --- |
@@ -17,7 +32,7 @@ This is the full documentation for **FriPeri**, a self-hosted personal publishin
 | [Users, roles, and category permissions](user-roles.md) | Content creator, editor, administrator, category grants and post ownership |
 | [Troubleshooting](troubleshooting.md) | Login, database, uploads, backup, language, editor and deployment problems |
 
-## Operations and maintenance
+## Operations & Maintenance
 
 | Guide | What it covers |
 | --- | --- |
@@ -27,7 +42,7 @@ This is the full documentation for **FriPeri**, a self-hosted personal publishin
 | [Security policy](../SECURITY.md) | Private vulnerability reporting, supported versions, security measures |
 | [Dependency security review](dependency-security.md) | Package version advisories and verification requirements |
 
-## Developer reference
+## Developer Reference
 
 | Guide | What it covers |
 | --- | --- |
@@ -38,7 +53,7 @@ This is the full documentation for **FriPeri**, a self-hosted personal publishin
 | [SQLite data model](data-model.md) | Tables, persistence and database lifecycle |
 | [Contributing and support](support.md) | Issue reports, contribution practices and sensitive reports |
 
-## Licenses and other references
+## Licenses & References
 
 - [Project MIT License](../LICENSE)
 - [Third-party components and asset notices](../THIRD_PARTY_NOTICES.md)
