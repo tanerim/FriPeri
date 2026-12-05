@@ -252,6 +252,64 @@ def create_router(*, db, settings, post_documents, now, allowed_category, render
             if not row: raise HTTPException(404,"Page not found")
             state={"title":row["title"],"slug":row["slug"],"documents":json.loads(row["documents_json"]),"published":bool(row["published"]),"show_in_menu":bool(row["show_in_menu"])}
             return response({"id":identifier,**state,"revision":revision(state)})
+    @router.post("/pages/{identifier}/metadata")
+    async def update_page(identifier: int, request: Request):
+        return await manage_page(identifier, request, False)
+
+    @router.post("/pages/{identifier}/delete")
+    async def delete_page(identifier: int, request: Request):
+        return await manage_page(identifier, request, True)
+
+    async def manage_page(identifier, request, deleting):
+        from navigation import menu_mapping
+        value=await body(request)
+        permitted={"revision","dry_run","confirm"} | (set() if deleting else {"title","slug"})
+        if set(value)-permitted: raise HTTPException(400,"Unknown page argument")
+        dry=value.get("dry_run",True)
+        if type(dry) is not bool or (not dry and value.get("confirm") is not True):
+            raise HTTPException(400,"Explicit confirmation required for live changes")
+        def protected(slug):
+            return any(x in slug.casefold() for x in ("privacy","account-deletion","account_deletion"))
+        with db() as conn:
+            conn.execute("BEGIN" if dry else "BEGIN IMMEDIATE")
+            a=authenticate(conn,request,"content:write")
+            authenticate(conn,request,"content:publish")
+            authenticate(conn,request,"menu:write")
+            if a["role"]!="admin": raise HTTPException(403,"Administrator required")
+            row=conn.execute("SELECT * FROM custom_pages WHERE id=?",(identifier,)).fetchone()
+            if not row: raise HTTPException(404,"Page not found")
+            state={"title":row["title"],"slug":row["slug"],"documents":json.loads(row["documents_json"]),"published":bool(row["published"]),"show_in_menu":bool(row["show_in_menu"])}
+            before=revision(state)
+            if value.get("revision")!=before: raise HTTPException(409,"Revision conflict; reload page state")
+            if protected(row["slug"]): raise HTTPException(403,"Protected policy page")
+            old_url="/pages/"+row["slug"]
+            refs=[dict(r) for r in conn.execute("SELECT id,label_en,url FROM custom_menu_items WHERE url=?",(old_url,))]
+            if deleting:
+                if refs: raise HTTPException(409,{"message":"Repoint menu group links before deleting this page","groups":refs})
+                cfg=settings(conn)
+                parents=menu_mapping(cfg,"menu_parents_json")
+                orders=menu_mapping(cfg,"menu_page_orders_json")
+                parents.pop("page-"+str(identifier),None)
+                orders.pop(str(identifier),None)
+                if not dry:
+                    conn.execute("DELETE FROM custom_pages WHERE id=?",(identifier,))
+                    conn.executemany("INSERT INTO site_settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",[(k,json.dumps(v,ensure_ascii=False),now()) for k,v in (("menu_parents_json",parents),("menu_page_orders_json",orders))])
+                    audit_change(conn,a,"delete_page","page:"+str(identifier),before,"")
+                return response({"id":identifier,"deleted":not dry,"persisted":not dry,"revision":before})
+            title,slug=value.get("title"),value.get("slug")
+            if not isinstance(title,str) or not title.strip() or len(title)>200 or not isinstance(slug,str) or len(slug)>80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",slug):
+                raise HTTPException(400,"Provide title and explicit lowercase slug")
+            if protected(slug): raise HTTPException(403,"Protected policy slug")
+            if conn.execute("SELECT 1 FROM custom_pages WHERE slug=? AND id!=?",(slug,identifier)).fetchone():
+                raise HTTPException(409,"SLUG_EXISTS")
+            state.update(title=title.strip(),slug=slug)
+            after=revision(state)
+            if not dry:
+                conn.execute("UPDATE custom_pages SET title=?,slug=?,updated_at=? WHERE id=?",(title.strip(),slug,now(),identifier))
+                conn.execute("UPDATE custom_menu_items SET url=? WHERE url=?",("/pages/"+slug,old_url))
+                audit_change(conn,a,"update_page","page:"+str(identifier),before,after)
+            return response({"id":identifier,"title":state["title"],"slug":slug,"url":"/pages/"+slug,"menu_groups":refs,"revision":after,"persisted":not dry})
+
     @router.post("/pages/{identifier}/preview")
     async def preview_page(identifier: int, language: str, request: Request):
         value=await body(request)
