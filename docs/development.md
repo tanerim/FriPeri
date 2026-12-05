@@ -1,4 +1,6 @@
-## Development
+# Development
+
+<!-- docs-updated: 2026-12-05 -->
 
 ### Repository Layout
 
@@ -7,6 +9,10 @@
 | `main.py` | Application routes, authentication, public rendering, and admin handlers. |
 | `initialization.py` | Database initialization, schema updates, and credential hashing. |
 | `custom_home.py` | Shared block validation, HTML filtering, media URLs, and starter documents. |
+| `agent_api.py`, `agent_schema.py` | Scoped API and native authoring schema. |
+| `agent_admin.py`, `agent_tokens.py` | Token management UI and local CLI. |
+| `friperi.py`, `friperi_mcp.py` | Python SDK and stdio MCP bridge. |
+| `documentation.py` | Local Markdown rendering and metadata. |
 | `navigation.py` | Menu hierarchy validation and public navigation trees. |
 | `localization.py` | Language metadata, UI translations, and content fallback. |
 | `language_migration.py` | Language schema migration and secondary-language archives. |
@@ -75,3 +81,5 @@ Before releases, consult [third-party notices](../THIRD_PARTY_NOTICES.md). The o
 ---
 
 [Documentation index](index.md) · [Project README](../README.md)
+
+When changing routes, regenerate the [HTTP Route Reference](http-routes.md). When changing the builder or Agent API, update the relevant [Agent guides](ai-agent-index.md) and their explicit editorial dates. Run local tests; do not run GitHub Actions.
