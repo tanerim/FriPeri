@@ -2,6 +2,9 @@
 import hmac
 import json
 import time
+from io import BytesIO
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
 from datetime import datetime, timezone
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -41,6 +44,25 @@ def create_admin_router(*, db, actor, csrf, render):
         account=administrator(request)
         if not account: return Response(status_code=403)
         return page(request,account)
+    @router.get("/skill/download")
+    def download_skill(request: Request):
+        if not administrator(request):
+            return Response(status_code=403)
+        root = Path(__file__).resolve().parent / "skills" / "friperi-designer"
+        # Package only explicitly reviewed public skill sources, never runtime files.
+        files = ("SKILL.md", "README.md")
+        if any(not (root / name).is_file() or (root / name).is_symlink()
+               or (root / name).resolve().parent != root.resolve() for name in files):
+            return Response("Skill package unavailable", status_code=503)
+        archive = BytesIO()
+        with ZipFile(archive, "w", compression=ZIP_DEFLATED) as z:
+            for name in files:
+                z.writestr("friperi-designer/" + name, (root / name).read_bytes())
+        return Response(archive.getvalue(), media_type="application/zip", headers={
+            "Content-Disposition": 'attachment; filename="friperi-designer.zip"',
+            "Cache-Control": "no-store, private",
+            "X-Content-Type-Options": "nosniff",
+        })
     @router.post("/issue")
     async def issue(request: Request):
         account=administrator(request)
