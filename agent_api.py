@@ -33,6 +33,12 @@ def install_schema(conn):
         id INTEGER PRIMARY KEY AUTOINCREMENT, token_id TEXT NOT NULL, user_id INTEGER NOT NULL,
         action TEXT NOT NULL, target TEXT NOT NULL, before_revision TEXT NOT NULL,
         after_revision TEXT NOT NULL, created_at INTEGER NOT NULL)""")
+    if "agent_label" not in {row[1] for row in conn.execute("PRAGMA table_info(agent_audit)")}:
+        conn.execute("ALTER TABLE agent_audit ADD COLUMN agent_label TEXT NOT NULL DEFAULT ''")
+    conn.execute("""UPDATE agent_audit SET agent_label=COALESCE(
+        (SELECT label FROM agent_tokens WHERE id=agent_audit.token_id),'')
+        WHERE agent_label='' AND EXISTS(SELECT 1 FROM agent_tokens WHERE id=agent_audit.token_id AND label!='')""")
+
 
 def digest(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
