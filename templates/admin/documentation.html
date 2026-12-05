@@ -26,7 +26,7 @@
       <header class="docs-header docs-topic-{{ selected.color|default('overview') }}">
         <div class="docs-header-meta"><span class="docs-topic-label"><span></span>{{ selected.group|default('Overview') }}</span><span class="docs-source">{{ selected_document }}</span></div>
         <h1>{{ document_title }}</h1>
-        <p>FriPeri · Local installation documentation</p>
+        <p>FriPeri · Local installation documentation {% if selected.updated %}· Last updated: <time datetime="{{ selected.updated }}">{{ selected.updated }}</time>{% else %}· Last updated: Not recorded{% endif %}</p>
         {% if selected_document.startswith('ai-agent-') and selected_document in ['ai-agent-index.md','ai-agent-content.md','ai-agent-design.md','ai-agent-configuration.md','ai-agent-sdk.md','ai-agent-mcp.md'] %}
         <a class="docs-raw-link" href="/admin/documentation/{{ selected_document|urlencode }}"><i class="bi bi-file-earmark-code"></i> View raw Markdown <i class="bi bi-arrow-up-right"></i></a>
         {% endif %}
