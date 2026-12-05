@@ -1,5 +1,7 @@
 # Application Architecture
 
+<!-- docs-updated: 2026-12-05 -->
+
 ## Structure
 
 FriPeri is a Python FastAPI application with server-rendered Jinja2 templates, browser-side JavaScript and CSS, and a local SQLite database. A basic deployment requires neither a separate database server nor an external SMTP service.
