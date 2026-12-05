@@ -1,5 +1,7 @@
 # FriPeri AI Agent Guide 04 — Python SDK
 
+<!-- docs-updated: 2026-12-05 -->
+
 ## Purpose
 The dependency-free `friperi.py` client lets Python agents operate FriPeri through its HTTPS JSON API. No browser, password, cookies, editor token, or HTML form discovery is required. The SDK is intentionally draft-oriented; it has no publish method.
 
@@ -169,3 +171,5 @@ save_draft reads the current document, checks publication state and the caller's
 Return page ID, slug, actual persisted state, revision, validation and preview status, local preview path, and limitations. Do not report a public URL as live for an unpublished page. Human reviewers publish through FriPeri's admin UI. Revoke the token when the task ends, and unset FRIPERI_TOKEN in the local shell.
 
 The SDK does not provide per-page grants, global design editing, configuration changes, deletion, media upload, SVG generation or publication. For those capabilities do not improvise endpoints. Use the administrator-approved workflow. See [Generic MCP integration](ai-agent-mcp.md) for tool-based hosts.
+
+For explicitly authorized publication, use the REST workflow in the [Agent Documentation Index](ai-agent-index.md); the current SDK and MCP bridge do not expose a publish method. Never confuse the whole-page revision with the language-document revision.
