@@ -100,7 +100,7 @@ def create_router(db):
         # Origin-bearing browser requests are not supported; native MCP hosts use HTTPS bearer auth.
         if request.headers.get("origin"):
             raise HTTPException(403,"Browser Origin not permitted")
-        resource=resource_url()
+        with db() as conn: resource=resource_url(conn)
         if resource:
             request.scope["friperi_oauth_audience"]=resource
         try:
