@@ -1480,7 +1480,7 @@ async def enforce_roles(request: Request, call_next):
     if role == "admin":
         return await call_next(request)
     method = request.method
-    allowed = path in ("/admin", "/admin/documentation", "/admin/media/picker") and method in ("GET", "HEAD")
+    allowed = (path in ("/admin", "/admin/documentation", "/admin/media/picker") or path in {"/admin/documentation/" + name for name in AGENT_DOCUMENT_FILES}) and method in ("GET", "HEAD")
     if path.startswith("/admin/posts"):
         allowed = method in ("GET", "HEAD", "POST") and not (
             role == "cc" and path.endswith("/delete"))
@@ -1507,6 +1507,34 @@ async def enforce_roles(request: Request, call_next):
     if not allowed:
         return Response("Forbidden: insufficient permissions", status_code=403)
     return await call_next(request)
+
+
+AGENT_DOCUMENT_FILES = frozenset({
+    "ai-agent-content.md", "ai-agent-design.md", "ai-agent-configuration.md",
+    "ai-agent-sdk.md", "ai-agent-mcp.md", "ai-agent-index.md",
+})
+
+
+@app.get("/admin/documentation/{filename}", include_in_schema=False)
+def agent_documentation_markdown(filename: str, request: Request) -> Response:
+    """Serve only explicitly approved guides, with session or scoped bearer authentication."""
+    from agent_api import authenticate
+    if filename not in AGENT_DOCUMENT_FILES:
+        return Response(status_code=404)
+    if request.headers.get("authorization"):
+        with get_db() as conn:
+            authenticate(conn, request, "read")
+    elif not require_user(request):
+        return Response(status_code=401, headers={"WWW-Authenticate": "Bearer"})
+    root = (BASE_DIR / "docs").resolve()
+    path = root / filename
+    if path.is_symlink() or not path.is_file() or path.resolve().parent != root:
+        return Response(status_code=404)
+    return Response(path.read_text(encoding="utf-8"), media_type="text/markdown",
+                    headers={"Cache-Control": "no-store, private",
+                             "X-Content-Type-Options": "nosniff",
+                             "Referrer-Policy": "no-referrer",
+                             "Vary": "Authorization, Cookie"})
 
 
 @app.get("/admin/documentation", response_class=HTMLResponse)
