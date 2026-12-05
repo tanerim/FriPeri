@@ -1,5 +1,7 @@
 # FriPeri AI Agent Guide 05 — Generic MCP Integration
 
+<!-- docs-updated: 2026-12-05 -->
+
 ## 1. Architecture and scope
 
 FriPeri provides a model- and framework-independent Model Context Protocol (MCP) bridge in `friperi_mcp.py`. The host launches this Python process locally, communicates using newline-delimited JSON-RPC 2.0 over stdin/stdout, and the bridge makes authenticated HTTPS requests to the FriPeri Agent API.
@@ -223,3 +225,5 @@ The bridge uses a 30-second HTTP timeout, rejects redirects and caps the API res
 Revoke tokens from Configuration → AI Agents after the task. Review the latest successful content mutations in Agent Activity Log. The bridge has no automatic retry, remote MCP endpoint, publication tool, page-specific permission model, global design mutation, configuration mutation, media upload or SVG generation tool. Use separate least-privilege credentials for each agent. Follow the actual host documentation for registration; this guide deliberately does not assume a particular model, provider or agent runtime.
 
 See [Python SDK](ai-agent-sdk.md), [Content](ai-agent-content.md), [Design](ai-agent-design.md) and [Configuration](ai-agent-configuration.md).
+
+For explicitly authorized publication, use the REST workflow in the [Agent Documentation Index](ai-agent-index.md); the current SDK and MCP bridge do not expose a publish method. Never confuse the whole-page revision with the language-document revision.
