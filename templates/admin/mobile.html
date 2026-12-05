@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FriPeri Mobile Admin</title>
+<link rel="stylesheet" href="{{ static_url('mobile-admin.css') }}">
+</head>
+<body>
+<header class="mobile-header"><a href="/admin/mobile"><img src="{{ static_url('images/FriPeri_Logo.png') }}" alt="FriPeri"> <strong>FriPeri</strong></a><a href="/" class="site-link">Visit site ↗</a></header>
+<main id="main">
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p class="notice" role="status">Post saved successfully.</p>{% endif %}
+{% if tab == 'new' %}
+<h1>New post</h1><p class="muted">Write and publish without the Page Builder.</p>
+<form method="post" action="/admin/mobile/new" enctype="multipart/form-data" class="panel form">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="creation_key" value="{{ creation_key }}">
+<label>Title<input required name="title" maxlength="160" value="{{ values.title|default('') }}"></label>
+<label>Category<select name="category_id" required><option value="">Select category</option>{% for c in categories %}<option value="{{ c.id }}" {% if values.category_id|default('')|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+<label>Excerpt <small>Optional</small><textarea name="excerpt" maxlength="260" rows="2">{{ values.excerpt|default('') }}</textarea></label>
+<label>Post content<textarea required name="body" rows="9" maxlength="100000">{{ values.body|default('') }}</textarea></label>
+<label>Cover image <small>Optional</small><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+<label>Tags <small>Comma separated</small><input name="tags" maxlength="500" value="{{ values.tags|default('') }}"></label>
+<div class="actions"><button name="status" value="draft" class="secondary">Save draft</button><button name="status" value="published">Publish post</button></div>
+</form>
+{% elif tab == 'settings' %}
+<h1>Settings &amp; tools</h1><p class="muted">Manage your site without design tools.</p>
+<div class="panel"><strong>{{ user }}</strong><p class="muted">{{ account_role }}</p><a class="item" href="/logout">Log out <span>↗</span></a></div>
+<div class="panel links">
+{% for link in links %}<a class="item" href="{{ link[1] }}">{{ link[0] }} <span>›</span></a>{% endfor %}
+</div>
+<p class="muted">Advanced settings open the existing administrative forms. Page design remains available only in the desktop workspace.</p>
+<a class="secondary button" href="/admin?desktop=1">Desktop workspace ↗</a>
+{% else %}
+<h1>Posts</h1><p class="muted">Create and manage your content.</p>
+<a class="button primary" href="/admin/mobile/new">＋ New post</a>
+<div class="stats"><div><strong>{{ counts.total }}</strong><small>Posts</small></div><div><strong>{{ counts.published }}</strong><small>Published</small></div><div><strong>{{ counts.draft }}</strong><small>Drafts</small></div></div>
+{% for post in posts %}<article class="panel post"><div class="post-meta"><span class="status {{ post.status }}">{{ post.status }}</span><span>{{ post.category_name or 'Uncategorized' }}</span></div><h2>{{ post.title }}</h2><p class="muted">{{ post.updated_at }}</p><div class="actions">{% if post.status == 'published' %}<a class="secondary button" href="/posts/{{ post.slug }}">View post ↗</a>{% else %}<form method="post" action="/admin/mobile/posts/{{ post.id }}/publish"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="updated_at" value="{{ post.updated_at }}"><button>Publish</button></form>{% endif %}</div></article>{% else %}<div class="panel empty">No posts yet. Create your first post.</div>{% endfor %}
+<div class="actions">{% if offset > 0 %}<a class="secondary button" href="/admin/mobile?offset={{ [offset-25,0]|max }}">Previous</a>{% endif %}{% if more %}<a class="secondary button" href="/admin/mobile?offset={{ offset+25 }}">Next</a>{% endif %}</div>
+{% endif %}
+</main>
+<nav class="bottom-nav" aria-label="Mobile administration"><a href="/admin/mobile" {% if tab == 'posts' %}aria-current="page"{% endif %}><span aria-hidden="true">▤</span>Posts</a><a href="/admin/mobile/new" {% if tab == 'new' %}aria-current="page"{% endif %}><span aria-hidden="true">＋</span>New post</a><a href="/admin/mobile/settings" {% if tab == 'settings' %}aria-current="page"{% endif %}><span aria-hidden="true">⚙</span>Settings</a></nav>
+</body></html>
