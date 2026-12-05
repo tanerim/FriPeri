@@ -230,4 +230,26 @@ For explicitly authorized publication, use the REST workflow in the [Agent Docum
 
 ## Remote MCP transport
 
-For clients supporting Streamable HTTP with a custom bearer Authorization header, connect to https://your-site.example/mcp. Inject the token through the host's secure credential configuration. The adapter is stateless and returns JSON responses; it supports initialize, tools/list, tools/call, ping and notifications. It does not implement OAuth or SSE. Native clients must omit Origin. A client requiring OAuth or a browser-origin connection will not work with this initial adapter. Discover its expanded tool list at runtime, including page publication, website documents, global palette, category design and media listing. Existing scope restrictions apply; live changes require explicit authorization and confirmation. Run read-only initialization and context checks before allowing mutations. Compatibility has not yet been tested against individual hosts.
+For clients supporting Streamable HTTP with a custom bearer Authorization header, connect to https://your-site.example/mcp. Inject the token through the host's secure credential configuration. The adapter is stateless and returns JSON responses; it supports initialize, tools/list, tools/call, ping and notifications. It does not implement SSE; optional OAuth authorization-code support is described below. Native clients must omit Origin. Clients requiring browser-origin requests remain unsupported. OAuth requires explicit server configuration and a pre-registered public client. Discover its expanded tool list at runtime, including page publication, website documents, global palette, category design and media listing. Existing scope restrictions apply; live changes require explicit authorization and confirmation. Run read-only initialization and context checks before allowing mutations. Compatibility has not yet been tested against individual hosts.
+
+## Optional OAuth Authorization Code + PKCE
+
+This initial OAuth layer is disabled unless FRIPERI_OAUTH_ORIGIN is configured. It uses existing FriPeri accounts, consent and the existing hashed token store. It is intended for testing with pre-registered public clients. It is not a certified general-purpose OAuth provider. For production distribution, prefer a mature identity provider or independently audited authorization implementation.
+
+Set these server-side environment variables using the actual callback and client ID from the target host's configuration. Do not copy the example callback into a real registration:
+
+```dotenv
+FRIPERI_OAUTH_ORIGIN=https://cms.example.com
+FRIPERI_OAUTH_CLIENTS='{"my-agent":{"name":"My Agent","redirect_uris":["https://client.example.com/callback"],"scopes":["read","validate"]}}'
+```
+
+Restart after updating and backing up the database. Startup migration adds audience to agent_tokens and creates agent_oauth_codes. Manual credentials are unaffected. Metadata: GET /.well-known/oauth-protected-resource/mcp and GET /.well-known/oauth-authorization-server. Authorization: GET /oauth/authorize; sign in to FriPeri in a separate tab if required, return and reload, then review consent. Token exchange: POST /oauth/token, application/x-www-form-urlencoded, grant_type=authorization_code, client_id, code, redirect_uri, code_verifier and exact resource (origin + /mcp). PKCE S256 is mandatory. The callback must match a registered HTTPS URI exactly. Codes expire after 120 seconds and can be exchanged once; access tokens expire after one hour, are MCP-audience bound, and can be revoked in AI Agents. No refresh tokens, dynamic client registration, client metadata document registration, or confidential-client authentication are implemented. Do not advertise these features. Reconnect when the access token expires.
+
+For read-only testing authorize read and validate only. Add mutation scopes explicitly when needed. An OAuth grant does not override role restrictions or publication confirmation.
+
+Local tests:
+```bash
+python -m pytest -q tests/test_agent_api.py tests/test_agent_oauth.py
+```
+
+Verify discovery, authorization, consent, token exchange, MCP tool calls and revocation on a disposable deployment before connecting a production site. ChatGPT and Claude host compatibility has not been verified.
