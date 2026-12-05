@@ -1,14 +1,13 @@
-# HTTP route reference
+# HTTP Route Reference
 
-**Generated from:** `main.py`, main branch, 2026-11-21. This is a source-derived route inventory, not an OpenAPI contract or guarantee of public access.
+Source-derived inventory of explicit HTTP route decorators in `main.py`, `agent_api.py`, `agent_admin.py` and `privileges.py`. Reviewed 2026-12-05. Paths include router prefixes; query parameters and request/response contracts are documented separately. Authorization is determined by handlers and middleware, not by presence in this table.
 
-## Public and account routes
+## Public, Setup & Account Routes
 
 | Method | Route |
 | --- | --- |
-| `API_ROUTE` | `/static/images/friperi-section-{digest}.svg` |
-| `API_ROUTE` | `/sitemap.xml` |
-| `GET` | `/app-ads.txt` |
+| `GET, HEAD` | `/static/images/friperi-section-{digest}.svg` |
+| `GET, HEAD` | `/sitemap.xml` |
 | `GET` | `/` |
 | `HEAD` | `/` |
 | `GET` | `/category/{slug}` |
@@ -23,19 +22,26 @@
 | `GET` | `/pages/{slug}` |
 | `GET` | `/health` |
 | `GET` | `/favicon.ico` |
+| `POST` | `/first-run/storage` |
 | `GET` | `/first-run` |
 | `POST` | `/first-run` |
+| `GET, HEAD` | `/{root_name}` |
 
-## Administrative routes
+## Administrative Routes
 
 | Method | Route |
 | --- | --- |
 | `GET` | `/admin/messages` |
+| `POST` | `/admin/messages/{message_id}/delete` |
+| `POST` | `/admin/messages/{message_id}/spam` |
+| `POST` | `/admin/messages/unblock` |
 | `GET` | `/admin/backup` |
 | `POST` | `/admin/backup/create` |
 | `POST` | `/admin/backup/upload` |
 | `POST` | `/admin/backup/restore/{backup_name}` |
 | `GET` | `/admin/backup/download/{backup_name}` |
+| `GET` | `/admin/documentation/{filename}` |
+| `GET` | `/admin/documentation` |
 | `GET` | `/admin` |
 | `GET` | `/admin/posts` |
 | `GET` | `/admin/posts/new` |
@@ -45,13 +51,18 @@
 | `POST` | `/admin/posts/{post_id}/delete` |
 | `GET` | `/admin/categories` |
 | `POST` | `/admin/categories` |
+| `GET` | `/admin/categories/{category_id:int}/edit` |
+| `POST` | `/admin/categories/{category_id:int}/edit` |
 | `POST` | `/admin/categories/{category_id}/delete` |
 | `GET` | `/admin/menu` |
 | `POST` | `/admin/menu` |
 | `GET` | `/admin/settings` |
 | `POST` | `/admin/settings` |
 | `POST` | `/admin/settings/sitemap` |
+| `GET` | `/admin/cms-design` |
+| `POST` | `/admin/cms-design` |
 | `GET` | `/admin/design` |
+| `POST` | `/admin/design/navbar-logo` |
 | `GET` | `/admin/homepage` |
 | `POST` | `/admin/design` |
 | `POST` | `/admin/homepage` |
@@ -81,16 +92,69 @@
 | `POST` | `/admin/social-links` |
 | `GET` | `/admin/language` |
 | `POST` | `/admin/language` |
+| `GET` | `/admin/users` |
+| `POST` | `/admin/users` |
+| `POST` | `/admin/users/{account_id:int}/categories` |
+| `POST` | `/admin/users/{account_id:int}` |
+| `POST` | `/admin/users/{account_id:int}/delete` |
+| `GET` | `/admin/media/picker` |
+| `GET` | `/admin/media` |
+| `POST` | `/admin/media/upload` |
+| `GET` | `/admin/root-files` |
+| `POST` | `/admin/root-files` |
 
-## Route categories
+## Agent REST API
 
-- Publishing: `/`, `/posts/{slug}`, `/category/{slug}`, `/pages/{slug}`, `/about`.
-- Contact: `GET /contact` and `POST /contact`; submitted messages are stored in SQLite.
-- Authentication and initial setup: `/login`, `/logout`, `/first-run`.
-- Administrator: `/admin` and subordinate forms, upload endpoints, editors and previews.
-- Backups: `/admin/backup/*`; treat these as sensitive operations.
-- Service endpoints: `/health`, `/sitemap.xml`, `/app-ads.txt`, favicon and generated SVG.
+| Method | Route |
+| --- | --- |
+| `GET` | `/api/agent/v1/schema` |
+| `GET` | `/api/agent/v1/schema/document` |
+| `GET` | `/api/agent/v1/context` |
+| `GET` | `/api/agent/v1/documents/{kind}` |
+| `GET` | `/api/agent/v1/documents/{kind}/{identifier}` |
+| `POST` | `/api/agent/v1/validate` |
+| `POST` | `/api/agent/v1/documents/{kind}/{identifier}` |
+| `POST` | `/api/agent/v1/pages` |
+| `POST` | `/api/agent/v1/pages/{identifier}/publish` |
+| `GET` | `/api/agent/v1/pages/{identifier}` |
+| `POST` | `/api/agent/v1/pages/{identifier}/preview` |
+| `GET` | `/api/agent/v1/audit` |
 
-**Security note:** The table is grouped by URL prefix only. Authorization, CSRF, HTTP responses, payload validation and access restrictions must be reviewed in each route handler; no entry should be presumed accessible without authentication.
+## Agent Credential Administration
 
-See [architecture](architecture.md), [user guide](user-guide.md), and [security policy](../SECURITY.md).
+| Method | Route |
+| --- | --- |
+| `GET` | `/admin/ai-agents` |
+| `POST` | `/admin/ai-agents/issue` |
+| `POST` | `/admin/ai-agents/{token_id}/revoke` |
+
+## Protected Directory Access & Administration
+
+| Method | Route |
+| --- | --- |
+| `GET` | `/access/{folder}` |
+| `POST` | `/access/{folder}/register` |
+| `POST` | `/access/{folder}/login` |
+| `POST` | `/access/{folder}/request` |
+| `POST` | `/access/logout` |
+| `GET` | `/admin/privileges` |
+| `POST` | `/admin/privileges/security` |
+| `POST` | `/admin/privileges/create` |
+| `POST` | `/admin/privileges/{folder}/mode` |
+| `GET` | `/admin/privileges/{folder}/files` |
+| `POST` | `/admin/privileges/{folder}/files` |
+| `POST` | `/admin/privileges/{folder}/mapping` |
+| `POST` | `/admin/privileges/{folder}/{account_id}/{action}` |
+
+## Static Mounts & Framework Routes
+
+- `/static`: system static assets and uploads, subject to the static handler's restrictions.
+- `/user_files`: protected directory mount with independent access checks.
+- `/{root_name}`: only explicitly published, permitted root files.
+- FastAPI-generated OpenAPI/documentation routes, if enabled by the application configuration, are not application-owned route decorators.
+
+## Agent Authorization
+
+Use `Authorization: Bearer <token>` on the same HTTPS origin. `read` covers context, capabilities, recursive document schema and permitted content reads. `validate` covers validation and page preview. `content:write` covers page creation and document replacement; published targets additionally require `content:publish`. Standalone publication requires `content:publish`, explicit confirmation and the current whole-page revision. `audit:read` is administrator-only. The Agent admin routes require an administrator browser session and mutation CSRF checks. Raw allowlisted guides at `/admin/documentation/{filename}` accept read-scoped bearer credentials or a valid admin-area session.
+
+See [Agent Documentation Index](ai-agent-index.md) for payloads and the full workflow. Browser form routes are internal UI contracts. Do not bypass CSRF, role restrictions or revision checks.
