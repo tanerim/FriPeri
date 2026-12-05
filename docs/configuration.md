@@ -1,4 +1,6 @@
-## Configuration and Data Storage
+# Configuration and Data Storage
+
+<!-- docs-updated: 2026-12-05 -->
 
 Normal content and design configuration belongs in the admin panel. Deployment paths and cookie names can be supplied through environment variables or a `.env` file in the project root.
 
@@ -6,6 +8,8 @@ Normal content and design configuration belongs in the admin panel. Deployment p
 | --- | --- | --- |
 | `SITE_DB_PATH` | `db/site.db` | SQLite database location. |
 | `SITE_STATIC_DIR` | `static` | Directory served at `/static`. |
+| `SITE_USER_FILES_DIR` | `user_files` | Separate protected user-files storage. |
+| `SITE_ROOT_FILES_DIR` | `root_files` | Explicitly published root-file storage. |
 | `SITE_TEMPLATES_DIR` | `templates` | Jinja2 template directory. |
 | `SITE_UPLOAD_DIR` | `static/uploads` | Destination for uploaded files. |
 | `SESSION_COOKIE_NAME` | `site_session` | Administrator session cookie name. |
@@ -55,3 +59,7 @@ Uploaded URLs use `/static/uploads/<filename>`. If you override storage location
 ---
 
 [Documentation index](index.md) · [Project README](../README.md)
+
+## Agent Credentials
+
+Administrators issue scoped tokens in Configuration → AI Agents. Tokens are associated with existing accounts, stored as hashes, and invalidated by expiration, revocation or account security changes. Use separate short-lived credentials for each agent. The client-side environment variables FRIPERI_URL and FRIPERI_TOKEN are not server configuration settings. See [Agent Integration](ai-agent-index.md).
