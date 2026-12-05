@@ -99,3 +99,7 @@ FriPeri source code is released under the [MIT License](LICENSE).
 Copyright © 2026 **Taner Sezer — NextNLP**.
 
 For third-party licenses and attribution, see the [licenses directory](licenses/).
+
+## Universal AI Agent Skill
+
+[FriPeri Designer](skills/friperi-designer/SKILL.md) follows the open Agent Skills standard. Install the same canonical skill in compatible ChatGPT, Claude, Gemini CLI, Hermes, Codex and other hosts; see the [installation guide](skills/friperi-designer/README.md). Administrators can download the ZIP from Configuration → AI Agents. Each agent needs its own authorized HTTPS/REST or configured MCP connection; the skill contains no credentials. The current MCP bridge uses local stdio.
