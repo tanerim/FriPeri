@@ -12,10 +12,10 @@ from category_design import CHOICES, DEFAULTS
 from localization import content_languages
 from agent_schema import document_schema
 
-SCOPES = {"read", "validate", "content:write", "content:publish", "audit:read"}
+SCOPES = {"read", "validate", "content:write", "content:publish", "audit:read", "website:write", "design:write", "media:read"}
 ROLE_SCOPES = {
-    "admin": SCOPES, "editor": SCOPES - {"audit:read"},
-    "cc": SCOPES - {"audit:read"},
+    "admin": SCOPES, "editor": SCOPES - {"audit:read", "design:write"},
+    "cc": SCOPES - {"audit:read", "website:write", "design:write", "media:read"},
 }
 
 def install_schema(conn):
@@ -52,12 +52,13 @@ def issue_token(conn, username, scopes, lifetime=86400, label=''):
 
 def authenticate(conn, request, scope):
     header = request.headers.get("authorization", "")
-    if not header.startswith("Bearer fp_") or len(header) > 200:
+    scheme, _, credential = header.partition(" ")
+    if scheme.lower() != "bearer" or not re.fullmatch(r"fp_[A-Za-z0-9_-]{64}", credential) or len(header) > 200:
         raise HTTPException(401, "Bearer token required", headers={"WWW-Authenticate":"Bearer"})
     row = conn.execute("""SELECT t.*,u.role,u.session_epoch AS current_epoch
-        FROM agent_tokens t JOIN users u ON u.id=t.user_id WHERE t.secret_hash=?""", (digest(header[7:]),)).fetchone()
+        FROM agent_tokens t JOIN users u ON u.id=t.user_id WHERE t.secret_hash=?""", (digest(credential),)).fetchone()
     if not row or row["revoked"] or row["expires_at"] <= time.time() or row["session_epoch"] != row["current_epoch"]:
-        raise HTTPException(401, "Expired or invalid token")
+        raise HTTPException(401, "Expired or invalid token", headers={"WWW-Authenticate":"Bearer error=\"invalid_token\""})
     scopes = set(json.loads(row["scopes"])) & ROLE_SCOPES.get(row["role"], set())
     if scope not in scopes:
         raise HTTPException(403, "Scope not granted")
