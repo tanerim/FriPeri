@@ -1481,7 +1481,9 @@ async def enforce_roles(request: Request, call_next):
         return await call_next(request)
     method = request.method
     allowed = (path in ("/admin", "/admin/documentation", "/admin/media/picker") or path in {"/admin/documentation/" + name for name in AGENT_DOCUMENT_FILES}) and method in ("GET", "HEAD")
-    if path.startswith("/admin/posts"):
+    if path in {"/admin/mobile","/admin/mobile/settings","/admin/mobile/new"} or re.fullmatch(r"/admin/mobile/posts/[0-9]{1,18}/publish",path):
+        allowed = method in ("GET","HEAD","POST")
+    elif path.startswith("/admin/posts"):
         allowed = method in ("GET", "HEAD", "POST") and not (
             role == "cc" and path.endswith("/delete"))
         match = re.fullmatch(r"/admin/posts/([0-9]{1,18})/(?:edit(?:/preview|/upload)?|delete)", path)
@@ -1777,6 +1779,104 @@ def post_form_response(
         status_code=status_code,
     )
 
+
+def mobile_admin_response(request, account, tab="posts", *, error="", values=None, creation_key=None, status_code=200, offset=0):
+    with get_db() as conn:
+        where=""
+        params=()
+        if account["role"]=="cc":
+            where=" WHERE p.author_id=? AND EXISTS (SELECT 1 FROM user_categories uc WHERE uc.user_id=? AND uc.category_id=p.category_id)"
+            params=(account["id"],account["id"])
+        counts=dict(conn.execute("SELECT COUNT(*) AS total, COUNT(CASE WHEN p.status='published' THEN 1 END) AS published, COUNT(CASE WHEN p.status='draft' THEN 1 END) AS draft FROM posts p"+where,params).fetchone())
+        posts=conn.execute("SELECT p.id,p.title,p.slug,p.status,p.updated_at,c.name AS category_name FROM posts p LEFT JOIN categories c ON c.id=p.category_id"+where+" ORDER BY p.id DESC LIMIT 26 OFFSET ?",(*params,offset)).fetchall()
+        categories=[dict(c) for c in conn.execute("SELECT id,name FROM categories ORDER BY name") if allowed_category(conn,account,str(c["id"]))]
+    links=[("Categories","/admin/categories")]
+    if account["role"] in ("admin","editor"): links.append(("Users","/admin/users"))
+    if account["role"]=="admin":
+        links.extend([("AI Agents","/admin/ai-agents"),("Site settings","/admin/settings"),("Contact details","/admin/contact-details"),("Social links","/admin/social-links"),("Media Library","/admin/media"),("Backup","/admin/backup"),("Root files","/admin/root-files")])
+    response=render_template(request,"admin/mobile.html","Mobile Admin",{"tab":tab,"error":error,"saved":request.query_params.get("saved")=="1","counts":counts,"posts":posts[:25],"more":len(posts)>25,"offset":offset,"categories":categories,"links":links,"csrf":settings_form_token(request,account["username"]),"creation_key":creation_key or secrets.token_hex(16),"values":values or {}},account["username"],status_code=status_code)
+    response.headers["Cache-Control"]="no-store"
+    return response
+
+@app.get("/admin/mobile",response_class=HTMLResponse)
+async def mobile_admin(request:Request,offset:int=0):
+    account=actor(request)
+    if not account: return RedirectResponse("/login",status_code=303)
+    return mobile_admin_response(request,account,offset=max(0,min(offset,100000)))
+
+@app.get("/admin/mobile/settings",response_class=HTMLResponse)
+async def mobile_admin_settings(request:Request):
+    account=actor(request)
+    if not account: return RedirectResponse("/login",status_code=303)
+    return mobile_admin_response(request,account,"settings")
+
+@app.get("/admin/mobile/new",response_class=HTMLResponse)
+async def mobile_admin_new(request:Request):
+    account=actor(request)
+    if not account: return RedirectResponse("/login",status_code=303)
+    return mobile_admin_response(request,account,"new")
+
+@app.post("/admin/mobile/new")
+async def mobile_admin_create(request:Request):
+    account=actor(request)
+    if not account: return RedirectResponse("/login",status_code=303)
+    length=request.headers.get("content-length")
+    if length and (not length.isdecimal() or int(length)>26*1024*1024):
+        return Response("Upload too large",status_code=413)
+    async with request.form(max_files=1,max_fields=10) as form:
+        if not hmac.compare_digest(str(form.get("csrf","")),settings_form_token(request,account["username"])):
+            return Response("Invalid session token",status_code=403)
+        values={k:str(form.get(k,"")).strip() for k in ("title","excerpt","body","category_id","tags")}
+        title,excerpt,body,category,tags=(values[k] for k in ("title","excerpt","body","category_id","tags"))
+        status=str(form.get("status","draft"))
+        key=str(form.get("creation_key",""))
+        def fail(message,code=400):
+            return mobile_admin_response(request,account,"new",error=message,values=values,creation_key=key,status_code=code)
+        if not title or len(title)>160 or len(excerpt)>260 or not body or len(body)>100000 or len(tags)>500 or not category or status not in {"draft","published"} or not re.fullmatch(r"[a-f0-9]{32}",key):
+            return fail("Check required fields and length limits.")
+        with get_db() as conn:
+            if not allowed_category(conn,account,category): return Response("Category not permitted",status_code=403)
+            previous=conn.execute("SELECT id,author_id FROM posts WHERE editor_creation_key=?",(key,)).fetchone()
+            if previous:
+                if previous["author_id"]!=account["id"]: return Response("Conflict",status_code=409)
+                return RedirectResponse("/admin/mobile?saved=1",status_code=303)
+        try: image_path=await save_upload(form.get("image"))
+        except ImageUploadError as exc: return fail(exc.message,exc.status_code)
+        body_html="".join("<p>"+html.escape(line).replace("\n","<br>")+"</p>" for line in re.split(r"\n\s*\n",body) if line.strip())
+        excerpt=excerpt or body[:260]
+        with get_db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if not allowed_category(conn,account,category): return Response("Category not permitted",status_code=403)
+            previous=conn.execute("SELECT id,author_id FROM posts WHERE editor_creation_key=?",(key,)).fetchone()
+            if previous:
+                if previous["author_id"]!=account["id"]: return Response("Conflict",status_code=409)
+                return RedirectResponse("/admin/mobile?saved=1",status_code=303)
+            slug=unique_slug(conn,"posts",title)
+            cursor=conn.execute("""INSERT INTO posts(title,slug,excerpt,body,body_html,category_id,status,image_path,editor_creation_key,created_at,updated_at,author_id)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",(title,slug,excerpt,body,body_html,int(category),status,image_path,key,now_iso(),now_iso(),account["id"]))
+            set_post_tags(conn,cursor.lastrowid,tags)
+        return RedirectResponse("/admin/mobile?saved=1",status_code=303)
+
+@app.post("/admin/mobile/posts/{post_id:int}/publish")
+async def mobile_admin_publish(post_id:int,request:Request):
+    account=actor(request)
+    if not account: return RedirectResponse("/login",status_code=303)
+    form=await request.form(max_files=0,max_fields=3)
+    if not hmac.compare_digest(str(form.get("csrf","")),settings_form_token(request,account["username"])):
+        return Response("Invalid session token",status_code=403)
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row=conn.execute("SELECT * FROM posts WHERE id=?",(post_id,)).fetchone()
+        if not row: return Response("Not found",status_code=404)
+        if not can_write_post(conn,account,post_id) or not allowed_category(conn,account,str(row["category_id"] or "")):
+            return Response("Forbidden",status_code=403)
+        if row["status"]=="published": return RedirectResponse("/admin/mobile?saved=1",status_code=303)
+        if row["status"]!="draft" or row["updated_at"]!=str(form.get("updated_at","")):
+            return Response("Post changed; reload the list",status_code=409)
+        if not any(post_documents(dict(row),get_site_settings(conn)).values()):
+            return Response("Empty post",status_code=400)
+        conn.execute("UPDATE posts SET status='published',updated_at=? WHERE id=?",(now_iso(),post_id))
+    return RedirectResponse("/admin/mobile?saved=1",status_code=303)
 
 @app.get("/admin/posts", response_class=HTMLResponse)
 async def admin_posts(request: Request) -> Response:
