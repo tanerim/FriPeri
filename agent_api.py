@@ -1,5 +1,8 @@
 """Versioned agent API. Bearer credentials are separate from browser sessions."""
 from __future__ import annotations
+import base64
+import binascii
+import io
 import hashlib
 import json
 import re
@@ -12,7 +15,7 @@ from category_design import CHOICES, DEFAULTS, parse_archive_design
 from localization import content_languages
 from agent_schema import document_schema
 
-SCOPES = {"read", "validate", "content:write", "content:publish", "audit:read", "website:write", "design:write", "media:read", "menu:write"}
+SCOPES = {"read", "validate", "content:write", "content:publish", "audit:read", "website:write", "design:write", "media:read", "menu:write", "media:write"}
 ROLE_SCOPES = {
     "admin": SCOPES, "editor": SCOPES - {"audit:read", "design:write", "menu:write"},
     "cc": SCOPES - {"audit:read", "website:write", "design:write", "media:read", "menu:write"},
@@ -93,11 +96,11 @@ def create_router(*, db, settings, post_documents, now, allowed_category, render
     router = APIRouter(prefix="/api/agent/v1")
     def response(value):
         return JSONResponse(value, headers={"Cache-Control":"no-store"})
-    async def body(request):
+    async def body(request, limit=MAX_DOCUMENT_BYTES+16384):
         data = bytearray()
         async for chunk in request.stream():
             data.extend(chunk)
-            if len(data)>MAX_DOCUMENT_BYTES+16384: raise HTTPException(413,"Request too large")
+            if len(data)>limit: raise HTTPException(413,"Request too large")
         try: value=json.loads(data)
         except (ValueError, RecursionError): raise HTTPException(400,"Invalid JSON")
         if not isinstance(value,dict): raise HTTPException(400,"Expected JSON object")
@@ -375,22 +378,110 @@ def create_router(*, db, settings, post_documents, now, allowed_category, render
         result=render_preview(request,"Homepage" if kind=="home" else "About",doc,language)
         result.headers["Cache-Control"]="no-store"
         return result
+    def permitted_post(conn, a, identifier):
+        row=conn.execute("SELECT * FROM posts WHERE id=?",(identifier,)).fetchone()
+        if not row: raise HTTPException(404,"Post not found")
+        if (a["role"]=="cc" and row["author_id"]!=a["user_id"]) or not allowed_category(conn,{"role":a["role"],"id":a["user_id"]},str(row["category_id"] or "")):
+            raise HTTPException(403,"Post not permitted")
+        return row
+
+    def post_revision(row):
+        return revision({k:row[k] for k in ("id","title","slug","excerpt","category_id","status","image_path","post_blocks_json","updated_at","author_id")})
+
+    @router.get("/posts/{identifier}")
+    def post_state(identifier:int,request:Request):
+        with db() as conn:
+            a=authenticate(conn,request,"read")
+            row=permitted_post(conn,a,identifier)
+            return response({"id":identifier,"status":row["status"],"slug":row["slug"],"revision":post_revision(row),"url":"/posts/"+row["slug"]})
+
+    @router.post("/posts/{identifier}/publish")
+    async def publish_post(identifier:int,request:Request):
+        value=await body(request)
+        if set(value)-{"revision","confirm"} or value.get("confirm") is not True:
+            raise HTTPException(400,"Explicit confirmation required")
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            a=authenticate(conn,request,"content:publish")
+            authenticate(conn,request,"content:write")
+            row=permitted_post(conn,a,identifier)
+            before=post_revision(row)
+            if before!=value.get("revision"): raise HTTPException(409,"Revision conflict; reload post state")
+            if row["status"]=="published":
+                return response({"id":identifier,"published":True,"url":"/posts/"+row["slug"],"revision":before})
+            if row["status"]!="draft" or not any(post_documents(dict(row),settings(conn)).values()):
+                raise HTTPException(400,"Only nonempty drafts can be published")
+            conn.execute("UPDATE posts SET status='published',updated_at=? WHERE id=?",(now(),identifier))
+            after=post_revision(conn.execute("SELECT * FROM posts WHERE id=?",(identifier,)).fetchone())
+            audit_change(conn,a,"publish_post","post:"+str(identifier),before,after)
+            return response({"id":identifier,"published":True,"url":"/posts/"+row["slug"],"revision":after})
+
+    @router.post("/media/upload")
+    async def upload_media(request:Request):
+        from image_uploads import ImageUploadError, store_image_upload, _validate_bytes
+        from PIL import Image, ImageOps
+        from starlette.concurrency import run_in_threadpool
+        with db() as conn: authenticate(conn,request,"media:write")
+        if upload_dir is None: raise HTTPException(503,"Media unavailable")
+        value=await body(request,limit=3_000_000)
+        encoded=value.get("data_base64")
+        if set(value)-{"data_base64"} or not isinstance(encoded,str) or len(encoded)>2_800_000:
+            raise HTTPException(400,"Invalid image payload")
+        try: data=base64.b64decode(encoded,validate=True)
+        except (ValueError,binascii.Error): raise HTTPException(400,"Invalid base64")
+        if not data or len(data)>2_000_000: raise HTTPException(413,"Image limit is 2 MB")
+        def sanitize():
+            _validate_bytes(data)
+            with Image.open(io.BytesIO(data)) as im:
+                if im.width*im.height>16_000_000: raise ValueError("Pixel limit")
+                im=ImageOps.exif_transpose(im)
+                im.thumbnail((1920,1920))
+                rgb=Image.new("RGB",im.size,"white")
+                rgba=im.convert("RGBA")
+                rgb.paste(rgba,mask=rgba.getchannel("A"))
+                out=io.BytesIO()
+                rgb.save(out,format="JPEG",quality=85)
+                return out.getvalue()
+        try: clean=await run_in_threadpool(sanitize)
+        except (ImageUploadError,OSError,ValueError) as exc: raise HTTPException(400,"Invalid image") from exc
+        class Upload:
+            filename="mobile.jpg"
+            def __init__(self): self.data=io.BytesIO(clean)
+            async def read(self,n): return self.data.read(n)
+        with db() as conn:
+            a=authenticate(conn,request,"media:write")
+            try: url=await store_image_upload(Upload(),upload_dir,prefix="agent-")
+            except ImageUploadError as exc: raise HTTPException(exc.status_code,exc.message) from exc
+            audit_change(conn,a,"upload_media",url,"",digest(url))
+        return response({"url":url,"mime_type":"image/jpeg"})
+
     @router.post("/posts")
     async def create_post(request:Request):
         value=await body(request)
         title,slug,excerpt=value.get("title"),value.get("slug"),value.get("excerpt","")
         category=value.get("category_id")
+        cover=value.get("image_path","")
+        if not isinstance(cover,str) or (cover and not re.fullmatch(r"/static/uploads/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:jpg|jpeg|png|webp)",cover)):
+            raise HTTPException(400,"Invalid cover path")
         if not isinstance(title,str) or not title.strip() or len(title)>160 or not isinstance(excerpt,str) or len(excerpt)>260 or not isinstance(slug,str) or len(slug)>80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",slug) or (category is not None and (type(category) is not int or category<=0)):
             raise HTTPException(400,"Invalid post metadata")
         with db() as conn:
             conn.execute("BEGIN IMMEDIATE")
             a=authenticate(conn,request,"content:write")
             if not allowed_category(conn,{"role":a["role"],"id":a["user_id"]},str(category or "")): raise HTTPException(403,"Category not permitted")
-            if conn.execute("SELECT 1 FROM posts WHERE slug=?",(slug,)).fetchone(): raise HTTPException(409,"SLUG_EXISTS")
+            if cover:
+                authenticate(conn,request,"media:write")
+                p=upload_dir / cover.rsplit("/",1)[-1] if upload_dir else None
+                if p is None or p.is_symlink() or not p.is_file(): raise HTTPException(400,"Cover not found")
+            existing=conn.execute("SELECT * FROM posts WHERE slug=?",(slug,)).fetchone()
+            if existing:
+                if existing["author_id"]==a["user_id"] and existing["category_id"]==category and existing["title"]==title.strip() and existing["excerpt"]==excerpt and existing["image_path"]==cover and json.loads(existing["post_blocks_json"] or "{}")=={content_languages(settings(conn))[0]["code"]:validate(value.get("document",[]))}:
+                    return response({"id":existing["id"],"title":existing["title"],"slug":slug,"published":existing["status"]=="published"})
+                raise HTTPException(409,"SLUG_EXISTS")
             language=content_languages(settings(conn))[0]["code"]
             doc=validate(value.get("document",[]))
             cursor=conn.execute("""INSERT INTO posts(title,slug,excerpt,body,body_html,category_id,status,image_path,post_blocks_json,created_at,updated_at,author_id)
-                                   VALUES(?,?,?,'','',?,'draft','',?,?,?,?)""",(title.strip(),slug,excerpt,category,json.dumps({language:doc},ensure_ascii=False),now(),now(),a["user_id"]))
+                                   VALUES(?,?,?,'','',?,'draft',?,?,?,?,?)""",(title.strip(),slug,excerpt,category,cover,json.dumps({language:doc},ensure_ascii=False),now(),now(),a["user_id"]))
             state={"id":cursor.lastrowid,"title":title.strip(),"slug":slug,"published":False}
             audit_change(conn,a,"create_post","post:"+str(cursor.lastrowid),"",revision(state))
             return response(state)
