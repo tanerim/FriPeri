@@ -1,4 +1,4 @@
-## What Is FriPeri?
+# Overview & Features
 
 FriPeri brings content editing, page building, website configuration, and publishing into one application that runs on your own server. It suits personal websites, portfolios, project pages, blogs, and categorized notes. You manage the site in a browser and keep its content in a local SQLite database.
 
@@ -6,9 +6,11 @@ The public website and administration panel are included in the same repository.
 
 ## Features
 
+- **AI Agent integration:** scoped bearer credentials, native schema discovery, revision-aware document editing, page creation, previews, authorized publication and successful mutation audit history. See [Agent Documentation](ai-agent-index.md).
+
 - **Content publishing:** a shared visual block editor, drafts, published posts, categories, comma-separated tags, excerpts, and preview images.
 - **Two homepage modes:** Content feed and Custom Home, managed from the same screen.
-- **A shared visual editor:** headings, formatted text, lists, tables, images, videos, buttons, dividers, dynamic category lists, quotes, callouts, statistics, and FAQs; undo/redo and desktop/mobile previews.
+- **A shared visual editor:** headings, formatted text, lists, sections, tables, charts, images, videos, buttons, icon buttons, icons, brand logos, dividers, dynamic category lists, quotes, callouts, statistics, team members, and FAQs; undo/redo and desktop/tablet/mobile previews.
 - **Standalone pages:** custom pages at `/pages/<address>` and a dedicated About page, using the same editor as posts and the homepage.
 - **Image cropping:** aspect-ratio selection, zoom, dragging, and position sliders for content images and uploaded images in the homepage editor.
 - **Category presentation controls:** individual card colors and date, title, and excerpt visibility settings for each category.
