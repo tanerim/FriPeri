@@ -1,4 +1,6 @@
-## Installation
+# Installation
+
+<!-- docs-updated: 2026-12-05 -->
 
 ### Requirements
 
@@ -81,3 +83,5 @@ The initializer refuses to overwrite an initialized database. If you specify `--
 ---
 
 [Documentation index](index.md) · [Project README](../README.md)
+
+For programmatic agents, deploy over HTTPS, then issue a scoped credential in Configuration → AI Agents. See [Agent Documentation](ai-agent-index.md). No separate database server, browser login for bearer clients, or remote MCP service is needed for the REST API.
