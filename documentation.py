@@ -5,6 +5,7 @@ import html
 import re
 from functools import lru_cache
 from pathlib import Path
+from datetime import date
 from urllib.parse import quote, unquote, urlsplit
 
 import markdown
@@ -44,6 +45,16 @@ def _document_title(path: str, mtime_ns: int, size: int) -> str:
     return match.group(1) if match else file.stem.replace("-", " ").title()
 
 
+@lru_cache(maxsize=512)
+def _review_date(path: str, mtime_ns: int, size: int) -> str:
+    # Explicit editorial metadata, not filesystem checkout/deployment timestamps.
+    match = re.search(r"^<!-- docs-updated: (\\d{4}-\\d{2}-\\d{2}) -->$", Path(path).read_text(encoding="utf-8"), re.M)
+    try:
+        return date.fromisoformat(match.group(1)).isoformat() if match else ""
+    except ValueError:
+        return ""
+
+
 def list_documents(root: Path) -> list[dict[str, str]]:
     """List only Markdown documents from the checked-in docs directory."""
     if not root.is_dir():
@@ -58,7 +69,8 @@ def list_documents(root: Path) -> list[dict[str, str]]:
         stat = file.stat()
         group = document_group(relative)
         results.append({"name": relative, "title": DOC_TITLES.get(relative) or _document_title(str(file.resolve()), stat.st_mtime_ns, stat.st_size),
-                        "group": group, "color": DOC_COLORS[group]})
+                        "group": group, "color": DOC_COLORS[group],
+                        "updated": _review_date(str(file.resolve()), stat.st_mtime_ns, stat.st_size)})
     return sorted(results, key=lambda item: (list(DOC_COLORS).index(item["group"]),
         DOC_GROUPS.get(item["group"], ()).index(item["name"]) if item["name"] in DOC_GROUPS.get(item["group"], ()) else 999,
         item["title"].casefold()))
@@ -80,14 +92,39 @@ def _render_document_cached(path: str, name: str, mtime_ns: int, size: int, allo
     allowed = set(allowed_names)
     source = Path(path)
     # Disable Markdown raw-HTML handlers rather than modifying literal code.
-    content = source.read_text(encoding="utf-8")
+    content = re.sub(r"^<!-- docs-updated: \\d{4}-\\d{2}-\\d{2} -->\\s*\\n?", "", source.read_text(encoding="utf-8"), flags=re.M)
     from markdown.extensions import Extension
     class NoRawHTML(Extension):
         def extendMarkdown(self, md):
             md.preprocessors.deregister("html_block", strict=False)
             md.inlinePatterns.deregister("html", strict=False)
-    output = markdown.markdown(content, extensions=["tables", "fenced_code", "codehilite", "toc", "sane_lists", NoRawHTML()],
-        extension_configs={"codehilite":{"css_class":"docs-code","guess_lang":False,"pygments_style":"native"}},
+    # Keep the declared language attached to each fenced block. CodeHilite
+    # normally discards it, so highlight the fenced blocks in a postprocessor.
+    from markdown.postprocessors import Postprocessor
+    from pygments import highlight
+    from pygments.lexers import get_lexer_by_name, TextLexer
+    from pygments.formatters import HtmlFormatter
+    from pygments.util import ClassNotFound
+    class HighlightCode(Postprocessor):
+        def run(self, text):
+            def render(match):
+                language = match.group(1) or "text"
+                code = html.unescape(match.group(2))
+                try:
+                    lexer = get_lexer_by_name(language, stripnl=False, ensurenl=False)
+                except ClassNotFound:
+                    lexer = TextLexer(stripnl=False, ensurenl=False)
+                highlighted = highlight(code, lexer, HtmlFormatter(nowrap=True))
+                # Pygments appends a final newline; retain the original ending.
+                if not code.endswith("\\n") and highlighted.endswith("\\n"):
+                    highlighted = highlighted[:-1]
+                return ('<div class="docs-code" data-language="' + html.escape(language, quote=True)
+                        + '"><pre><code>' + highlighted + '</code></pre></div>')
+            return re.sub(r'<pre><code(?: class="language-([A-Za-z0-9_+.#-]+)")?>(.*?)</code></pre>', render, text, flags=re.S)
+    class LocalHighlight(Extension):
+        def extendMarkdown(self, md):
+            md.postprocessors.register(HighlightCode(md), "docs_highlight", 5)
+    output = markdown.markdown(content, extensions=["tables", "fenced_code", "toc", "sane_lists", NoRawHTML(), LocalHighlight()],
         output_format="html5")
 
     def replace_link(match: re.Match[str]) -> str:
