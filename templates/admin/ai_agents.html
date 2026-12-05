@@ -44,6 +44,39 @@
 </div>
 </aside>
 </div>
+<section class="agents-panel agents-oauth" id="oauth-configuration">
+  <div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-shield-lock"></i></span><div><h2>OAuth Configuration</h2><p>Connect external MCP clients with explicit user consent and PKCE.</p></div><span class="agents-state {{ 'state-active' if oauth.enabled else 'state-invalidated' }}"><span></span>{{ 'Enabled' if oauth.enabled else 'Disabled' }}</span></div>
+  <form method="post" action="/admin/ai-agents/oauth/settings" class="agents-oauth-settings">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="agents-field"><span>Public HTTPS origin</span><input name="origin" type="url" value="{{ oauth.origin }}" placeholder="https://example.com" maxlength="512"></label>
+    <label class="agents-oauth-switch"><input type="checkbox" name="enabled" value="1" {% if oauth.enabled %}checked{% endif %}> Enable OAuth</label>
+    <button class="agents-primary" type="submit">Save OAuth settings</button>
+  </form>
+  <p class="agents-note">Changing the origin or OAuth status revokes OAuth grants only. Manual Agent Tokens remain valid. No .env file or service restart is required after installation.</p>
+  {% if oauth.origin %}<div class="agents-oauth-endpoints"><div><small>Remote MCP</small><code>{{ oauth.origin }}/mcp</code></div><div><small>Authorization endpoint</small><code>{{ oauth.origin }}/oauth/authorize</code></div><div><small>Token endpoint</small><code>{{ oauth.origin }}/oauth/token</code></div><div><small>Discovery metadata</small><code>{{ oauth.origin }}/.well-known/oauth-authorization-server</code></div></div>{% endif %}
+  <div class="agents-oauth-title"><h3>OAuth Clients</h3><span>{{ oauth.clients|length }} registered</span></div>
+  <p class="agents-oauth-help">Public clients only · Authorization Code + PKCE S256 · Token endpoint authentication: none · No client secret.</p>
+  {% macro client_form(client, existing=false) %}
+  <form method="post" action="/admin/ai-agents/oauth/clients/save" class="agents-oauth-client-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="original_id" value="{{ client.client_id if existing else '' }}">
+    <div class="agents-oauth-fields">
+      <label class="agents-field"><span>Client name</span><input name="name" value="{{ client.name }}" placeholder="ChatGPT" maxlength="100" required></label>
+      <label class="agents-field"><span>Client ID</span><input name="client_id" value="{{ client.client_id }}" placeholder="friperi-chatgpt" maxlength="128" required {% if existing %}readonly{% endif %}></label>
+    </div>
+    <label class="agents-field"><span>Exact HTTPS callback URLs (one per line)</span><textarea name="redirect_uris" rows="2" required placeholder="Paste the callback URL from the MCP client">{{ client.redirect_uris|join('\n') }}</textarea></label>
+    <fieldset class="agents-oauth-scopes"><legend>Allowed scopes</legend><div>{% for scope in oauth_scopes %}<label><input type="checkbox" name="scopes" value="{{ scope }}" {% if scope in client.scopes %}checked{% endif %}> <code>{{ scope }}</code></label>{% endfor %}</div></fieldset>
+    <div class="agents-actions"><label class="agents-oauth-switch"><input type="checkbox" name="enabled" value="1" {% if client.enabled %}checked{% endif %}> Enabled</label><button class="agents-primary" type="submit">{{ 'Save client' if existing else 'Register client' }}</button></div>
+  </form>
+  {% endmacro %}
+  {% for client in oauth.clients %}
+  <details class="agents-token agents-oauth-client"><summary><span class="agents-token-avatar"><i class="bi bi-plug"></i></span><span class="agents-token-name"><strong>{{ client.name }}</strong><small>{{ client.client_id }}</small></span><span class="agents-state {{ 'state-active' if client.enabled else 'state-invalidated' }}">{{ 'Enabled' if client.enabled else 'Disabled' }}</span><i class="bi bi-chevron-down agents-chevron"></i></summary>
+    <div class="agents-token-body">{{ client_form(client,true) }}
+      <form method="post" action="/admin/ai-agents/oauth/clients/delete" data-delete-oauth-client><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="client_id" value="{{ client.client_id }}"><input type="hidden" name="confirm" value="delete"><button type="submit" class="agents-danger"><i class="bi bi-trash3"></i> Delete client</button></form>
+    </div></details>
+  {% endfor %}
+  <details class="agents-oauth-new"><summary><i class="bi bi-plus-circle"></i> Register OAuth client</summary>{{ client_form({'name':'','client_id':'','redirect_uris':[],'scopes':['read','validate'],'enabled':true}) }}</details>
+</section>
 <section class="agents-panel agents-create">
 <div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-plus-lg"></i></span><div><h2>Create AI Agent</h2><p>Issue a dedicated credential with the minimum required permissions.</p></div></div>
 <form method="post" action="/admin/ai-agents/issue" class="agents-form" id="agent-create-form">
