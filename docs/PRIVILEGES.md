@@ -1,7 +1,9 @@
 # FriPeri Privileges — deployment security gate
 
+<!-- docs-updated: 2026-12-05 -->
+
 **Public by default.** Only top-level directories marked Private in
-Admin → Settings → Privileges are restricted. Access rules apply to the entire
+Configuration → Privileges are restricted. Access rules apply to the entire
 directory tree, including `.html`, `.js`, `.css`, images and API-like static JSON.
 
 ## Mandatory Nginx change
@@ -101,3 +103,5 @@ For a summary of all newly added administration features, see [Recent features](
 ## Administration dashboard
 
 The Privileges dashboard has five tabs: Directories, Users, Access requests, External mappings and Security. Administrators can create an empty top-level directory through Directories. New directories are Public by default; configure Private access and verify proxy protection before adding sensitive files. Existing directories and stale access records cannot be adopted by the creation form. Directory names must begin with an ASCII letter or digit and contain only ASCII letters, digits, underscores or hyphens (1–80 characters).
+
+Keep the separate /user_files/ mount behind FastAPI. A legacy static proxy flag is not proof of correct deployment.
