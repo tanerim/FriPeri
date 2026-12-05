@@ -8,7 +8,7 @@ import time
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from custom_home import APPEARANCE_FIELDS, BLOCK_TYPES, ICON_BUTTON_NAMES, MAX_DOCUMENT_BYTES, validate_document
-from category_design import CHOICES, DEFAULTS
+from category_design import CHOICES, DEFAULTS, parse_archive_design
 from localization import content_languages
 from agent_schema import document_schema
 
@@ -71,7 +71,7 @@ def appearance_schema():
         return {"type":"string","enum":list(value)}
     return {kind: {key:rule(value) for key,value in fields.items()} for kind,fields in APPEARANCE_FIELDS.items()}
 
-def create_router(*, db, settings, post_documents, now, allowed_category, render_preview=None):
+def create_router(*, db, settings, post_documents, now, allowed_category, render_preview=None, design_keys=(), upload_dir=None):
     router = APIRouter(prefix="/api/agent/v1")
     def response(value):
         return JSONResponse(value, headers={"Cache-Control":"no-store"})
@@ -247,6 +247,148 @@ def create_router(*, db, settings, post_documents, now, allowed_category, render
         rendered=render_preview(request,title,doc,language)
         rendered.headers["Cache-Control"]="no-store"
         return rendered
+    def audit_change(conn,a,action,target,before,after):
+        conn.execute("INSERT INTO agent_audit(token_id,user_id,action,target,before_revision,after_revision,created_at) VALUES(?,?,?,?,?,?,?)",
+                     (a["id"],a["user_id"],action,target,before,after,int(time.time())))
+    def site_target(conn,a,kind,language):
+        if a["role"]=="cc": raise HTTPException(403,"Website access not permitted")
+        if kind not in ("home","about"): raise HTTPException(404,"Unknown website document")
+        cfg=settings(conn)
+        lang=next((x for x in content_languages(cfg) if x["code"]==language),None)
+        if lang is None: raise HTTPException(400,"Unknown configured language")
+        key=("custom_home_" if kind=="home" else "about_page_")+lang["suffix"]
+        raw=cfg.get(key,"") or "[]"
+        mode=cfg.get("homepage_mode","feed") if kind=="home" else cfg.get("enable_about_page","0")
+        return key,{"document":validate_document(raw),"mode":mode,"language":language}
+    @router.get("/website/{kind}")
+    def website_read(kind:str,language:str,request:Request):
+        with db() as conn:
+            a=authenticate(conn,request,"read")
+            _,state=site_target(conn,a,kind,language)
+            return response({**state,"revision":revision(state)})
+    @router.post("/website/{kind}")
+    async def website_write(kind:str,language:str,request:Request):
+        value=await body(request)
+        dry=value.get("dry_run",True)
+        if type(dry) is not bool: raise HTTPException(400,"Invalid dry_run")
+        with db() as conn:
+            conn.execute("BEGIN" if dry else "BEGIN IMMEDIATE")
+            a=authenticate(conn,request,"website:write")
+            authenticate(conn,request,"content:publish")
+            key,state=site_target(conn,a,kind,language)
+            before=revision(state)
+            if value.get("revision")!=before: raise HTTPException(409,"Revision conflict")
+            if kind=="home" and state["mode"]!="custom": raise HTTPException(409,"Homepage is not in Custom Home mode; change mode in admin UI first")
+            if kind=="about" and state["mode"]!="1": raise HTTPException(409,"Enable block-based About in admin UI first")
+            doc=validate(value.get("document"))
+            if not doc: raise HTTPException(400,"Website document cannot be empty")
+            after=revision({**state,"document":doc})
+            if not dry:
+                if value.get("confirm") is not True: raise HTTPException(400,"Explicit confirmation required for live website changes")
+                conn.execute("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(key,json.dumps(doc,ensure_ascii=False)))
+                audit_change(conn,a,"replace_website",kind+":"+language,before,after)
+            return response({**state,"document":doc,"revision":after,"valid":True,"persisted":not dry,"published":True})
+    @router.post("/website/{kind}/preview")
+    async def website_preview(kind:str,language:str,request:Request):
+        value=await body(request)
+        with db() as conn:
+            a=authenticate(conn,request,"validate")
+            _,state=site_target(conn,a,kind,language)
+        doc=validate(value.get("document",state["document"]))
+        if render_preview is None: raise HTTPException(503,"Preview unavailable")
+        result=render_preview(request,"Homepage" if kind=="home" else "About",doc,language)
+        result.headers["Cache-Control"]="no-store"
+        return result
+    @router.post("/posts")
+    async def create_post(request:Request):
+        value=await body(request)
+        title,slug,excerpt=value.get("title"),value.get("slug"),value.get("excerpt","")
+        category=value.get("category_id")
+        if not isinstance(title,str) or not title.strip() or len(title)>160 or not isinstance(excerpt,str) or len(excerpt)>260 or not isinstance(slug,str) or len(slug)>80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",slug) or (category is not None and (type(category) is not int or category<=0)):
+            raise HTTPException(400,"Invalid post metadata")
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            a=authenticate(conn,request,"content:write")
+            if not allowed_category(conn,{"role":a["role"],"id":a["user_id"]},str(category or "")): raise HTTPException(403,"Category not permitted")
+            if conn.execute("SELECT 1 FROM posts WHERE slug=?",(slug,)).fetchone(): raise HTTPException(409,"SLUG_EXISTS")
+            language=content_languages(settings(conn))[0]["code"]
+            doc=validate(value.get("document",[]))
+            cursor=conn.execute("""INSERT INTO posts(title,slug,excerpt,body,body_html,category_id,status,image_path,post_blocks_json,created_at,updated_at,author_id)
+                                   VALUES(?,?,?,'','',?,'draft','',?,?,?,?)""",(title.strip(),slug,excerpt,category,json.dumps({language:doc},ensure_ascii=False),now(),now(),a["user_id"]))
+            state={"id":cursor.lastrowid,"title":title.strip(),"slug":slug,"published":False}
+            audit_change(conn,a,"create_post","post:"+str(cursor.lastrowid),"",revision(state))
+            return response(state)
+    @router.get("/design")
+    def design_read(request:Request):
+        with db() as conn:
+            authenticate(conn,request,"design:write")
+            state={k:settings(conn).get(k,"") for k in design_keys}
+            return response({"colors":state,"revision":revision(state)})
+    @router.post("/design")
+    async def design_write(request:Request):
+        value=await body(request)
+        changes=value.get("colors")
+        dry=value.get("dry_run",True)
+        if type(dry) is not bool or not isinstance(changes,dict) or not changes or not set(changes)<=set(design_keys) or any(not isinstance(v,str) or not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?",v) for v in changes.values()): raise HTTPException(400,"Invalid design colors")
+        with db() as conn:
+            conn.execute("BEGIN" if dry else "BEGIN IMMEDIATE")
+            a=authenticate(conn,request,"design:write")
+            authenticate(conn,request,"content:publish")
+            cfg=settings(conn)
+            state={k:cfg.get(k,"") for k in design_keys}
+            before=revision(state)
+            if value.get("revision")!=before: raise HTTPException(409,"Revision conflict")
+            state.update({k:v.lower() for k,v in changes.items()})
+            after=revision(state)
+            if not dry:
+                if value.get("confirm") is not True: raise HTTPException(400,"Explicit confirmation required")
+                conn.executemany("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[(k,state[k]) for k in changes])
+                audit_change(conn,a,"design_colors","global_design",before,after)
+            return response({"colors":state,"revision":after,"persisted":not dry})
+    @router.get("/cms-design/{category_id}")
+    def archive_read(category_id:int,request:Request):
+        with db() as conn:
+            authenticate(conn,request,"design:write")
+            row=conn.execute("SELECT archive_design_json FROM categories WHERE id=?",(category_id,)).fetchone()
+            if not row: raise HTTPException(404,"Category not found")
+            state=parse_archive_design(row[0])
+            return response({"design":state,"revision":revision(state)})
+    @router.post("/cms-design/{category_id}")
+    async def archive_write(category_id:int,request:Request):
+        value=await body(request)
+        changes=value.get("design")
+        dry=value.get("dry_run",True)
+        if type(dry) is not bool or not isinstance(changes,dict) or not changes or not set(changes)<=set(DEFAULTS): raise HTTPException(400,"Invalid archive design")
+        for k,v in changes.items():
+            if k in CHOICES:
+                if v not in CHOICES[k]: raise HTTPException(400,"Invalid archive choice")
+            elif isinstance(DEFAULTS[k],bool):
+                if type(v) is not bool: raise HTTPException(400,"Invalid boolean")
+            elif not isinstance(v,str) or (v and not re.fullmatch(r"#[0-9a-fA-F]{6}",v)): raise HTTPException(400,"Invalid archive color")
+        with db() as conn:
+            conn.execute("BEGIN" if dry else "BEGIN IMMEDIATE")
+            a=authenticate(conn,request,"design:write")
+            authenticate(conn,request,"content:publish")
+            row=conn.execute("SELECT archive_design_json FROM categories WHERE id=?",(category_id,)).fetchone()
+            if not row: raise HTTPException(404,"Category not found")
+            state=parse_archive_design(row[0])
+            before=revision(state)
+            if value.get("revision")!=before: raise HTTPException(409,"Revision conflict")
+            state.update(changes)
+            state=parse_archive_design(state)
+            after=revision(state)
+            if not dry:
+                if value.get("confirm") is not True: raise HTTPException(400,"Explicit confirmation required")
+                conn.execute("UPDATE categories SET archive_design_json=? WHERE id=?",(json.dumps(state),category_id))
+                audit_change(conn,a,"archive_design","category:"+str(category_id),before,after)
+            return response({"design":state,"revision":after,"persisted":not dry})
+    @router.get("/media")
+    def media(request:Request,offset:int=0):
+        with db() as conn: authenticate(conn,request,"media:read")
+        if offset<0: raise HTTPException(400,"Invalid offset")
+        if upload_dir is None: raise HTTPException(503,"Media unavailable")
+        files=sorted(p.name for p in upload_dir.iterdir() if p.is_file() and not p.is_symlink() and re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*",p.name) and p.suffix.lower() in {".png",".jpg",".jpeg",".webp",".gif",".avif"})
+        return response({"items":[{"name":n,"url":"/static/uploads/"+n} for n in files[offset:offset+100]],"next_offset":offset+100 if len(files)>offset+100 else None})
     @router.get("/audit")
     def audit(request: Request, offset: int=0):
         with db() as conn:
