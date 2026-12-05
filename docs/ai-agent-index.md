@@ -41,3 +41,7 @@ Stop on 401, 403, 409 or 429. On validation failure correct the specific error. 
 Agents can fetch each linked Markdown document from /admin/documentation/{filename} with their read-scoped bearer token. These are raw UTF-8 Markdown responses, not HTML administration pages. The Documentation workspace and AI Agents console link directly to these guides. The existing human-readable Documentation screen remains at /admin/documentation.
 
 For visual work, follow the design quality checklist in the Content and Design guides, particularly heading accent duplication, letter spacing, padding, responsive layout, link destinations and factual claims. A successful API response does not certify rendered quality.
+
+## Universal Agent Skill
+
+FriPeri Designer is a portable Agent Skills package. Download it from Configuration → AI Agents or obtain the canonical source and host-specific installation guide at https://github.com/tanerim/FriPeri/tree/main/skills/friperi-designer. The skill discovers this installation's current documentation and schema. It does not itself grant HTTP or MCP tool access.
