@@ -12,10 +12,10 @@ from category_design import CHOICES, DEFAULTS, parse_archive_design
 from localization import content_languages
 from agent_schema import document_schema
 
-SCOPES = {"read", "validate", "content:write", "content:publish", "audit:read", "website:write", "design:write", "media:read"}
+SCOPES = {"read", "validate", "content:write", "content:publish", "audit:read", "website:write", "design:write", "media:read", "menu:write"}
 ROLE_SCOPES = {
-    "admin": SCOPES, "editor": SCOPES - {"audit:read", "design:write"},
-    "cc": SCOPES - {"audit:read", "website:write", "design:write", "media:read"},
+    "admin": SCOPES, "editor": SCOPES - {"audit:read", "design:write", "menu:write"},
+    "cc": SCOPES - {"audit:read", "website:write", "design:write", "media:read", "menu:write"},
 }
 
 def install_schema(conn):
@@ -400,6 +400,95 @@ def create_router(*, db, settings, post_documents, now, allowed_category, render
                 conn.execute("UPDATE categories SET archive_design_json=? WHERE id=?",(json.dumps(state),category_id))
                 audit_change(conn,a,"archive_design","category:"+str(category_id),before,after)
             return response({"design":state,"revision":after,"persisted":not dry})
+    def menu_state(conn):
+        from navigation import menu_mapping
+        cfg=settings(conn)
+        return {"groups":[dict(r) for r in conn.execute("SELECT id,label_en,label_secondary,url,sort_order,show_in_menu,new_tab FROM custom_menu_items ORDER BY id")],
+                "pages":[dict(r) for r in conn.execute("SELECT id,title,slug,published,show_in_menu FROM custom_pages ORDER BY id")],
+                "categories":[dict(r) for r in conn.execute("SELECT id,name,slug,sort_order,show_in_menu FROM categories ORDER BY id")],
+                "parents":menu_mapping(cfg,"menu_parents_json"),"page_orders":menu_mapping(cfg,"menu_page_orders_json"),
+                "builtins":{k:cfg.get(k,"") for k in ("show_about_link","show_contact_link","show_login_link")}}
+    @router.get("/menu")
+    def read_menu(request:Request):
+        with db() as conn:
+            authenticate(conn,request,"read")
+            state=menu_state(conn)
+            return response({"menu":state,"revision":revision(state)})
+    @router.post("/menu")
+    async def write_menu(request:Request):
+        from navigation import validate_parents
+        value=await body(request)
+        if set(value)-{"revision","group","pages","dry_run","confirm"}: raise HTTPException(400,"Unknown menu argument")
+        dry=value.get("dry_run",True)
+        group=value.get("group")
+        pages=value.get("pages")
+        if type(dry) is not bool or not isinstance(group,dict) or set(group)-{"id","label","sort_order","url_page_id"} or not isinstance(pages,list) or not 1<=len(pages)<=100:
+            raise HTTPException(400,"Invalid menu patch")
+        gid=group.get("id")
+        label=group.get("label")
+        order=group.get("sort_order",100)
+        link=group.get("url_page_id")
+        if (gid is not None and (type(gid) is not int or gid<1)) or not isinstance(label,str) or not label.strip() or len(label)>100 or type(order) is not int or not -10000<=order<=10000 or (link is not None and (type(link) is not int or link<1)):
+            raise HTTPException(400,"Invalid group")
+        if not dry and value.get("confirm") is not True: raise HTTPException(400,"Explicit confirmation required")
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE" if not dry else "BEGIN")
+            a=authenticate(conn,request,"menu:write")
+            authenticate(conn,request,"content:publish")
+            state=menu_state(conn)
+            before=revision(state)
+            if value.get("revision")!=before: raise HTTPException(409,"Revision conflict")
+            existing={r["id"]:r for r in state["groups"]}
+            known={r["id"]:r for r in state["pages"]}
+            if gid is not None and gid not in existing: raise HTTPException(404,"Menu group not found")
+            if gid is None and any(r["label_en"].casefold()==label.strip().casefold() for r in existing.values()):
+                raise HTTPException(409,"Group already exists; use its ID")
+            def permitted_page(pid):
+                r=known.get(pid)
+                return r and r["published"] and not any(x in r["slug"].casefold() for x in ("privacy","account-deletion","account_deletion"))
+            if link is not None and not permitted_page(link): raise HTTPException(400,"Group link must be a published non-policy page")
+            url="/pages/"+known[link]["slug"] if link is not None else ""
+            selected={}
+            for item in pages:
+                if not isinstance(item,dict) or set(item)-{"id","sort_order","visible","parent"}: raise HTTPException(400,"Invalid page patch")
+                pid=item.get("id")
+                sort=item.get("sort_order",100)
+                visible=item.get("visible",True)
+                parent=item.get("parent",True)
+                if type(pid) is not int or pid in selected or not permitted_page(pid) or type(sort) is not int or not -10000<=sort<=10000 or type(visible) is not bool or type(parent) is not bool:
+                    raise HTTPException(400,"Invalid, duplicate, unpublished or protected page")
+                selected[pid]=(sort,visible,parent)
+            if gid is None:
+                # Dry-run uses a temporary key without allocating an ID.
+                if dry: key="custom-preview"
+                else:
+                    cursor=conn.execute("INSERT INTO custom_menu_items(label_en,label_secondary,url,sort_order,show_in_menu,new_tab) VALUES(?,?,?,?,1,0)",(label.strip(),label.strip(),url,order))
+                    gid=cursor.lastrowid
+                    key="custom-"+str(gid)
+            else:
+                key="custom-"+str(gid)
+            parents=dict(state["parents"])
+            orders=dict(state["page_orders"])
+            groups={"custom-"+str(i) for i in existing}|{key}
+            nodes=groups|{"page-"+str(i) for i in known}|{"category-"+str(r["id"]) for r in state["categories"]}|{"builtin-about","builtin-contact","builtin-login"}
+            for pid,(sort,visible,parent) in selected.items():
+                pagekey="page-"+str(pid)
+                if parent: parents[pagekey]=key
+                else: parents.pop(pagekey,None)
+                orders[str(pid)]=sort
+            try: validate_parents(parents,nodes,groups)
+            except ValueError as exc: raise HTTPException(400,str(exc))
+            if not dry:
+                if gid in existing:
+                    conn.execute("UPDATE custom_menu_items SET label_en=?,url=?,sort_order=?,show_in_menu=1 WHERE id=?",(label.strip(),url,order,gid))
+                for pid,(sort,visible,parent) in selected.items():
+                    conn.execute("UPDATE custom_pages SET show_in_menu=? WHERE id=?",(int(visible),pid))
+                conn.executemany("INSERT INTO site_settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",
+                    [(k,json.dumps(v,ensure_ascii=False),now()) for k,v in (("menu_parents_json",parents),("menu_page_orders_json",orders))])
+                after=revision(menu_state(conn))
+                audit_change(conn,a,"write_menu",key,before,after)
+            else: after=before
+            return response({"group_key":key,"pages":pages,"parents":parents,"page_orders":orders,"revision":after,"persisted":not dry})
     @router.get("/media")
     def media(request:Request,offset:int=0):
         with db() as conn: authenticate(conn,request,"media:read")
