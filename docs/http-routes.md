@@ -127,6 +127,7 @@ Source-derived inventory of explicit HTTP route decorators in `main.py`, `agent_
 | Method | Route |
 | --- | --- |
 | `GET` | `/admin/ai-agents` |
+| `GET` | `/admin/ai-agents/skill/download` |
 | `POST` | `/admin/ai-agents/issue` |
 | `POST` | `/admin/ai-agents/{token_id}/revoke` |
 
