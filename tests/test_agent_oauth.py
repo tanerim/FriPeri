@@ -7,8 +7,8 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from agent_api import install_schema, authenticate
-from agent_oauth import create_router, pkce_challenge
+from agent_api import install_schema, authenticate, issue_token
+from agent_oauth import create_router, pkce_challenge, invalidate_grants
 
 ORIGIN="https://cms.example"
 RESOURCE=ORIGIN+"/mcp"
@@ -16,8 +16,6 @@ CALLBACK="https://client.example/callback"
 
 @pytest.fixture
 def oauth(tmp_path, monkeypatch):
-    monkeypatch.setenv("FRIPERI_OAUTH_ORIGIN",ORIGIN)
-    monkeypatch.setenv("FRIPERI_OAUTH_CLIENTS",json.dumps({"test":{"name":"Test client","redirect_uris":[CALLBACK],"scopes":["read","validate"]}}))
     path=tmp_path/"oauth.sqlite"
     @contextmanager
     def db():
@@ -30,6 +28,8 @@ def oauth(tmp_path, monkeypatch):
         conn.execute("CREATE TABLE users(id INTEGER PRIMARY KEY, username TEXT, role TEXT, session_epoch INTEGER)")
         conn.execute("INSERT INTO users VALUES(1,'test','editor',0)")
         install_schema(conn)
+        conn.execute('UPDATE agent_oauth_settings SET enabled=1,origin=? WHERE id=1',(ORIGIN,))
+        conn.execute('INSERT INTO agent_oauth_clients(client_id,name,redirect_uris,scopes) VALUES(?,?,?,?)',('test','Test client',json.dumps([CALLBACK]),json.dumps(['read','validate'])))
     app=FastAPI()
     app.include_router(create_router(db=db,actor=lambda request: {"id":1,"username":"test","role":"editor"},csrf=lambda request,user:"test-csrf"))
     return TestClient(app,base_url=ORIGIN),db
@@ -80,3 +80,29 @@ def test_epoch_invalidates_pending_code(oauth):
     data=grant(client)
     with db() as conn: conn.execute("UPDATE users SET session_epoch=1")
     assert client.post("/oauth/token",data=data).status_code==400
+
+def test_client_revocation_preserves_manual_tokens(oauth):
+    client,db=oauth
+    data=grant(client)
+    result=client.post("/oauth/token",data=data)
+    assert result.status_code==200
+    token=result.json()["access_token"]
+    pending=grant(client)
+    with db() as conn:
+        _,manual=issue_token(conn,"test",["read"])
+        invalidate_grants(conn,"test")
+        conn.execute("UPDATE agent_oauth_clients SET enabled=0 WHERE client_id='test'")
+        assert authenticate(conn,SimpleNamespace(headers={"authorization":"Bearer "+manual}),"read")
+        with pytest.raises(HTTPException):
+            authenticate(conn,SimpleNamespace(headers={"authorization":"Bearer "+token},scope={"friperi_oauth_audience":RESOURCE}),"read")
+    assert client.post("/oauth/token",data=pending).status_code in (400,401)
+
+def test_configuration_changes_without_restart(oauth):
+    client,db=oauth
+    with db() as conn:
+        invalidate_grants(conn)
+        conn.execute("UPDATE agent_oauth_settings SET enabled=0 WHERE id=1")
+    assert client.get("/.well-known/oauth-authorization-server").status_code==404
+    with db() as conn:
+        conn.execute("UPDATE agent_oauth_settings SET enabled=1 WHERE id=1")
+    assert client.get("/.well-known/oauth-authorization-server").status_code==200
