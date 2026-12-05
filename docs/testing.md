@@ -1,5 +1,7 @@
 # Local regression and UI testing
 
+<!-- docs-updated: 2026-12-05 -->
+
 FriPeri tests are designed to run **locally**, without GitHub Actions and without using production data. No test is intended to modify an existing deployment.
 
 ## 1. Prepare a disposable environment
@@ -25,6 +27,7 @@ python -m pip_audit -r requirements.txt
 python -m pytest -q tests/
 ```
 
+- `test_agent_api.py`: token issuance, scope, expiry/revocation and revision/schema checks.
 - `test_documentation.py`: Markdown parsing, internal links, path isolation, HTML escaping, caching and cache invalidation.
 - `test_nested_sections.py`: section nesting, depth and block count limits.
 - `test_backup_security.py`: SQLite backup/restore, archive path safety and corrupt archive handling.
@@ -34,7 +37,7 @@ python -m pytest -q tests/
 - `test_integration_flows.py`: a temporary initialized site, first-run setup, login/logout, authorization, post create/edit/delete, contact submissions, documentation route and health response.
 - `test_browser_smoke.py`: optional Playwright checks; skipped unless an isolated local test URL is explicitly configured.
 
-The integration tests use a temporary SQLite database and temporary backup/upload directories. They do not need a running FriPeri service or access to live site data. They require `httpx`, declared in `requirements-dev.txt`.
+The integration tests use a temporary SQLite database and temporary backup/upload directories. They do not need a running FriPeri service or access to live site data. They require `httpx2`, declared in `requirements-dev.txt`.
 
 ## 3. Optional browser smoke checks
 
@@ -80,3 +83,5 @@ Before a public release, verify in Firefox and Chromium, at desktop (e.g. 1440×
 ## 5. Release reporting
 
 Record Python version, OS, installed dependency versions, all test outputs, and any remaining manual discrepancies. **Adding a test does not mean it has passed.** Do not mark a release verified without executing these steps on a compatible environment.
+
+For Agent smoke tests, use a disposable installation with HTTPS or a controlled ASGI test client. Verify raw Markdown authorization, context, schema, duplicate slug protection, UTF-8 document round-trip, dry-run, preview, revision conflict, publication scope and revocation. See [Agent Index](ai-agent-index.md). Never use production credentials in test fixtures.
