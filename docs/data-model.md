@@ -1,4 +1,4 @@
-# SQLite data and persistence guide
+# SQLite Data Model
 
 This document summarizes the tables explicitly created by the initialization/migration code. Migration routines may add columns and other structures over time; consult `initialization.py` and an initialized database for authoritative DDL.
 
@@ -16,6 +16,8 @@ This document summarizes the tables explicitly created by the initialization/mig
 | `contact_messages` | Contact form submissions and sender details |
 | `custom_menu_items` | Configurable navigation |
 | `revoked_session_tokens` | Invalidated login tokens |
+| `agent_tokens` | Hashed bearer credentials, user binding, scopes, label, expiry, epoch and revocation |
+| `agent_audit` | Successful Agent content mutations, target, timestamp and before/after revisions |
 
 ## Data ownership
 
@@ -33,3 +35,5 @@ This document summarizes the tables explicitly created by the initialization/mig
 4. Factory reset: use `scripts/reset_friperi.py` only after confirming destructive implications and creating a recovery point.
 
 See [configuration](configuration.md), [installation](installation.md) and [maintenance](maintenance.md).
+
+Agent credentials are never stored as plaintext. Token issuance displays the bearer secret once; audit records contain metadata rather than document contents or secrets.
