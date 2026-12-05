@@ -79,12 +79,14 @@ def render_document(root: Path, name: str, allowed: set[str]) -> str:
 def _render_document_cached(path: str, name: str, mtime_ns: int, size: int, allowed_names: tuple[str, ...]) -> str:
     allowed = set(allowed_names)
     source = Path(path)
-    # Disable raw HTML embedded in a Markdown file before handing it to the renderer.
+    # Disable Markdown raw-HTML handlers rather than modifying literal code.
     content = source.read_text(encoding="utf-8")
-    # Escape raw HTML outside fenced/inline code; preserve literal code for copying.
-    parts = re.split(r"(^[ ]{0,3}(?:`{3,}|~{3,})[^\\n]*\\n.*?^[ ]{0,3}(?:`{3,}|~{3,})[ \\t]*$|`+[^`\\n]+`+)", content, flags=re.M | re.S)
-    content = "".join(part if i % 2 else part.replace("<", "&lt;") for i, part in enumerate(parts))
-    output = markdown.markdown(content, extensions=["tables", "fenced_code", "codehilite", "toc", "sane_lists"],
+    from markdown.extensions import Extension
+    class NoRawHTML(Extension):
+        def extendMarkdown(self, md):
+            md.preprocessors.deregister("html_block", strict=False)
+            md.inlinePatterns.deregister("html", strict=False)
+    output = markdown.markdown(content, extensions=["tables", "fenced_code", "codehilite", "toc", "sane_lists", NoRawHTML()],
         extension_configs={"codehilite":{"css_class":"docs-code","guess_lang":False,"pygments_style":"native"}},
         output_format="html5")
 
