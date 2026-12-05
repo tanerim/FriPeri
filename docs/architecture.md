@@ -1,4 +1,4 @@
-# Application architecture
+# Application Architecture
 
 ## Structure
 
@@ -10,7 +10,11 @@ FriPeri is a Python FastAPI application with server-rendered Jinja2 templates, b
 | `initialization.py` | Database initialization, schema migration, first-run validation and password hashing. |
 | `site_defaults.py` | Default setting values, optionally derived from environment variables. |
 | `localization.py`, `language_migration.py` | Language support and content migration. |
-| `custom_home.py` | Custom homepage facilities. |
+| `custom_home.py` | Shared native block validation and rendering. |
+| `agent_api.py`, `agent_schema.py` | Scoped bearer authentication, Agent REST API and authoring schema. |
+| `agent_admin.py`, `agent_tokens.py` | Administrator credential management and local token CLI. |
+| `friperi.py`, `friperi_mcp.py` | Dependency-free Python SDK and stdio MCP bridge. |
+| `documentation.py` | Local Markdown discovery, grouped navigation, safe rendering and syntax highlighting. |
 | `navigation.py` | Navigation helpers. |
 | `scripts/generate_db.py` | CLI setup of a new instance. |
 | `scripts/reset_friperi.py` | Factory reset helper. |
@@ -41,3 +45,7 @@ This document is an architectural description, not a penetration-testing report.
 ## Related guides
 
 [Installation](installation.md) · [Configuration](configuration.md) · [User guide](user-guide.md) · [Security policy](../SECURITY.md)
+
+## Agent Integration
+
+Agents authenticate independently of browser sessions at `/api/agent/v1`. Tokens are hashed, scoped, expiring and revocable. Mutations enforce current account roles and revision checks; successful content changes are audited. Read-scoped credentials also grant access to the six allowlisted raw Agent guides under `/admin/documentation/{filename}`. See [Agent documentation](ai-agent-index.md).
