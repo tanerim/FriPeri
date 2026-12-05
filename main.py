@@ -3644,6 +3644,7 @@ app.include_router(create_agent_admin_router(db=get_db, actor=actor, csrf=settin
 from agent_api import create_router as create_agent_router
 app.include_router(create_agent_router(db=get_db, settings=get_site_settings,
     post_documents=post_documents, now=now_iso, allowed_category=allowed_category,
+    design_keys=DESIGN_SETTING_KEYS, upload_dir=UPLOAD_DIR,
     render_preview=lambda request, title, blocks, language: render_template(
         request, 'custom_home.html', title,
         {'custom_blocks': prepare_custom_blocks(blocks, language)}, None)))
