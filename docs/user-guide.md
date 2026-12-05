@@ -1,4 +1,6 @@
-## Detailed Usage
+# User Guide
+
+<!-- docs-updated: 2026-12-05 -->
 
 ### Finding Your Way Around the Admin Panel
 
@@ -23,8 +25,14 @@ Sign in at `/login`, then open `/admin`. Available screens depend on your accoun
 | Configuration | Contact Details | Configure contact-page text and the optional contact email address. |
 | Configuration | Backup | Create, download, upload, and restore ZIP backups. |
 | Configuration | Users | Create accounts, assign content roles and grant creators access to categories. |
+| Content | Media Library | Upload and reuse media, including post cover images. |
+| Configuration | Root Files | Manage explicitly published root-level files. |
+| Configuration | AI Agents | Issue and revoke scoped bearer credentials and inspect successful content mutations. |
+| Configuration | Documentation | Browse grouped local guides, search titles and copy highlighted code. |
 
-**Global Design vs CMS Design.** **Website → Design** controls site-wide colors: page backgrounds, navigation states, feature colors, primary/secondary accents, separators, and footer. Every color control now includes a short description of the parts it affects. Changes to Accent apply only to components using the corresponding theme variable; they do not necessarily recolor every element on the site. **Website → CMS Design** is scoped to the selected **category listing page** (`/category/<slug>`). You can choose 1, 2 or 3 desktop columns; Raised, Outlined or Flat cards; and separate accent, page background, card background and card text colors. An empty category color inherits the site's existing colors. Changes do not alter the category's posts, global navigation, footer, or other categories. Mobile category listings continue to use one column. Administrators can also use **Content → Categories → Design** beside the selected category to open the same editor directly. Existing per-category card display settings (show title/date/excerpt) remain available in Settings.\n\nThe navigation collapses on small screens. The admin interface uses its own colors; changing public website colors does not change the admin theme. Interface labels follow the selected language.
+**Global Design vs CMS Design.** **Website → Design** controls site-wide colors: page backgrounds, navigation states, feature colors, primary/secondary accents, separators, and footer. Every color control now includes a short description of the parts it affects. Changes to Accent apply only to components using the corresponding theme variable; they do not necessarily recolor every element on the site. **Website → CMS Design** is scoped to the selected **category listing page** (`/category/<slug>`). You can choose 1, 2 or 3 desktop columns; Raised, Outlined or Flat cards; and separate accent, page background, card background and card text colors. An empty category color inherits the site's existing colors. Changes do not alter the category's posts, global navigation, footer, or other categories. Mobile category listings continue to use one column. Administrators can also use **Content → Categories → Design** beside the selected category to open the same editor directly. Existing per-category card display settings (show title/date/excerpt) remain available in Settings.
+
+The navigation collapses on small screens. The admin interface uses its own colors; changing public website colors does not change the admin theme. Interface labels follow the selected language.
 
 ### Creating and Publishing Content
 
@@ -79,9 +87,9 @@ Deleting a category requires confirmation. Its posts are preserved and become un
 
 Categories, custom links, custom pages, and built-in page links can be assigned to a parent menu. Sort order applies within each group. Up to five levels are supported; circular relationships are rejected. Hidden groups hide their descendants, empty groups are omitted, and deleting a group promotes its direct children to the top level without deleting their pages. Dropdowns support touch and keyboard navigation.
 
-Open **Content → Custom Page**, enter a title, and select **Create & edit**. The new page starts as a draft and uses the same visual builder as Custom Home and About, including translated blocks, media uploads and cropping, category lists, undo/redo, and desktop/mobile preview.
+Open **Content → Pages**, enter a title, and select **Create & edit**. The new page starts as a draft and uses the same visual builder as Custom Home and About, including translated blocks, media uploads and cropping, category lists, undo/redo, and desktop/tablet/mobile preview.
 
-Homepage, About, custom page, and post editors use the full available admin workspace width. The block palette is 260–320 px wide on desktop and stacks above the canvas on small screens. Set the page title and address, then choose **Show in menu** if you want a link in the public navigation. **Save & publish** saves both the page settings and its content. Published pages are available at `/pages/<address>`. Turning off menu visibility removes the navigation link but keeps the page accessible by its address.
+Homepage, About, custom page, and post editors use the full available admin workspace width. The block palette is 260–320 px wide on desktop and stacks above the canvas on small screens. Set the page title and address, then choose **Show in menu** if you want a link in the public navigation. **Save as Draft** saves unpublished pages without publishing; **Publish** makes the page public. Already published pages do not offer draft-save. Published pages are available at `/pages/<address>`. Turning off menu visibility removes the navigation link but keeps the page accessible by its address.
 
 Use the Custom Page list to reopen, view, or delete a page. Deleting a page also removes its automatic navigation link. Each page has its own content and does not change the homepage or About page. Existing databases receive the new page table automatically when the application starts.
 
@@ -147,11 +155,17 @@ Use the **Add a block** palette in the wide left column to insert content after 
 | Team | Display up to eight people with a photo, full name, and title. Choose a round or rectangular portrait for each member. |
 | Divider | Draw a horizontal line with independent width (2–20 px), color, and style: single, dashed, dotted, smooth wave, tight wave, or zigzag. Wavy lines are generated as SVG from safe style presets. |
 | FAQ | Add questions and answers. |
-| Divider | Separate parts of the page. |
+| Section | Group nested blocks and configure responsive grids, backgrounds and spacing. |
+| Chart | Display bar, column or pie charts. |
+| Icon | Display an allowlisted symbol. |
+| Icon button | Display a link with an icon and accessible label. |
+| Brand logo | Display the site brand. |
 
 Above the block list, **Split hero section** inserts the existing text-and-image hero. Directly underneath it, **Two Column Hero** inserts two equal-width columns, each with editable heading, text, and button blocks. Both columns stack on small screens; use the section layout controls to change the arrangement. The existing Light split hero remains available.
 
-A **Heading** block has a separate **Highlighted text** field. Use **Highlighted text position → New line** to put the colored phrase beneath the main heading, or **Same line** to retain the existing appearance. **Highlight opacity** (0–100%) is an independent slider alongside the native color picker. This avoids relying on the browser's not-yet-universal `<input type="color" alpha>` support and keeps the saved highlight color as a validated six-digit hexadecimal value. Existing headings retain their normal same-line, opaque highlights.\n\nA **Divider** block provides **Line Width** (2–20 px), **Line Style** (Single, Dashed, Dotted, Smooth wave, Tight wave, Zigzag), and **Line Color** controls. The editor previews changes before saving. Wave variants use generated SVG strokes; no arbitrary SVG markup is accepted. Existing Divider blocks default to a 2 px solid line.
+A **Heading** block has a separate **Highlighted text** field. The highlighted text is appended to the main heading; do not repeat the same phrase in both fields. Use **Highlighted text position → New line** to put the colored phrase beneath the main heading, or **Same line** to retain the existing appearance. **Highlight opacity** (0–100%) is an independent slider alongside the native color picker. This avoids relying on the browser's not-yet-universal `<input type="color" alpha>` support and keeps the saved highlight color as a validated six-digit hexadecimal value. Existing headings retain their normal same-line, opaque highlights.
+
+A **Divider** block provides **Line Width** (2–20 px), **Line Style** (Single, Dashed, Dotted, Smooth wave, Tight wave, Zigzag), and **Line Color** controls. The editor previews changes before saving. Wave variants use generated SVG strokes; no arbitrary SVG markup is accepted. Existing Divider blocks default to a 2 px solid line.
 
 A **Team** block follows the Statistics block's repeatable-item workflow. Each person has three content fields: a photo (upload or secure image URL), full name, and title. Choose **Rectangle** or **Circle** for each portrait. You can add or remove up to eight members, use the **↑ / ↓** buttons beside each member to change their order, and preview the responsive grid. For each rectangle, choose **Landscape (wide, 4:3)** or **Portrait (tall, 3:4)**; the circular photo stays square. The larger editor preview acts as a fixed frame: drag the photograph inside it to adjust the visible area. Choose **Fill frame (crop)** or **Full photo (no crop)**, adjust **Zoom** (100–300%), or use **Reset frame** to restore the center and zoom. The chosen position and zoom are saved with the block; the original uploaded photo is not overwritten, so you can reframe it later.
 
@@ -266,3 +280,7 @@ The Dashboard now includes **published pages**, **CMS users**, **private directo
 Under **Configuration → Privileges**, select an eligible top-level static directory and save its Public or Private access policy. Private access requires registration and administrator approval. Users can request access from the site-branded access screen; the administrator then reviews Pending requests. Approved users can access protected files, while denied or revoked users cannot. Password resets invalidate earlier sessions. Email addresses are not automatically verified.
 
 For security requirements, Nginx configuration, supported video archive symlinks, and tests, see [Privileges](PRIVILEGES.md). For a consolidated list of recently added capabilities, see [Recent features](recent-features.md).
+
+## AI Agent Workflows
+
+Under **Configuration → AI Agents**, administrators issue named tokens for an existing account, choose scopes and expiration, and revoke credentials. The Agent API supports schema discovery, standalone page creation, preview, draft editing and authorized publication. It does not provide arbitrary configuration or global design mutations. Start with [Agent Documentation Index](ai-agent-index.md).
