@@ -3638,6 +3638,9 @@ def privilege_site_name():
 
 
 # Directory-scoped privileges are deliberately isolated from CMS users.
+from agent_remote_mcp import create_router as create_remote_mcp_router
+app.include_router(create_remote_mcp_router(get_db))
+
 from agent_admin import create_admin_router as create_agent_admin_router
 app.include_router(create_agent_admin_router(db=get_db, actor=actor, csrf=settings_form_token, render=render_template))
 
