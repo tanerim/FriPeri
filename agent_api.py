@@ -25,6 +25,10 @@ def install_schema(conn):
         session_epoch INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)""")
     if "label" not in {row[1] for row in conn.execute("PRAGMA table_info(agent_tokens)")}:
         conn.execute("ALTER TABLE agent_tokens ADD COLUMN label TEXT NOT NULL DEFAULT ''")
+    if "audience" not in {row[1] for row in conn.execute("PRAGMA table_info(agent_tokens)")}:
+        conn.execute("ALTER TABLE agent_tokens ADD COLUMN audience TEXT NOT NULL DEFAULT ''")
+    from agent_oauth import install_schema as install_oauth_schema
+    install_oauth_schema(conn)
     conn.execute("""CREATE TABLE IF NOT EXISTS agent_audit (
         id INTEGER PRIMARY KEY AUTOINCREMENT, token_id TEXT NOT NULL, user_id INTEGER NOT NULL,
         action TEXT NOT NULL, target TEXT NOT NULL, before_revision TEXT NOT NULL,
@@ -36,7 +40,7 @@ def digest(value):
 def revision(value):
     return digest(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
 
-def issue_token(conn, username, scopes, lifetime=86400, label=''):
+def issue_token(conn, username, scopes, lifetime=86400, label='', *, audience=''):
     user = conn.execute("SELECT id,role,session_epoch FROM users WHERE username=?", (username,)).fetchone()
     if not user or not scopes or not set(scopes) <= ROLE_SCOPES.get(user["role"], set()):
         raise ValueError("Unknown account or invalid scope")
@@ -46,8 +50,8 @@ def issue_token(conn, username, scopes, lifetime=86400, label=''):
         raise ValueError("Invalid agent label")
     token_id = secrets.token_hex(16)
     secret = "fp_" + secrets.token_urlsafe(48)
-    conn.execute("INSERT INTO agent_tokens(id,user_id,secret_hash,scopes,expires_at,session_epoch,label) VALUES(?,?,?,?,?,?,?)",
-                 (token_id, user["id"], digest(secret), json.dumps(sorted(set(scopes))), int(time.time())+lifetime, user["session_epoch"], label.strip()))
+    conn.execute("INSERT INTO agent_tokens(id,user_id,secret_hash,scopes,expires_at,session_epoch,label,audience) VALUES(?,?,?,?,?,?,?,?)",
+                 (token_id, user["id"], digest(secret), json.dumps(sorted(set(scopes))), int(time.time())+lifetime, user["session_epoch"], label.strip(), audience))
     return token_id, secret
 
 def authenticate(conn, request, scope):
@@ -59,6 +63,8 @@ def authenticate(conn, request, scope):
         FROM agent_tokens t JOIN users u ON u.id=t.user_id WHERE t.secret_hash=?""", (digest(credential),)).fetchone()
     if not row or row["revoked"] or row["expires_at"] <= time.time() or row["session_epoch"] != row["current_epoch"]:
         raise HTTPException(401, "Expired or invalid token", headers={"WWW-Authenticate":"Bearer error=\"invalid_token\""})
+    if row["audience"] and row["audience"] != request.scope.get("friperi_oauth_audience"):
+        raise HTTPException(401, "Invalid token audience", headers={"WWW-Authenticate":"Bearer error=\"invalid_token\""})
     scopes = set(json.loads(row["scopes"])) & ROLE_SCOPES.get(row["role"], set())
     if scope not in scopes:
         raise HTTPException(403, "Scope not granted")
