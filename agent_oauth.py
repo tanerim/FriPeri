@@ -23,7 +23,7 @@ SCOPE_NAMES = {"read", "validate", "content:write", "content:publish",
                "website:write", "design:write", "media:read", "audit:read"}
 HEADERS = {"Cache-Control": "no-store", "Pragma": "no-cache",
            "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
-FORM_HEADERS = {**HEADERS, "Content-Security-Policy":
+FORM_HEADERS = {**HEADERS, "Referrer-Policy": "same-origin", "Content-Security-Policy":
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}
 PKCE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
 VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
