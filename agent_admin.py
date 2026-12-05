@@ -32,7 +32,9 @@ def create_admin_router(*, db, actor, csrf, render):
         result=render(request,"admin/ai_agents.html","AI Agents",{"active_admin":"ai_agents","accounts":users,"tokens":tokens,"activity":activity,
             "csrf":csrf(request,account["username"]),"issued_secret":secret,"error":error},account["username"],status_code=status)
         result.headers["Cache-Control"]="no-store, private"
-        result.headers["Referrer-Policy"]="no-referrer"
+        # no-referrer can serialize Origin as null on same-origin HTML form POSTs.
+        # Keep same-origin requests verifiable; disclose no referrer to external sites.
+        result.headers["Referrer-Policy"]="same-origin"
         return result
     @router.get("",response_class=HTMLResponse)
     def index(request: Request):
