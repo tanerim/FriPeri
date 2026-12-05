@@ -1,5 +1,7 @@
 # Overview & Features
 
+<!-- docs-updated: 2026-12-05 -->
+
 FriPeri brings content editing, page building, website configuration, and publishing into one application that runs on your own server. It suits personal websites, portfolios, project pages, blogs, and categorized notes. You manage the site in a browser and keep its content in a local SQLite database.
 
 The public website and administration panel are included in the same repository. No external database server, Node.js runtime, frontend build, or hosted editor account is required to run the application.
