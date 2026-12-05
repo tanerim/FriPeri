@@ -25,19 +25,23 @@
 <p class="agents-note"><i class="bi bi-shield-lock"></i> Store it in a secret manager or protected environment variable. Never paste it into an agent prompt.</p>
 </section>
 {% endif %}
-<div class="agents-connect-grid">
+<div class="agents-connect-grid" id="agents-integration-grid">
 <section class="agents-panel agents-skill-panel">
-<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-box-seam"></i></span><div><h2>FriPeri Designer</h2><p>Universal Agent Skill · Open Agent Skills standard</p></div></div>
+<h2 class="agents-integration-heading"><button type="button" class="agents-integration-toggle" aria-expanded="false" aria-controls="agents-skill-content agents-connect-content"><span class="agents-section-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="agents-integration-copy"><strong>FriPeri Designer</strong><small>Universal Agent Skill · Open Agent Skills standard</small></span><i class="bi bi-chevron-down agents-integration-chevron" aria-hidden="true"></i></button></h2>
+<div id="agents-skill-content" class="agents-integration-content" hidden>
 <p>One skill for ChatGPT, Claude, Gemini CLI, Hermes and other compatible agents. Use your own site's scoped credentials and a supported HTTP or MCP connection.</p>
 <div class="agents-skill-platforms"><span>ChatGPT</span><span>Claude</span><span>Gemini CLI</span><span>Hermes</span><span>Other Agents</span></div>
 <div class="agents-actions"><a class="agents-primary" href="/admin/ai-agents/skill/download"><i class="bi bi-download"></i> Download Universal Skill</a><a class="agents-secondary" href="https://github.com/tanerim/FriPeri/tree/main/skills/friperi-designer" target="_blank" rel="noopener noreferrer">Installation guide <i class="bi bi-arrow-up-right"></i></a></div>
 <p class="agents-note">The package contains instructions only, never credentials. Host tool availability and invocation syntax vary.</p>
+</div>
 </section>
-<aside class="agents-panel agents-connect"><div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-terminal"></i></span><div><h2>Connect your agent</h2><p>Choose the integration that fits your agent host.</p></div></div>
+<aside class="agents-panel agents-connect"><h2 class="agents-integration-heading"><button type="button" class="agents-integration-toggle" aria-expanded="false" aria-controls="agents-skill-content agents-connect-content"><span class="agents-section-icon"><i class="bi bi-terminal" aria-hidden="true"></i></span><span class="agents-integration-copy"><strong>Connect your agent</strong><small>Choose the integration that fits your agent host.</small></span><i class="bi bi-chevron-down agents-integration-chevron" aria-hidden="true"></i></button></h2>
+<div id="agents-connect-content" class="agents-integration-content" hidden>
 <div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-code-slash"></i></span><div><strong>Python SDK</strong><small>Native Python client for scripted workflows.</small><a href="/admin/documentation?file=ai-agent-sdk.md">SDK guide <i class="bi bi-arrow-up-right"></i></a></div></div>
 <div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-plug"></i></span><div><strong>Generic MCP</strong><small>Local stdio or Remote MCP over HTTPS.</small><a href="/admin/documentation?file=ai-agent-mcp.md">MCP guide <i class="bi bi-arrow-up-right"></i></a></div></div>
 <div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-file-earmark-code"></i></span><div><strong>Agent Documentation</strong><small>Single entry point for token-authenticated agents.</small><a href="/admin/documentation/ai-agent-index.md">Raw Markdown <i class="bi bi-arrow-up-right"></i></a></div></div>
 <div class="agents-mcp-url"><span>Remote MCP endpoint</span><code>/mcp</code></div><div class="agents-connect-security"><i class="bi bi-shield-lock"></i><div><strong>Draft-first by default</strong><p>Keep publication disabled for human-reviewed workflows.</p></div></div>
+</div>
 </aside>
 </div>
 <section class="agents-panel agents-create">
