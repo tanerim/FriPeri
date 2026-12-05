@@ -17,6 +17,8 @@ B = {"type":"boolean","default":True}
 O = {"type":"object"}
 K = {"enum":["home","about"]}
 TOOLS = {
+    "friperi_read_menu": ("Read existing menu groups, page visibility, hierarchy and revision", "GET", "/menu", {}),
+    "friperi_write_menu": ("Patch a menu group and selected published pages; group has label, optional id, sort_order, url_page_id; pages have id, sort_order, visible, parent. Dry-run first; confirm live changes.", "POST", "/menu", {"group":O,"pages":D,"revision":S,"dry_run":B,"confirm":{"type":"boolean","default":False}}),
     "friperi_context": ("Read effective scopes and languages", "GET", "/context", {}),
     "friperi_schema": ("Read native capabilities", "GET", "/schema", {}),
     "friperi_document_schema": ("Read recursive block schema", "GET", "/schema/document", {}),
