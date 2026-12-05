@@ -17,6 +17,8 @@ B = {"type":"boolean","default":True}
 O = {"type":"object"}
 K = {"enum":["home","about"]}
 TOOLS = {
+    "friperi_update_page": ("Update page title and slug; administrator only, revision checked; updates matching menu group URLs", "POST", "/pages/{identifier}/metadata", {"identifier":I,"title":S,"slug":S,"revision":S,"dry_run":B,"confirm":{"type":"boolean","default":False}}),
+    "friperi_delete_page": ("Permanently delete a non-policy page; administrator only; repoint menu group links first; dry-run and explicit confirmation required", "POST", "/pages/{identifier}/delete", {"identifier":I,"revision":S,"dry_run":B,"confirm":{"type":"boolean","default":False}}),
     "friperi_read_menu": ("Read existing menu groups, page visibility, hierarchy and revision", "GET", "/menu", {}),
     "friperi_write_menu": ("Patch a menu group and selected published pages; group has label, optional id, sort_order, url_page_id; pages have id, sort_order, visible, parent. Dry-run first; confirm live changes.", "POST", "/menu", {"group":O,"pages":D,"revision":S,"dry_run":B,"confirm":{"type":"boolean","default":False}}),
     "friperi_context": ("Read effective scopes and languages", "GET", "/context", {}),
