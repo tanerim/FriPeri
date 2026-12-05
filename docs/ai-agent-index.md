@@ -45,3 +45,23 @@ For visual work, follow the design quality checklist in the Content and Design g
 ## Universal Agent Skill
 
 FriPeri Designer is a portable Agent Skills package. Download it from Configuration → AI Agents or obtain the canonical source and host-specific installation guide at https://github.com/tanerim/FriPeri/tree/main/skills/friperi-designer. The skill discovers this installation's current documentation and schema. It does not itself grant HTTP or MCP tool access.
+
+## Extended website and design operations
+
+All paths below are relative to /api/agent/v1. Existing tokens do not acquire the new scopes automatically. Issue new credentials for authorized tasks.
+
+| Method | Path | Scope |
+| --- | --- | --- |
+| GET | /website/{kind}?language=en | read; editor/admin |
+| POST | /website/{kind}/preview?language=en | validate; editor/admin |
+| POST | /website/{kind}?language=en | website:write + content:publish |
+| POST | /posts | content:write; category and ownership restrictions apply |
+| GET/POST | /design | design:write (POST additionally content:publish) |
+| GET/POST | /cms-design/{category_id} | design:write (POST additionally content:publish) |
+| GET | /media?offset=0 | media:read |
+
+Website kind is home or about. Homepage must already be in Custom Home mode, and About must already be enabled as a block document. Agents cannot switch modes via these endpoints. Read the revision, preview, then POST {"document":[...],"revision":"...","dry_run":true}. For an explicitly authorized live update repeat with the ORIGINAL revision, dry_run:false and confirm:true. There is no separate website draft storage. Design operations patch only the allowed color fields or category archive fields; read first and send {"colors":{...},"revision":"...","dry_run":true} or {"design":{...},"revision":"...","dry_run":true}. Persist only with explicit authorization and confirm:true. Post creation accepts title, explicit unique slug, excerpt, category_id (integer or null), document; creates a draft in the primary language. Post publication is not supported by this endpoint. Media listing returns reusable image URLs; uploading and deleting media are not supported.
+
+## Remote MCP (initial implementation)
+
+The installation exposes /mcp over HTTPS as a stateless JSON-response Streamable HTTP endpoint with bearer authentication. Use a client that supports custom Authorization headers and protocol version 2025-06-18 or 2025-03-26. No OAuth discovery, SSE streaming or browser-origin requests are supported. GET and DELETE return 405. Initialize, notifications, ping, tools/list and tools/call are supported; discover the actual tool schema. All calls use the same REST authorization and validation layer. Tool results contain status and result; inspect isError. Host-specific compatibility has not been established. The local stdio bridge remains available and has a smaller tool set. See [Generic MCP](ai-agent-mcp.md).
