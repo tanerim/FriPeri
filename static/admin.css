@@ -882,3 +882,31 @@
  .hyperui-admin .admin-sidebar-header .admin-brand-logo{height:54px}
  .hyperui-admin .admin-sidebar-header .admin-brand{padding:6px 12px}
 }
+
+/* Mobile admin: compact navigation, never reserve a viewport for a closed menu. */
+@media (max-width:1023px) {
+  .hyperui-admin .admin-sidebar {
+    position:relative; inset:auto; width:100%; max-width:100%;
+    height:auto; min-height:0; max-height:none; overflow:visible;
+    display:block; border-right:0;
+  }
+  .hyperui-admin .admin-sidebar-header {display:flex;align-items:center;min-height:0;padding:0 12px;gap:12px}
+  .hyperui-admin .admin-sidebar-header .admin-brand {padding:8px 0;flex:0 0 auto;border:0}
+  .hyperui-admin .admin-sidebar-header .admin-brand-logo {width:44px;height:44px;max-height:44px}
+  .hyperui-admin .admin-sidebar-header .admin-sidebar-toggle {display:none}
+  .hyperui-admin .admin-sidebar .admin-navigation {padding:0 12px 8px;min-height:0;max-height:none;overflow:visible}
+  .hyperui-admin .admin-sidebar .admin-navigation summary {display:flex;min-height:44px;align-items:center;justify-content:space-between}
+  .hyperui-admin .admin-sidebar .admin-navigation:not([open]) > .hyperui-nav {display:none}
+  .hyperui-admin .admin-sidebar .admin-navigation[open] > .hyperui-nav {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+    max-height:50vh;max-height:50dvh;overflow-y:auto;overscroll-behavior:contain;
+  }
+  .hyperui-admin .admin-sidebar-footer {display:none}
+  .hyperui-admin .admin-sidebar .admin-navigation[open] + .admin-sidebar-footer {display:flex;margin:0;padding:8px 16px}
+  .hyperui-admin .admin-shell {margin-left:0;width:100%;min-width:0;min-height:calc(100vh - 112px)}
+  .hyperui-admin .admin-mobile-return {display:inline-flex;align-items:center;min-height:44px;margin-left:auto;color:#fff;font-weight:650}
+  .hyperui-admin .admin-nav-link:is([href="/admin/pages"],[href="/admin/homepage"],[href="/admin/about"],[href="/admin/design"],[href="/admin/cms-design"]){display:none}
+}
+@media (min-width:1024px) {
+  .hyperui-admin .admin-mobile-return {display:none}
+}
