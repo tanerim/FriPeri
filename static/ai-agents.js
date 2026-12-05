@@ -29,6 +29,11 @@
       status.textContent = 'Select and copy the token manually.';
     }
   });
+  document.querySelectorAll('[data-delete-token]').forEach(form => {
+    form.addEventListener('submit', event => {
+      if (!window.confirm('Permanently delete this credential? Its access will end immediately. This cannot be undone. Historical activity records will be retained.')) event.preventDefault();
+    });
+  });
   document.querySelectorAll('[data-revoke-token]').forEach(form => {
     form.addEventListener('submit', event => {
       if (!window.confirm('Revoke this agent token? Future API requests using it will be rejected.')) event.preventDefault();
