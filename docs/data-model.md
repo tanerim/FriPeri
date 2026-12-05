@@ -1,5 +1,7 @@
 # SQLite Data Model
 
+<!-- docs-updated: 2026-12-05 -->
+
 This document summarizes the tables explicitly created by the initialization/migration code. Migration routines may add columns and other structures over time; consult `initialization.py` and an initialized database for authoritative DDL.
 
 ## Tables created or migrated
