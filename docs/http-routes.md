@@ -1,5 +1,7 @@
 # HTTP Route Reference
 
+<!-- docs-updated: 2026-12-05 -->
+
 Source-derived inventory of explicit HTTP route decorators in `main.py`, `agent_api.py`, `agent_admin.py` and `privileges.py`. Reviewed 2026-12-05. Paths include router prefixes; query parameters and request/response contracts are documented separately. Authorization is determined by handlers and middleware, not by presence in this table.
 
 ## Public, Setup & Account Routes
