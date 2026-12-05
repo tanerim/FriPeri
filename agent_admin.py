@@ -1,5 +1,6 @@
 """Administrator-only agent credential management. Secrets are displayed once."""
 import hmac
+import re
 import json
 import time
 from io import BytesIO
@@ -23,9 +24,19 @@ def create_admin_router(*, db, actor, csrf, render):
             tokens=[dict(r) for r in conn.execute("""SELECT t.id,t.label,t.scopes,t.expires_at,t.revoked,t.session_epoch,
                 u.username,u.role,u.session_epoch AS current_epoch FROM agent_tokens t JOIN users u ON u.id=t.user_id
                 ORDER BY t.expires_at DESC""")]
+            # Count separately; only fetch the selected page of audit rows.
+            page_size=25
+            raw_page=request.query_params.get("activity_page","1")
+            activity_page=int(raw_page) if re.fullmatch(r"[0-9]{1,9}",raw_page) else 1
+            activity_total=conn.execute("SELECT COUNT(*) FROM agent_audit").fetchone()[0]
+            activity_pages=max(1,(activity_total+page_size-1)//page_size)
+            activity_page=max(1,min(activity_page,activity_pages))
+            offset=(activity_page-1)*page_size
             activity=[dict(r) for r in conn.execute("""SELECT a.id,a.token_id,a.action,a.target,a.created_at,
-                u.username,t.label FROM agent_audit a LEFT JOIN users u ON u.id=a.user_id
-                LEFT JOIN agent_tokens t ON t.id=a.token_id ORDER BY a.id DESC LIMIT 100""")]
+                u.username,COALESCE(NULLIF(a.agent_label,''),t.label) AS label
+                FROM agent_audit a LEFT JOIN users u ON u.id=a.user_id
+                LEFT JOIN agent_tokens t ON t.id=a.token_id ORDER BY a.id DESC LIMIT ? OFFSET ?""",(page_size,offset))]
+
         for token in tokens:
             token["scope_list"]=sorted(set(json.loads(token["scopes"])) & ROLE_SCOPES.get(token["role"],set()))
             token["state"]="Revoked" if token["revoked"] else "Invalidated" if token["session_epoch"]!=token["current_epoch"] else "Expired" if token["expires_at"]<=time.time() else "Active"
@@ -33,7 +44,9 @@ def create_admin_router(*, db, actor, csrf, render):
         for event in activity:
             event["timestamp"]=datetime.fromtimestamp(event["created_at"],timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         result=render(request,"admin/ai_agents.html","AI Agents",{"active_admin":"ai_agents","accounts":users,"tokens":tokens,"activity":activity,
-            "csrf":csrf(request,account["username"]),"issued_secret":secret,"error":error},account["username"],status_code=status)
+            "csrf":csrf(request,account["username"]),"issued_secret":secret,"error":error,
+            "activity_total":activity_total,"activity_page":activity_page,"activity_pages":activity_pages,
+            "activity_start":offset+1 if activity_total else 0,"activity_end":offset+len(activity)},account["username"],status_code=status)
         result.headers["Cache-Control"]="no-store, private"
         # no-referrer can serialize Origin as null on same-origin HTML form POSTs.
         # Keep same-origin requests verifiable; disclose no referrer to external sites.
@@ -90,5 +103,20 @@ def create_admin_router(*, db, actor, csrf, render):
         if not permitted(request,account,form): return Response(status_code=403)
         with db() as conn:
             conn.execute("UPDATE agent_tokens SET revoked=1 WHERE id=?",(token_id,))
+        return RedirectResponse("/admin/ai-agents",status_code=303)
+    @router.post("/{token_id}/delete")
+    async def delete(token_id: str,request: Request):
+        account=administrator(request)
+        if not account: return Response(status_code=403)
+        form=await request.form()
+        if not permitted(request,account,form): return Response(status_code=403)
+        if form.get("confirm")!="delete": return Response(status_code=400)
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            token=conn.execute("SELECT label FROM agent_tokens WHERE id=?",(token_id,)).fetchone()
+            if not token: return Response(status_code=404)
+            # Retain the human-readable label in historical audit events.
+            conn.execute("UPDATE agent_audit SET agent_label=? WHERE token_id=? AND agent_label=''",(token["label"],token_id))
+            conn.execute("DELETE FROM agent_tokens WHERE id=?",(token_id,))
         return RedirectResponse("/admin/ai-agents",status_code=303)
     return router
