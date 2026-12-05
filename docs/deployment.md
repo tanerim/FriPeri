@@ -1,4 +1,6 @@
-## Deployment
+# Deployment
+
+<!-- docs-updated: 2026-12-05 -->
 
 ### Running as a Linux Service
 
@@ -59,3 +61,7 @@ Do not use Uvicorn's development `--reload` option for the service. If exposing 
 ---
 
 [Documentation index](index.md) · [Project README](../README.md)
+
+## Agent API Deployment
+
+Forward the original Host and Authorization headers to FriPeri over the trusted proxy path; expose the site via HTTPS. Do not cache authenticated /api/agent/v1 or /admin/documentation responses or log bearer credentials. Ensure /user_files/ is handled by FastAPI, not a direct static alias. After updating and restarting, check /api/agent/v1/context and /admin/documentation/ai-agent-index.md with a short-lived read token; unauthenticated requests should be rejected. See [Agent Index](ai-agent-index.md).
