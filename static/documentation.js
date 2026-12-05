@@ -33,7 +33,7 @@
     toolbar.className = 'docs-code-toolbar';
     const label = document.createElement('span');
     const langClass = [...(pre.querySelector('code')?.classList || [])].find(c => c.startsWith('language-'));
-    label.textContent = langClass ? langClass.slice(9).toUpperCase() : 'CODE';
+    label.textContent = (wrapper.dataset.language || (langClass ? langClass.slice(9) : 'text')).toUpperCase();
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'docs-copy';
