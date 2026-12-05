@@ -17,6 +17,9 @@ B = {"type":"boolean","default":True}
 O = {"type":"object"}
 K = {"enum":["home","about"]}
 TOOLS = {
+    "friperi_upload_media": ("Upload a bounded base64 PNG/JPEG/WebP image; server removes metadata and returns a public media URL", "POST", "/media/upload", {"data_base64":S}),
+    "friperi_post_state": ("Read permitted post status and revision", "GET", "/posts/{identifier}", {"identifier":I}),
+    "friperi_publish_post": ("Publish permitted draft after explicit user confirmation", "POST", "/posts/{identifier}/publish", {"identifier":I,"revision":S,"confirm":{"type":"boolean"}}),
     "friperi_update_page": ("Update page title and slug; administrator only, revision checked; updates matching menu group URLs", "POST", "/pages/{identifier}/metadata", {"identifier":I,"title":S,"slug":S,"revision":S,"dry_run":B,"confirm":{"type":"boolean","default":False}}),
     "friperi_delete_page": ("Permanently delete a non-policy page; administrator only; repoint menu group links first; dry-run and explicit confirmation required", "POST", "/pages/{identifier}/delete", {"identifier":I,"revision":S,"dry_run":B,"confirm":{"type":"boolean","default":False}}),
     "friperi_read_menu": ("Read existing menu groups, page visibility, hierarchy and revision", "GET", "/menu", {}),
@@ -28,7 +31,7 @@ TOOLS = {
     "friperi_read_document": ("Read document and revision", "GET", "/documents/{kind}/{identifier}", {"kind":{"enum":["post","page"]},"identifier":I,"language":S}),
     "friperi_validate": ("Validate native blocks", "POST", "/validate", {"document":D}),
     "friperi_create_page": ("Create a hidden draft page", "POST", "/pages", {"title":S,"slug":S}),
-    "friperi_create_post": ("Create a draft post", "POST", "/posts", {"title":S,"slug":S,"excerpt":{"type":"string","default":""},"category_id":{"type":["integer","null"],"default":None},"document":D}),
+    "friperi_create_post": ("Create a draft post", "POST", "/posts", {"title":S,"slug":S,"excerpt":{"type":"string","default":""},"category_id":{"type":["integer","null"],"default":None},"document":D,"image_path":{"type":"string","default":""}}),
     "friperi_page_state": ("Read page and whole-page revision", "GET", "/pages/{identifier}", {"identifier":I}),
     "friperi_preview_page": ("Render page without saving", "POST", "/pages/{identifier}/preview", {"identifier":I,"language":S,"document":D}),
     "friperi_replace_document": ("Dry-run or replace document", "POST", "/documents/{kind}/{identifier}", {"kind":{"enum":["post","page"]},"identifier":I,"language":S,"document":D,"revision":S,"dry_run":B}),
@@ -124,7 +127,7 @@ def create_router(db):
         data=bytearray()
         async for chunk in request.stream():
             data.extend(chunk)
-            if len(data)>MAX_DOCUMENT_BYTES+32768: raise HTTPException(413,"Request too large")
+            if len(data)>3_032_768: raise HTTPException(413,"Request too large")
         try: msg=json.loads(data)
         except (ValueError,RecursionError): msg=None
         def error(code,message,identifier=None):
