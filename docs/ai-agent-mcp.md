@@ -18,7 +18,7 @@ FriPeri /api/agent/v1
 CMS
 ```
 
-This is a minimal stdio server, not a remote HTTP MCP endpoint. It announces MCP protocol version 2025-03-26, supports initialize, ping, tools/list and tools/call, and ignores notifications. Hosts must support that protocol and local process transport. No claim is made that all MCP clients are compatible. There are no resources, prompts, sampling, OAuth, or remote MCP transport in this implementation. The Ollama or other LLM inference endpoint is not the FriPeri endpoint.
+This section describes the local stdio bridge. A separate initial remote HTTP MCP adapter is described below. It announces MCP protocol version 2025-03-26, supports initialize, ping, tools/list and tools/call, and ignores notifications. Hosts must support that protocol and local process transport. No claim is made that all MCP clients are compatible. There are no resources, prompts, sampling, OAuth, or remote MCP transport in this implementation. The Ollama or other LLM inference endpoint is not the FriPeri endpoint.
 
 ## 2. Installation and credentials
 
@@ -222,8 +222,12 @@ The bridge uses a 30-second HTTP timeout, rejects redirects and caps the API res
 
 ## 9. Operations and limitations
 
-Revoke tokens from Configuration → AI Agents after the task. Review the latest successful content mutations in Agent Activity Log. The bridge has no automatic retry, remote MCP endpoint, publication tool, page-specific permission model, global design mutation, configuration mutation, media upload or SVG generation tool. Use separate least-privilege credentials for each agent. Follow the actual host documentation for registration; this guide deliberately does not assume a particular model, provider or agent runtime.
+Revoke tokens from Configuration → AI Agents after the task. Review the latest successful content mutations in Agent Activity Log. The local stdio bridge has no automatic retry or publication tool, page-specific permission model, global design mutation, configuration mutation, media upload or SVG generation tool. Use separate least-privilege credentials for each agent. Follow the actual host documentation for registration; this guide deliberately does not assume a particular model, provider or agent runtime.
 
 See [Python SDK](ai-agent-sdk.md), [Content](ai-agent-content.md), [Design](ai-agent-design.md) and [Configuration](ai-agent-configuration.md).
 
 For explicitly authorized publication, use the REST workflow in the [Agent Documentation Index](ai-agent-index.md); the current SDK and MCP bridge do not expose a publish method. Never confuse the whole-page revision with the language-document revision.
+
+## Remote MCP transport
+
+For clients supporting Streamable HTTP with a custom bearer Authorization header, connect to https://your-site.example/mcp. Inject the token through the host's secure credential configuration. The adapter is stateless and returns JSON responses; it supports initialize, tools/list, tools/call, ping and notifications. It does not implement OAuth or SSE. Native clients must omit Origin. A client requiring OAuth or a browser-origin connection will not work with this initial adapter. Discover its expanded tool list at runtime, including page publication, website documents, global palette, category design and media listing. Existing scope restrictions apply; live changes require explicit authorization and confirmation. Run read-only initialization and context checks before allowing mutations. Compatibility has not yet been tested against individual hosts.
