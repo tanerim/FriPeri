@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from agent_api import authenticate, MAX_DOCUMENT_BYTES
+from agent_oauth import resource_url
 
 VERSION = "2025-06-18"
 S = {"type":"string"}
@@ -99,7 +100,16 @@ def create_router(db):
         # Origin-bearing browser requests are not supported; native MCP hosts use HTTPS bearer auth.
         if request.headers.get("origin"):
             raise HTTPException(403,"Browser Origin not permitted")
-        with db() as conn: authenticate(conn,request,"read")
+        resource=resource_url()
+        if resource:
+            request.scope["friperi_oauth_audience"]=resource
+        try:
+            with db() as conn: authenticate(conn,request,"read")
+        except HTTPException as exc:
+            if exc.status_code==401 and resource:
+                metadata=resource.removesuffix("/mcp")+"/.well-known/oauth-protected-resource/mcp"
+                raise HTTPException(401,"Authentication required",headers={"WWW-Authenticate": 'Bearer resource_metadata="'+metadata+'"'}) from None
+            raise
         headers={"Cache-Control":"no-store","MCP-Protocol-Version":VERSION}
         if request.method!="POST":
             return Response(status_code=405,headers={**headers,"Allow":"POST"})
