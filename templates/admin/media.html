@@ -4,6 +4,15 @@
 <script src="{{ static_url('media-library.js') }}" defer></script>
 {% endblock %}
 {% block content %}
+{# Keep rendering safe if a running worker still uses the pre-dashboard inventory. #}
+{% set total_count = total_count|default(count|default(0)) %}
+{% set total_bytes = total_bytes|default(none) %}
+{% set formats = formats|default({}) %}
+{% set file_format = file_format|default("") %}
+{% set sort = sort|default("newest") %}
+{% set page_size = page_size|default(48) %}
+{% set duplicates_only = duplicates_only|default(false) %}
+{% set duplicate_count = duplicate_count|default(0) %}
 <main id="admin-content" class="media-library" tabindex="-1">
   <header class="media-hero">
     <div><span class="media-eyebrow">FRIPERI / CONTENT WORKSPACE</span><h1>Media Library.</h1><p>Manage, organize and reuse your visual assets. Existing image URLs remain unchanged.</p></div>
@@ -14,8 +23,8 @@
   {% if inventory_error %}<div class="media-notice media-error" role="alert">Unable to read the upload directory. Check storage permissions.</div>{% endif %}
   <section class="media-stats" aria-label="Media inventory statistics">
     <div class="media-stat"><i class="bi bi-images"></i><div><span>Total images</span><strong>{{ total_count }}</strong><small>Uploaded assets</small></div></div>
-    <div class="media-stat"><i class="bi bi-device-hdd"></i><div><span>Storage used</span><strong>{{ '%.1f MiB' | format(total_bytes / 1048576) }}</strong><small>Image files</small></div></div>
-    <div class="media-stat"><i class="bi bi-file-earmark-image"></i><div><span>File formats</span><strong>{{ formats|length }}</strong><small>{{ formats.keys()|join(' · ') or 'No images' }}</small></div></div>
+    <div class="media-stat"><i class="bi bi-device-hdd"></i><div><span>Storage used</span><strong>{{ '%.1f MiB' | format(total_bytes / 1048576) if total_bytes is not none else '—' }}</strong><small>Image files</small></div></div>
+    <div class="media-stat"><i class="bi bi-file-earmark-image"></i><div><span>File formats</span><strong>{{ formats|length }}</strong><small>{{ formats|join(' · ') or '—' }}</small></div></div>
   </section>
   <section class="media-panel" aria-label="Media assets">
     <div class="media-toolbar">
@@ -36,8 +45,8 @@
     <div class="media-grid" id="media-grid">
       {% for image in images %}
       <article class="media-card">
-        <button type="button" class="media-thumb" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}" data-preview-size="{{ '%.1f KiB'|format(image.size/1024) }}" data-preview-format="{{ image.format }}" data-preview-duplicates="{{ image.duplicate_count|default('') }}" aria-label="Preview {{ image.name }}"><img src="{{ image.url }}" alt="{{ image.name }}" loading="lazy" decoding="async"><span class="media-fallback"><i class="bi bi-image"></i> Preview unavailable</span></button>
-        <div class="media-meta"><div class="media-meta-copy"><span class="media-name" title="{{ image.name }}">{{ image.name }}</span><span class="media-size">{{ image.format }} · {{ '%.1f KiB'|format(image.size/1024) }}{% if image.duplicate_count is defined %} · {{ image.duplicate_count }} identical{% endif %}</span></div><button type="button" class="media-button media-icon-button" data-copy-url="{{ image.url }}" title="Copy image URL" aria-label="Copy image URL"><i class="bi bi-link-45deg"></i></button></div>
+        <button type="button" class="media-thumb" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}" data-preview-size="{{ '%.1f KiB'|format(image.size/1024) }}" data-preview-format="{{ image['format']|default(image.name.rsplit('.', 1)[-1]|upper) }}" data-preview-duplicates="{{ image.duplicate_count|default('') }}" aria-label="Preview {{ image.name }}"><img src="{{ image.url }}" alt="{{ image.name }}" loading="lazy" decoding="async"><span class="media-fallback"><i class="bi bi-image"></i> Preview unavailable</span></button>
+        <div class="media-meta"><div class="media-meta-copy"><span class="media-name" title="{{ image.name }}">{{ image.name }}</span><span class="media-size">{{ image['format']|default(image.name.rsplit('.', 1)[-1]|upper) }} · {{ '%.1f KiB'|format(image.size/1024) }}{% if image.duplicate_count is defined %} · {{ image.duplicate_count }} identical{% endif %}</span></div><button type="button" class="media-button media-icon-button" data-copy-url="{{ image.url }}" title="Copy image URL" aria-label="Copy image URL"><i class="bi bi-link-45deg"></i></button></div>
       </article>
       {% endfor %}
     </div>
