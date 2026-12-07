@@ -173,3 +173,19 @@
 .agents-workspace .agents-oauth-client [data-delete-oauth-client]{margin-top:16px;border-top:1px solid var(--ag-line);padding-top:12px}
 @media(max-width:1000px){.agents-workspace .agents-oauth-scopes>div{grid-template-columns:repeat(2,minmax(0,1fr))}.agents-workspace .agents-oauth-settings{grid-template-columns:1fr auto}.agents-workspace .agents-oauth-settings>.agents-field{grid-column:1/-1}}
 @media(max-width:680px){.agents-workspace .agents-oauth-fields,.agents-workspace .agents-oauth-endpoints,.agents-workspace .agents-oauth-settings,.agents-workspace .agents-oauth-scopes>div{grid-template-columns:1fr}}
+
+/* Guided MCP access flow, with optional OAuth controls collapsed by default. */
+.agents-workspace .agents-path-intro,.agents-workspace .agents-purpose{padding:16px 20px;margin:0 0 14px;border:1px solid var(--ag-line);border-radius:10px;background:#f7f9fc}
+.agents-workspace .agents-path-intro strong,.agents-workspace .agents-purpose strong{display:block;font-size:15px;color:var(--ag-ink);margin-bottom:5px}
+.agents-workspace .agents-path-intro p,.agents-workspace .agents-purpose p{font-size:13px;color:var(--ag-muted);line-height:1.6;margin:0}
+.agents-workspace .agents-purpose{margin-bottom:18px}
+.agents-workspace .agents-advanced-summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.agents-workspace .agents-advanced-summary::-webkit-details-marker{display:none}
+.agents-workspace .agents-advanced-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.agents-workspace .agents-advanced-copy strong{font-size:17px;color:var(--ag-ink)}
+.agents-workspace .agents-advanced-copy strong small{font-size:11px;color:var(--ag-muted);font-weight:500;margin-left:8px}
+.agents-workspace .agents-advanced-copy>span{font-size:12px;color:var(--ag-muted);line-height:1.5}
+.agents-workspace .agents-advanced-summary>.bi{font-size:13px;color:var(--ag-muted);transition:transform .15s}
+.agents-workspace .agents-advanced[open] .agents-advanced-summary>.bi{transform:rotate(180deg)}
+.agents-workspace .agents-advanced-body{padding-top:20px;margin-top:20px;border-top:1px solid var(--ag-line)}
+@media(max-width:680px){.agents-workspace .agents-advanced-summary{flex-wrap:wrap}.agents-workspace .agents-advanced-summary .agents-state{margin-left:auto}}
