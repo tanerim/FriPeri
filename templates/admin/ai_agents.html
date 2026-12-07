@@ -11,11 +11,6 @@
   <div class="agents-hero-art" aria-hidden="true"><div class="agents-orbit orbit-outer"></div><div class="agents-orbit orbit-inner"></div><div class="agents-core"><i class="bi bi-cpu"></i></div><span class="agents-node node-one"><i class="bi bi-code-slash"></i></span><span class="agents-node node-two"><i class="bi bi-key"></i></span><span class="agents-node node-three"><i class="bi bi-robot"></i></span></div>
 </header>
 {% set active_count = tokens|selectattr('state','equalto','Active')|list|length %}
-<div class="agents-metrics">
-{% for glyph,label,value,detail in [('key','Total credentials',tokens|length,'Issued tokens'),('shield-check','Active credentials',active_count,'Currently valid'),('clock-history','Inactive credentials',tokens|length-active_count,'Expired, revoked or invalidated'),('activity','Total mutations',activity_total,'All successful changes')] %}
-<div class="agents-metric"><span class="agents-metric-icon"><i class="bi bi-{{ glyph }}"></i></span><div><span class="agents-metric-label">{{ label }}</span><strong>{{ value }}</strong><small>{{ detail }}</small></div></div>
-{% endfor %}
-</div>
 {% if error %}<div class="agents-alert agents-error" role="alert"><i class="bi bi-exclamation-circle"></i><span>{{ error }}</span></div>{% endif %}
 {% if issued_secret %}
 <section class="agents-panel agents-issued" aria-labelledby="issued-heading">
@@ -26,6 +21,12 @@
 </section>
 {% endif %}
 <div class="agents-path-intro"><strong>How do you want to connect?</strong><p><b>Most integrations:</b> Create an Agent Token below, then paste it into your tool’s secure connection settings. <b>OAuth clients:</b> Use the optional advanced configuration below if your MCP client supports authorization-code sign-in.</p></div>
+<div class="agents-overview-grid">
+<div class="agents-metrics">
+{% for glyph,label,value,detail in [('key','Total credentials',tokens|length,'Issued tokens'),('shield-check','Active credentials',active_count,'Currently valid'),('clock-history','Inactive credentials',tokens|length-active_count,'Expired, revoked or invalidated'),('activity','Total mutations',activity_total,'All successful changes')] %}
+<div class="agents-metric"><span class="agents-metric-icon"><i class="bi bi-{{ glyph }}"></i></span><div><span class="agents-metric-label">{{ label }}</span><strong>{{ value }}</strong><small>{{ detail }}</small></div></div>
+{% endfor %}
+</div>
 <div class="agents-connect-grid" id="agents-integration-grid">
 <section class="agents-panel agents-skill-panel">
 <h2 class="agents-integration-heading"><button type="button" class="agents-integration-toggle" aria-expanded="false" aria-controls="agents-skill-content agents-connect-content"><span class="agents-section-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="agents-integration-copy"><strong>FriPeri Designer</strong><small>Universal Agent Skill · Open Agent Skills standard</small></span><i class="bi bi-chevron-down agents-integration-chevron" aria-hidden="true"></i></button></h2>
@@ -45,8 +46,9 @@
 </div>
 </aside>
 </div>
+</div>
 <section class="agents-panel agents-create" id="agent-create">
-<div class="agents-purpose"><strong>1 · Create an access token</strong><p>Give an existing AI tool permission to work with your FriPeri site. This does not create or install an AI model: it creates a named, time-limited credential with selected permissions.</p></div>
+<div class="agents-purpose"><strong>Create an access token</strong><p>Give an existing AI tool permission to work with your FriPeri site. This does not create or install an AI model: it creates a named, time-limited credential with selected permissions.</p></div>
 <div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-plus-lg"></i></span><div><h2>Create Agent Token</h2><p>Choose who the tool acts as, how long its access lasts, and what it may change.</p></div></div>
 <form method="post" action="/admin/ai-agents/issue" class="agents-form" id="agent-create-form">
 <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -65,7 +67,7 @@
 <div class="agents-actions agents-submit"><button type="submit" class="agents-primary"><i class="bi bi-key"></i> Generate Agent Token <i class="bi bi-arrow-right"></i></button><span>Secret shown once</span></div>
 </form></section>
 <section class="agents-panel agents-token-panel">
-<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-key"></i></span><div><h2>Manage Agent Tokens</h2><p>2 · Review previously issued access tokens, their permissions and expiry dates. Revoke access here when an integration is no longer needed.</p></div><span class="agents-count">{{ tokens|length }} total</span></div>
+<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-key"></i></span><div><h2>Manage Agent Tokens</h2><p>Review previously issued access tokens, their permissions and expiry dates. Revoke access here when an integration is no longer needed.</p></div><span class="agents-count">{{ tokens|length }} total</span></div>
 {% if tokens %}<div class="agents-token-list">{% for token in tokens %}
 <details class="agents-token"><summary><span class="agents-token-avatar"><i class="bi bi-robot"></i></span><span class="agents-token-name"><strong>{{ token.label or 'CLI token' }}</strong><small>{{ token.username }} · {{ token.id[:12] }}</small></span><span class="agents-state state-{{ token.state|lower }}"><span></span>{{ token.state }}</span><span class="agents-expiry">{{ token.expiry }}</span><i class="bi bi-chevron-down agents-chevron"></i></summary>
 <div class="agents-token-body"><div class="agents-scopes">{% for scope in token.scope_list %}<code>{{ scope }}</code>{% endfor %}</div><p>Token ID: <code>{{ token.id }}</code></p>
@@ -104,12 +106,14 @@
       <form method="post" action="/admin/ai-agents/oauth/clients/delete" data-delete-oauth-client><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="client_id" value="{{ client.client_id }}"><input type="hidden" name="confirm" value="delete"><button type="submit" class="agents-danger"><i class="bi bi-trash3"></i> Delete client</button></form>
     </div></details>
   {% endfor %}
-  <details class="agents-oauth-new"><summary><i class="bi bi-plus-circle"></i> Register OAuth client</summary>{{ client_form({'name':'','client_id':'','redirect_uris':[],'scopes':['read','validate'],'enabled':true}) }}</details>
+  <details class="agents-oauth-new"><summary><i class="bi bi-plus-circle"></i> Register NEW OAuth client</summary>{{ client_form({'name':'','client_id':'','redirect_uris':[],'scopes':['read','validate'],'enabled':true}) }}</details>
 </div></details>
 </section>
 <section class="agents-panel" id="agent-activity">
-<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-activity"></i></span><div><h2>Agent Activity Log</h2><p>3 · Audit successful changes made through agent access · UTC.</p></div></div>
+<details class="agents-advanced" id="agent-activity-disclosure"><summary class="agents-advanced-summary"><span class="agents-section-icon"><i class="bi bi-activity"></i></span><span class="agents-advanced-copy"><strong>Agent Activity Log</strong><span>Audit successful changes made through agent access · UTC.</span></span><span class="agents-count">{{ activity_total }} events</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+<div class="agents-advanced-body">
 {% if activity %}<div class="agents-table-wrap"><table class="agents-table"><thead><tr><th scope="col">Time</th><th scope="col">Agent / User</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead><tbody>{% for event in activity %}<tr><td>{{ event.timestamp }}</td><td><strong>{{ event.label or event.token_id[:12] }}</strong><small>{{ event.username or 'Deleted user' }}</small></td><td><span class="agents-action-label">{{ event.action|replace('_',' ') }}</span></td><td><code>{{ event.target }}</code></td></tr>{% endfor %}</tbody></table></div><nav class="agents-pagination" aria-label="Activity log pages"><span>Showing {{ activity_start }}–{{ activity_end }} of {{ activity_total }}</span><div>{% if activity_page > 1 %}<a class="agents-secondary" href="?activity_page=1#agent-activity" aria-label="First page"><i class="bi bi-chevron-double-left"></i></a><a class="agents-secondary" href="?activity_page={{ activity_page-1 }}#agent-activity"><i class="bi bi-chevron-left"></i> Previous</a>{% endif %}<strong>Page {{ activity_page }} / {{ activity_pages }}</strong>{% if activity_page < activity_pages %}<a class="agents-secondary" href="?activity_page={{ activity_page+1 }}#agent-activity">Next <i class="bi bi-chevron-right"></i></a><a class="agents-secondary" href="?activity_page={{ activity_pages }}#agent-activity" aria-label="Last page"><i class="bi bi-chevron-double-right"></i></a>{% endif %}</div></nav>{% else %}<div class="agents-empty"><span><i class="bi bi-activity"></i></span><strong>No activity recorded</strong><p>Successful agent content changes will appear here.</p></div>{% endif %}
+</div></details>
 </section>
 </div></main>
 {% endblock %}
