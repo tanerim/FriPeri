@@ -1,93 +1,74 @@
 {% extends "admin/base.html" %}
 {% block extra_head %}
-<style>
-.media-library{max-width:1600px;margin:auto;padding:36px 30px 90px;color:#192944}.media-library *{box-sizing:border-box}
-.media-library h1{font-size:36px;letter-spacing:-.04em;margin:0 0 8px}.media-library p{color:#65748b;font-size:14px;line-height:1.6}
-.media-toolbar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin:24px 0}.media-toolbar form{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.media-toolbar label{display:grid;gap:6px;font-size:12px;font-weight:700}
-.media-library input{border:1px solid #d3ddeb;border-radius:8px;padding:10px;background:white;color:#192944;max-width:100%}
-.media-library button,.media-button{display:inline-block;border:1px solid #d3ddeb;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:700;background:#fff;color:#263b60;text-decoration:none;cursor:pointer}
-.media-library .media-primary{background:#2458ca;color:white;border-color:#2458ca}.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
-.media-card{min-width:0;background:white;border:1px solid #dce4f0;border-radius:12px;overflow:hidden}.media-thumb{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#eef2f7;overflow:hidden}.media-thumb img{width:100%;height:100%;object-fit:contain}.media-meta{padding:12px}.media-name{display:block;font-weight:700;font-size:13px;overflow-wrap:anywhere}.media-size{font-size:12px;color:#65748b}.media-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.media-actions a{color:#2458ca;font-size:13px}.media-pagination{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:24px}.media-notice{padding:12px 16px;border-radius:8px;background:#e4f6ed;color:#157450}.media-error{background:#fff1df;color:#8a4b14}.media-empty{border:1px dashed #cbd5e1;border-radius:12px;text-align:center;padding:45px 20px}.media-url{width:100%;font-size:12px;margin-top:8px}.media-library details summary{cursor:pointer;color:#2458ca;font-size:12px;margin-top:10px}
-@media(max-width:600px){.media-library{padding:20px 14px}.media-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
-.media-library button.media-thumb{width:100%;padding:0;border:0;border-radius:0;background:#eef2f7;display:flex}.media-preview{border:0;border-radius:14px;padding:18px;width:min(1000px,94vw);max-width:94vw;max-height:92vh;background:#fff;color:#192944;box-shadow:0 20px 70px #0005}.media-preview::backdrop{background:rgba(15,23,42,.78)}.media-preview-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}.media-preview-head h2{margin:0;font-size:16px;overflow-wrap:anywhere;min-width:0}.media-preview img{display:block;max-width:100%;max-height:74vh;object-fit:contain;margin:auto}.media-preview .preview-close{flex-shrink:0}
-</style>
+<link rel="stylesheet" href="{{ static_url('media-library.css') }}">
+<script src="{{ static_url('media-library.js') }}" defer></script>
 {% endblock %}
 {% block content %}
-<main id="admin-content" class="media-library">
-  <h1>Media Library</h1>
-  <p>Browse and reuse images already uploaded to your website. Existing image URLs remain unchanged.</p>
-  {% if saved %}<div class="media-notice" role="status">Image uploaded successfully.</div>{% endif %}
+<main id="admin-content" class="media-library" tabindex="-1">
+  <header class="media-hero">
+    <div><span class="media-eyebrow">FRIPERI / CONTENT WORKSPACE</span><h1>Media Library.</h1><p>Manage, organize and reuse your visual assets. Existing image URLs remain unchanged.</p></div>
+    <i class="bi bi-images media-hero-icon" aria-hidden="true"></i>
+  </header>
+  {% if saved %}<div class="media-notice" role="status">Images uploaded successfully.</div>{% endif %}
   {% if error %}<div class="media-notice media-error" role="alert">{{ {'too_large':'Image exceeds the 25 MiB upload limit.','invalid':'Choose a valid image.','unsupported':'Upload PNG, JPEG or WebP.','write_failed':'Could not save the image. Check storage permissions.'}.get(error,'Upload failed.') }}</div>{% endif %}
   {% if inventory_error %}<div class="media-notice media-error" role="alert">Unable to read the upload directory. Check storage permissions.</div>{% endif %}
-  <div class="media-toolbar">
-    <form method="get" action="/admin/media">
-      <label>Search images<input type="search" name="q" value="{{ query }}" placeholder="Search filename" maxlength="200"></label>
-      <button type="submit">Search</button>{% if query %}<a class="media-button" href="/admin/media">Clear</a>{% endif %}
-    </form>
-    <form method="post" action="/admin/media/upload" enctype="multipart/form-data">
-      <input type="hidden" name="settings_token" value="{{ settings_token }}">
-      <label>PNG, JPEG or WebP · Max 25 MiB<input type="file" name="file" accept="image/png,image/jpeg,image/webp" required></label>
-      <button class="media-primary" type="submit">Upload image</button>
-    </form>
-  </div>
-  <p>{{ count }} {{ 'matching ' if query else '' }}{{ 'image' if count == 1 else 'images' }} · Newest first</p>
-  <div class="media-grid">
-    {% for image in images %}
-    <article class="media-card">
-      <button type="button" class="media-thumb" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}" aria-label="Preview {{ image.name }}"><img src="{{ image.url }}" alt="{{ image.name }}" loading="lazy" decoding="async"></button>
-      <div class="media-meta">
-        <span class="media-name">{{ image.name }}</span><span class="media-size">{{ '%.1f KiB' | format(image.size / 1024) }}</span>
-        <div class="media-actions"><button type="button" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}">Preview</button><button type="button" data-copy-url="{{ image.url }}">Copy URL</button></div>
-        <details><summary>Image URL</summary><input class="media-url" readonly aria-label="Image URL" value="{{ image.url }}" onclick="this.select()"></details>
+  <section class="media-stats" aria-label="Media inventory statistics">
+    <div class="media-stat"><i class="bi bi-images"></i><div><span>Total images</span><strong>{{ total_count }}</strong><small>Uploaded assets</small></div></div>
+    <div class="media-stat"><i class="bi bi-device-hdd"></i><div><span>Storage used</span><strong>{{ '%.1f MiB' | format(total_bytes / 1048576) }}</strong><small>Image files</small></div></div>
+    <div class="media-stat"><i class="bi bi-file-earmark-image"></i><div><span>File formats</span><strong>{{ formats|length }}</strong><small>{{ formats.keys()|join(' · ') or 'No images' }}</small></div></div>
+  </section>
+  <section class="media-panel" aria-label="Media assets">
+    <div class="media-toolbar">
+      <form class="media-filters" method="get" action="/admin/media">
+        <label class="media-search">Search media<input type="search" name="q" value="{{ query }}" placeholder="Search filename…" maxlength="200"></label>
+        <label>Format<select name="format"><option value="">All formats</option>{% for fmt in formats %}<option value="{{ fmt }}" {% if file_format == fmt %}selected{% endif %}>{{ fmt }}</option>{% endfor %}</select></label>
+        <label>Sort<select name="sort">{% for value,label in [('newest','Newest first'),('oldest','Oldest first'),('name','Name A–Z'),('largest','Largest first')] %}<option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label>Per page<select name="size">{% for n in [24,48,96] %}<option value="{{ n }}" {% if page_size == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+        {% if duplicates_only %}<input type="hidden" name="duplicates" value="true">{% endif %}
+        <button class="media-button" type="submit"><i class="bi bi-search"></i> Apply</button>
+        {% if query or file_format or duplicates_only %}<a class="media-button" href="/admin/media">Reset</a>{% endif %}
+      </form>
+      <div class="media-view-toggle" role="group" aria-label="Media view"><button class="media-button" type="button" data-media-view="grid" aria-label="Grid view" aria-pressed="true"><i class="bi bi-grid-3x3-gap"></i></button><button class="media-button" type="button" data-media-view="list" aria-label="List view" aria-pressed="false"><i class="bi bi-list-ul"></i></button></div>
+      <button class="media-button media-primary" type="button" id="media-open-upload"><i class="bi bi-cloud-arrow-up"></i> Upload media</button>
+    </div>
+    {% set params = 'q=' ~ (query|urlencode) ~ '&format=' ~ (file_format|urlencode) ~ '&sort=' ~ sort ~ '&size=' ~ page_size %}
+    <div class="media-results"><span>{{ count }} {{ 'matching ' if query or file_format or duplicates_only else '' }}{{ 'image' if count == 1 else 'images' }}{% if duplicates_only %} · {{ duplicate_count }} identical-file candidates in library{% endif %}</span><span id="media-status" role="status"></span><a class="media-duplicate-link" href="?{{ params }}{% if not duplicates_only %}&amp;duplicates=true{% endif %}"><i class="bi bi-copy"></i> {{ 'Show all images' if duplicates_only else 'Find exact duplicates' }}</a></div>
+    <div class="media-grid" id="media-grid">
+      {% for image in images %}
+      <article class="media-card">
+        <button type="button" class="media-thumb" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}" data-preview-size="{{ '%.1f KiB'|format(image.size/1024) }}" data-preview-format="{{ image.format }}" data-preview-duplicates="{{ image.duplicate_count|default('') }}" aria-label="Preview {{ image.name }}"><img src="{{ image.url }}" alt="{{ image.name }}" loading="lazy" decoding="async"><span class="media-fallback"><i class="bi bi-image"></i> Preview unavailable</span></button>
+        <div class="media-meta"><div class="media-meta-copy"><span class="media-name" title="{{ image.name }}">{{ image.name }}</span><span class="media-size">{{ image.format }} · {{ '%.1f KiB'|format(image.size/1024) }}{% if image.duplicate_count is defined %} · {{ image.duplicate_count }} identical{% endif %}</span></div><button type="button" class="media-button media-icon-button" data-copy-url="{{ image.url }}" title="Copy image URL" aria-label="Copy image URL"><i class="bi bi-link-45deg"></i></button></div>
+      </article>
+      {% endfor %}
+    </div>
+    {% if not images %}<div class="media-empty">{{ 'No images match these filters.' if query or file_format or duplicates_only else 'No images yet. Upload your first image.' }}</div>{% endif %}
+    {% if pages > 1 %}<nav class="media-pagination" aria-label="Media pages">
+      {% if page > 1 %}<a class="media-button" href="?{{ params }}&amp;page={{ page-1 }}{% if duplicates_only %}&amp;duplicates=true{% endif %}"><i class="bi bi-chevron-left"></i> Previous</a>{% endif %}
+      <span>Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}<a class="media-button" href="?{{ params }}&amp;page={{ page+1 }}{% if duplicates_only %}&amp;duplicates=true{% endif %}">Next <i class="bi bi-chevron-right"></i></a>{% endif %}
+    </nav>{% endif %}
+    <p class="media-footnote"><i class="bi bi-shield-check"></i> Existing assets are protected from deletion. Exact duplicate detection compares file content, not visual similarity.</p>
+  </section>
+  <dialog id="media-preview" aria-labelledby="media-preview-title">
+    <div class="media-dialog-head"><h2 id="media-preview-title">Image details</h2><button type="button" class="media-button" data-close-dialog autofocus><i class="bi bi-x-lg"></i> Close</button></div>
+    <div class="media-detail-grid">
+      <div class="media-detail-image"><img id="media-preview-image" alt=""></div>
+      <div>
+        <dl><dt>Filename</dt><dd id="media-detail-name"></dd><dt>Dimensions</dt><dd id="media-detail-dimensions"></dd><dt>File size</dt><dd id="media-detail-size"></dd><dt>Format</dt><dd id="media-detail-format"></dd><dt>Exact duplicates</dt><dd id="media-detail-duplicates"></dd><dt>Image URL</dt><dd><input id="media-detail-url" readonly aria-label="Image URL"></dd></dl>
+        <div class="media-dialog-actions"><button class="media-button media-primary" type="button" data-copy-url=""><i class="bi bi-copy"></i> Copy URL</button><a class="media-button" id="media-download" download><i class="bi bi-download"></i> Download</a></div>
+        <p class="media-footnote" id="media-detail-status" role="status"></p>
       </div>
-    </article>
-    {% endfor %}
-  </div>
-  {% if not images %}<div class="media-empty">{{ 'No images match your search.' if query else 'No images yet. Upload your first image.' }}</div>{% endif %}
-  {% if pages > 1 %}<nav class="media-pagination" aria-label="Media pages">
-    {% if page > 1 %}<a class="media-button" href="?q={{ query | urlencode }}&amp;page={{ page-1 }}">Previous</a>{% endif %}
-    <span>Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a class="media-button" href="?q={{ query | urlencode }}&amp;page={{ page+1 }}">Next</a>{% endif %}
-  </nav>{% endif %}
-  <p>Image deletion is not available yet, to prevent breaking existing pages.</p>
-<dialog class="media-preview" id="media-preview" aria-labelledby="media-preview-title">
-    <div class="media-preview-head"><h2 id="media-preview-title">Image preview</h2><button type="button" class="preview-close" autofocus aria-label="Close preview">✕ Close</button></div>
-    <img id="media-preview-image" alt="">
+    </div>
+  </dialog>
+  <dialog id="media-upload" class="media-upload-dialog" aria-labelledby="media-upload-title">
+    <div class="media-dialog-head"><h2 id="media-upload-title">Upload media</h2><button type="button" class="media-button" data-close-dialog><i class="bi bi-x-lg"></i> Close</button></div>
+    <form id="media-upload-form" method="post" action="/admin/media/upload" enctype="multipart/form-data">
+      <input type="hidden" name="settings_token" value="{{ settings_token }}">
+      <label class="media-dropzone" id="media-dropzone" for="media-files"><i class="bi bi-cloud-arrow-up"></i><strong>Drop images here or browse files</strong><small>PNG, JPEG or WebP · Max 25 MiB per image</small></label>
+      <input id="media-files" name="file" type="file" multiple accept="image/png,image/jpeg,image/webp">
+      <pre class="media-upload-list" id="media-upload-list" role="status"></pre>
+      <button type="submit" class="media-button media-primary" disabled>Upload selected images</button>
+    </form>
   </dialog>
 </main>
-<script>
-const preview = document.getElementById('media-preview');
-const previewImage = document.getElementById('media-preview-image');
-const previewTitle = document.getElementById('media-preview-title');
-let previewTrigger;
-document.querySelectorAll('[data-preview-url]').forEach(button => button.addEventListener('click', () => {
-  previewTrigger = button;
-  previewTitle.textContent = button.dataset.previewName;
-  previewImage.alt = button.dataset.previewName;
-  previewImage.src = button.dataset.previewUrl;
-  preview.showModal();
-}));
-preview.querySelector('.preview-close').addEventListener('click', () => preview.close());
-preview.addEventListener('click', event => {
-  if (event.target !== preview) return;
-  const rect = preview.getBoundingClientRect();
-  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) preview.close();
-});
-preview.addEventListener('close', () => {
-  previewImage.removeAttribute('src');
-  if (previewTrigger) previewTrigger.focus();
-});
-
-document.querySelectorAll('[data-copy-url]').forEach(button => button.addEventListener('click', async () => {
-  const input = button.closest('.media-meta').querySelector('.media-url');
-  try {
-    await navigator.clipboard.writeText(button.dataset.copyUrl);
-    button.textContent = 'Copied';
-    setTimeout(() => { button.textContent = 'Copy URL'; }, 1500);
-  } catch (_) {
-    input.closest('details').open = true;
-    input.focus(); input.select();
-  }
-}));
-</script>
 {% endblock %}
