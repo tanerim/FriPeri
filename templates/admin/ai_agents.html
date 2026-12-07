@@ -25,6 +25,7 @@
 <p class="agents-note"><i class="bi bi-shield-lock"></i> Store it in a secret manager or protected environment variable. Never paste it into an agent prompt.</p>
 </section>
 {% endif %}
+<div class="agents-path-intro"><strong>How do you want to connect?</strong><p><b>Most integrations:</b> Create an Agent Token below, then paste it into your tool’s secure connection settings. <b>OAuth clients:</b> Use the optional advanced configuration below if your MCP client supports authorization-code sign-in.</p></div>
 <div class="agents-connect-grid" id="agents-integration-grid">
 <section class="agents-panel agents-skill-panel">
 <h2 class="agents-integration-heading"><button type="button" class="agents-integration-toggle" aria-expanded="false" aria-controls="agents-skill-content agents-connect-content"><span class="agents-section-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="agents-integration-copy"><strong>FriPeri Designer</strong><small>Universal Agent Skill · Open Agent Skills standard</small></span><i class="bi bi-chevron-down agents-integration-chevron" aria-hidden="true"></i></button></h2>
@@ -44,8 +45,36 @@
 </div>
 </aside>
 </div>
+<section class="agents-panel agents-create" id="agent-create">
+<div class="agents-purpose"><strong>1 · Create an access token</strong><p>Give an existing AI tool permission to work with your FriPeri site. This does not create or install an AI model: it creates a named, time-limited credential with selected permissions.</p></div>
+<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-plus-lg"></i></span><div><h2>Create Agent Token</h2><p>Choose who the tool acts as, how long its access lasts, and what it may change.</p></div></div>
+<form method="post" action="/admin/ai-agents/issue" class="agents-form" id="agent-create-form">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="agents-fields">
+<label class="agents-field"><span>Agent name</span><input name="label" required maxlength="100" placeholder="Research Assistant"></label>
+<label class="agents-field"><span>Assigned user</span><select name="username" required id="agent-user"><option value="">Select user</option>{% for account in accounts %}<option value="{{ account.username }}" data-role="{{ account.role }}">{{ account.username }} ({{ account.role }})</option>{% endfor %}</select></label>
+<label class="agents-field"><span>Expiration</span><select name="ttl"><option value="3600">1 hour</option><option value="86400" selected>24 hours</option><option value="604800">7 days</option><option value="2592000">30 days</option></select></label>
+</div>
+<fieldset class="agents-permissions"><legend>Permissions</legend><p>Choose what the agent can do through the API.</p>
+<div class="agents-permission-grid">
+{% for scope,glyph,label,description,checked in [('read','book','Read & discover','Read permitted content and block schemas.',true),('validate','check2-square','Validate & preview','Check documents and render previews.',true),('content:write','pencil-square','Create & edit drafts','Create pages and update permitted drafts.',true),('content:publish','broadcast','Publish content','Publish or modify published content.',false),('audit:read','clock-history','Read audit log','Administrator accounts only.',false),('website:write','house','Edit Homepage & About','Live website documents; also requires publication scope.',false),('design:write','palette','Edit website design','Administrator only; live color and category design changes.',false),('media:write','upload','Upload images','Upload public images for posts; metadata is stripped.',false),('media:read','images','Read Media Library','Discover reusable uploaded images.',false),('menu:write','list-nested','Manage navigation','Administrator only; requires publication scope.',false)] %}
+<label class="agents-permission {% if scope == 'content:publish' %}agents-sensitive{% endif %}"><input type="checkbox" name="scopes" value="{{ scope }}" {% if checked %}checked{% endif %}><span class="agents-permission-icon"><i class="bi bi-{{ glyph }}"></i></span><span class="agents-permission-copy"><strong>{{ label }}</strong><small>{{ description }}</small></span></label>
+{% endfor %}
+</div></fieldset>
+<div class="agents-note"><i class="bi bi-info-circle"></i><span>The token is displayed only once after creation. Copy it to your agent host’s secret storage; do not share it in prompts. Permissions cannot exceed the assigned user's role. Content creators cannot create pages. Global colors and category design require dedicated permissions. Configuration and deletion are unavailable.</span></div>
+<div class="agents-actions agents-submit"><button type="submit" class="agents-primary"><i class="bi bi-key"></i> Generate Agent Token <i class="bi bi-arrow-right"></i></button><span>Secret shown once</span></div>
+</form></section>
+<section class="agents-panel agents-token-panel">
+<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-key"></i></span><div><h2>Manage Agent Tokens</h2><p>2 · Review previously issued access tokens, their permissions and expiry dates. Revoke access here when an integration is no longer needed.</p></div><span class="agents-count">{{ tokens|length }} total</span></div>
+{% if tokens %}<div class="agents-token-list">{% for token in tokens %}
+<details class="agents-token"><summary><span class="agents-token-avatar"><i class="bi bi-robot"></i></span><span class="agents-token-name"><strong>{{ token.label or 'CLI token' }}</strong><small>{{ token.username }} · {{ token.id[:12] }}</small></span><span class="agents-state state-{{ token.state|lower }}"><span></span>{{ token.state }}</span><span class="agents-expiry">{{ token.expiry }}</span><i class="bi bi-chevron-down agents-chevron"></i></summary>
+<div class="agents-token-body"><div class="agents-scopes">{% for scope in token.scope_list %}<code>{{ scope }}</code>{% endfor %}</div><p>Token ID: <code>{{ token.id }}</code></p>
+<div class="agents-token-actions">{% if token.state == 'Active' %}<form method="post" action="/admin/ai-agents/{{ token.id }}/revoke" data-revoke-token><input type="hidden" name="csrf" value="{{ csrf }}"><button class="agents-danger" type="submit"><i class="bi bi-slash-circle"></i> Revoke token</button></form>{% endif %}<form method="post" action="/admin/ai-agents/{{ token.id }}/delete" data-delete-token><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="confirm" value="delete"><button class="agents-danger agents-delete" type="submit"><i class="bi bi-trash3"></i> Delete permanently</button></form><small>Audit history is retained.</small></div></div></details>
+{% endfor %}</div>{% else %}<div class="agents-empty"><span><i class="bi bi-key"></i></span><strong>No credentials yet</strong><p>Create your first agent token to connect an AI tool.</p></div>{% endif %}
+</section>
 <section class="agents-panel agents-oauth" id="oauth-configuration">
-  <div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-shield-lock"></i></span><div><h2>OAuth Configuration</h2><p>Connect external MCP clients with explicit user consent and PKCE.</p></div><span class="agents-state {{ 'state-active' if oauth.enabled else 'state-invalidated' }}"><span></span>{{ 'Enabled' if oauth.enabled else 'Disabled' }}</span></div>
+<details class="agents-advanced"><summary class="agents-advanced-summary"><span class="agents-section-icon"><i class="bi bi-shield-lock"></i></span><span class="agents-advanced-copy"><strong>OAuth connections <small>Optional · Advanced</small></strong><span>For MCP clients that sign users in through a consent screen. Not required when connecting with a manually issued token.</span></span><span class="agents-state {{ 'state-active' if oauth.enabled else 'state-invalidated' }}">{{ 'Enabled' if oauth.enabled else 'Disabled' }}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+<div class="agents-advanced-body">
   <form method="post" action="/admin/ai-agents/oauth/settings" class="agents-oauth-settings">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label class="agents-field"><span>Public HTTPS origin</span><input name="origin" type="url" value="{{ oauth.origin }}" placeholder="https://example.com" maxlength="512"></label>
@@ -76,35 +105,10 @@
     </div></details>
   {% endfor %}
   <details class="agents-oauth-new"><summary><i class="bi bi-plus-circle"></i> Register OAuth client</summary>{{ client_form({'name':'','client_id':'','redirect_uris':[],'scopes':['read','validate'],'enabled':true}) }}</details>
-</section>
-<section class="agents-panel agents-create">
-<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-plus-lg"></i></span><div><h2>Create AI Agent</h2><p>Issue a dedicated credential with the minimum required permissions.</p></div></div>
-<form method="post" action="/admin/ai-agents/issue" class="agents-form" id="agent-create-form">
-<input type="hidden" name="csrf" value="{{ csrf }}">
-<div class="agents-fields">
-<label class="agents-field"><span>Agent name</span><input name="label" required maxlength="100" placeholder="Research Assistant"></label>
-<label class="agents-field"><span>Assigned user</span><select name="username" required id="agent-user"><option value="">Select user</option>{% for account in accounts %}<option value="{{ account.username }}" data-role="{{ account.role }}">{{ account.username }} ({{ account.role }})</option>{% endfor %}</select></label>
-<label class="agents-field"><span>Expiration</span><select name="ttl"><option value="3600">1 hour</option><option value="86400" selected>24 hours</option><option value="604800">7 days</option><option value="2592000">30 days</option></select></label>
-</div>
-<fieldset class="agents-permissions"><legend>Permissions</legend><p>Choose what the agent can do through the API.</p>
-<div class="agents-permission-grid">
-{% for scope,glyph,label,description,checked in [('read','book','Read & discover','Read permitted content and block schemas.',true),('validate','check2-square','Validate & preview','Check documents and render previews.',true),('content:write','pencil-square','Create & edit drafts','Create pages and update permitted drafts.',true),('content:publish','broadcast','Publish content','Publish or modify published content.',false),('audit:read','clock-history','Read audit log','Administrator accounts only.',false),('website:write','house','Edit Homepage & About','Live website documents; also requires publication scope.',false),('design:write','palette','Edit website design','Administrator only; live color and category design changes.',false),('media:write','upload','Upload images','Upload public images for posts; metadata is stripped.',false),('media:read','images','Read Media Library','Discover reusable uploaded images.',false),('menu:write','list-nested','Manage navigation','Administrator only; requires publication scope.',false)] %}
-<label class="agents-permission {% if scope == 'content:publish' %}agents-sensitive{% endif %}"><input type="checkbox" name="scopes" value="{{ scope }}" {% if checked %}checked{% endif %}><span class="agents-permission-icon"><i class="bi bi-{{ glyph }}"></i></span><span class="agents-permission-copy"><strong>{{ label }}</strong><small>{{ description }}</small></span></label>
-{% endfor %}
-</div></fieldset>
-<div class="agents-note"><i class="bi bi-info-circle"></i><span>Permissions cannot exceed the assigned user's role. Content creators cannot create pages. Global colors and category design require dedicated permissions. Configuration and deletion are unavailable.</span></div>
-<div class="agents-actions agents-submit"><button type="submit" class="agents-primary"><i class="bi bi-key"></i> Generate Agent Token <i class="bi bi-arrow-right"></i></button><span>Secret shown once</span></div>
-</form></section>
-<section class="agents-panel agents-token-panel">
-<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-key"></i></span><div><h2>Agent credentials</h2><p>Inspect scopes, expiry dates, revoke or permanently delete credentials.</p></div><span class="agents-count">{{ tokens|length }} total</span></div>
-{% if tokens %}<div class="agents-token-list">{% for token in tokens %}
-<details class="agents-token"><summary><span class="agents-token-avatar"><i class="bi bi-robot"></i></span><span class="agents-token-name"><strong>{{ token.label or 'CLI token' }}</strong><small>{{ token.username }} · {{ token.id[:12] }}</small></span><span class="agents-state state-{{ token.state|lower }}"><span></span>{{ token.state }}</span><span class="agents-expiry">{{ token.expiry }}</span><i class="bi bi-chevron-down agents-chevron"></i></summary>
-<div class="agents-token-body"><div class="agents-scopes">{% for scope in token.scope_list %}<code>{{ scope }}</code>{% endfor %}</div><p>Token ID: <code>{{ token.id }}</code></p>
-<div class="agents-token-actions">{% if token.state == 'Active' %}<form method="post" action="/admin/ai-agents/{{ token.id }}/revoke" data-revoke-token><input type="hidden" name="csrf" value="{{ csrf }}"><button class="agents-danger" type="submit"><i class="bi bi-slash-circle"></i> Revoke token</button></form>{% endif %}<form method="post" action="/admin/ai-agents/{{ token.id }}/delete" data-delete-token><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="confirm" value="delete"><button class="agents-danger agents-delete" type="submit"><i class="bi bi-trash3"></i> Delete permanently</button></form><small>Audit history is retained.</small></div></div></details>
-{% endfor %}</div>{% else %}<div class="agents-empty"><span><i class="bi bi-key"></i></span><strong>No credentials yet</strong><p>Create your first agent token to connect an AI tool.</p></div>{% endif %}
+</div></details>
 </section>
 <section class="agents-panel" id="agent-activity">
-<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-activity"></i></span><div><h2>Agent Activity Log</h2><p>Successful content mutations · UTC</p></div></div>
+<div class="agents-section-title"><span class="agents-section-icon"><i class="bi bi-activity"></i></span><div><h2>Agent Activity Log</h2><p>3 · Audit successful changes made through agent access · UTC.</p></div></div>
 {% if activity %}<div class="agents-table-wrap"><table class="agents-table"><thead><tr><th scope="col">Time</th><th scope="col">Agent / User</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead><tbody>{% for event in activity %}<tr><td>{{ event.timestamp }}</td><td><strong>{{ event.label or event.token_id[:12] }}</strong><small>{{ event.username or 'Deleted user' }}</small></td><td><span class="agents-action-label">{{ event.action|replace('_',' ') }}</span></td><td><code>{{ event.target }}</code></td></tr>{% endfor %}</tbody></table></div><nav class="agents-pagination" aria-label="Activity log pages"><span>Showing {{ activity_start }}–{{ activity_end }} of {{ activity_total }}</span><div>{% if activity_page > 1 %}<a class="agents-secondary" href="?activity_page=1#agent-activity" aria-label="First page"><i class="bi bi-chevron-double-left"></i></a><a class="agents-secondary" href="?activity_page={{ activity_page-1 }}#agent-activity"><i class="bi bi-chevron-left"></i> Previous</a>{% endif %}<strong>Page {{ activity_page }} / {{ activity_pages }}</strong>{% if activity_page < activity_pages %}<a class="agents-secondary" href="?activity_page={{ activity_page+1 }}#agent-activity">Next <i class="bi bi-chevron-right"></i></a><a class="agents-secondary" href="?activity_page={{ activity_pages }}#agent-activity" aria-label="Last page"><i class="bi bi-chevron-double-right"></i></a>{% endif %}</div></nav>{% else %}<div class="agents-empty"><span><i class="bi bi-activity"></i></span><strong>No activity recorded</strong><p>Successful agent content changes will appear here.</p></div>{% endif %}
 </section>
 </div></main>
