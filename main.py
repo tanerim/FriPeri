@@ -3812,9 +3812,9 @@ async def admin_media(request: Request, q: str = "", page: int = 1, format: str 
         return Response(status_code=403)
     q = q.strip()[:200]
     try:
-        context = await media_threadpool(image_inventory, UPLOAD_DIR, q, page,
-                                         file_format=format.upper()[:12], sort=sort, page_size=size,
-                                         dashboard=True, duplicates_only=duplicates)
+        context = await media_threadpool(lambda: image_inventory(
+            UPLOAD_DIR, q, page, file_format=format.upper()[:12], sort=sort,
+            page_size=size, dashboard=True, duplicates_only=duplicates))
     except OSError:
         context = {"images": [], "count": 0, "page": 1, "pages": 1, "query": q,
                    "inventory_error": True, "total_count": 0, "total_bytes": 0, "formats": {},
