@@ -216,3 +216,13 @@
 .agents-workspace .agents-guide-links a:hover{text-decoration:underline}
 .agents-workspace .agents-guide-links a .bi-arrow-up-right{font-size:10px}
 @media(max-width:420px){.agents-workspace .agents-overview-grid .agents-metric:nth-child(odd){border-right:0}.agents-workspace .agents-overview-grid .agents-metric:not(:last-child){border-bottom:1px solid var(--ag-line)}}
+
+/* Centered KPI typography and a more visible token-creation surface. */
+.agents-workspace .agents-overview-grid .agents-metric{flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:20px 12px}
+.agents-workspace .agents-overview-grid .agents-metric-icon{width:42px;height:42px;font-size:21px}
+.agents-workspace .agents-overview-grid .agents-metric strong{font-size:clamp(34px,3.2vw,52px);line-height:1.12;margin:6px 0}
+.agents-workspace .agents-overview-grid .agents-metric-label{font-size:13px;font-weight:650}
+.agents-workspace .agents-overview-grid .agents-metric small{font-size:12px}
+.agents-workspace .agents-create{background:#e2def5;background:color-mix(in srgb,#9c77bb 24%,white);border-color:color-mix(in srgb,#9c77bb 42%,white)}
+.agents-workspace .agents-create .agents-purpose{background:transparent}
+@media(max-width:680px){.agents-workspace .agents-overview-grid .agents-metric{padding:14px 8px;gap:5px}.agents-workspace .agents-overview-grid .agents-metric strong{font-size:34px}}
