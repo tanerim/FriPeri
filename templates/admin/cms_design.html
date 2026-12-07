@@ -17,16 +17,14 @@
     </header>
     {% if saved %}<p class="notice settings-notice">{{ t(lang, 'common.saved') }}</p>{% endif %}
     {% if categories %}
-      <section class="admin-card" style="margin-bottom:20px">
-        <form action="/admin/cms-design" method="get" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-          <label for="cms-category-selector" style="flex:1 1 260px">
-            <strong>{{ t(lang, 'cms_design.category') }}</strong>
-            <select id="cms-category-selector" name="category" class="modern-select" style="margin-top:8px;width:100%">
+      <section class="admin-card cms-category-card">
+        <form action="/admin/cms-design" method="get" class="cms-category-picker">
+          <label for="cms-category-selector">{{ t(lang, 'cms_design.category') }}</label>
+            <select id="cms-category-selector" name="category" class="modern-select">
               {% for cat in categories %}
               <option value="{{ cat.id }}" {% if selected.id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
               {% endfor %}
             </select>
-          </label>
           <button type="submit" class="settings-secondary">{{ t(lang, 'cms_design.open') }}</button>
         </form>
         <p class="builder-help">{{ t(lang, 'cms_design.category_help') }}</p>
@@ -34,11 +32,13 @@
       <form class="admin-card settings-form-v3" method="post" action="/admin/cms-design">
         <input type="hidden" name="editor_token" value="{{ editor_token }}">
         <input type="hidden" name="category_id" value="{{ selected.id }}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="cms-editor-header">
           <h2>{{ selected.name }}</h2>
           <a class="settings-secondary" href="/category/{{ selected.slug }}" target="_blank" rel="noopener">{{ t(lang, 'cms_design.preview') }}</a>
         </div>
-        <div class="settings-grid-v3">
+        <section class="cms-editor-section cms-layout-section">
+        <h3>Card layout</h3>
+        <div class="settings-grid-v3 cms-layout-fields">
           <label><span>{{ t(lang, 'cms_design.columns') }}</span>
             <select name="columns">
               {% for count in ['1','2','3'] %}
@@ -57,7 +57,6 @@
           </label>
         </div>
 
-        <h3>Card layout</h3>
         <p class="builder-help">Choose how the category archive arranges its posts. Masonry keeps cards at their natural heights.</p>
         <div class="cms-layout-options">
           {% for key, title, description in [('grid','Standard Grid','Equal-height rows'),('masonry','Masonry','Variable-height columns'),('list','Horizontal List','Wide rows'),('featured','Featured Grid','Large first post')] %}
@@ -68,8 +67,11 @@
           </label>
           {% endfor %}
         </div>
+        </section>
+        <div class="cms-editor-options">
+        <section class="cms-editor-section cms-appearance-section">
         <h3>Card appearance</h3>
-        <div class="settings-grid-v3">
+        <div class="settings-grid-v3 cms-appearance-fields">
           {% for key, title, choices, help in [
             ('orientation','Card orientation',[('vertical','Vertical'),('horizontal','Horizontal')],'Choose vertical or side-by-side card content.'),
             ('image_position','Image position',[('top','Top'),('left','Left'),('right','Right')],'Position the featured image in each card.'),
@@ -84,6 +86,8 @@
           </select><small>{{ help }}</small></label>
           {% endfor %}
         </div>
+        </section>
+        <section class="cms-editor-section cms-content-section">
         <h3>Card content</h3>
         <p class="builder-help">Choose which elements appear in this category's post cards.</p>
         <div class="cms-content-options">
@@ -91,6 +95,8 @@
           <label class="settings-check"><input type="checkbox" name="{{ key }}" {% if design[key] %}checked{% endif %}> {{ label }}</label>
           {% endfor %}
         </div>
+        </section>
+        <section class="cms-editor-section cms-palette-section">
         <h3>{{ t(lang, 'cms_design.palette') }}</h3>
         <p>{{ t(lang, 'cms_design.palette_help') }}</p>
         <div class="settings-grid-v3">
@@ -99,6 +105,8 @@
           {% endfor %}
         </div>
 
+        </section>
+        </div>
         <section class="cms-live-preview" aria-labelledby="cms-preview-title">
           <div class="cms-preview-header">
             <div><h3 id="cms-preview-title">Live preview</h3><p class="builder-help">Updates as you edit. Uses published posts from this category when available; nothing is saved until you select Save changes.</p></div>
@@ -137,7 +145,7 @@
             </div>
           </div>
         </section>
-        <div class="page-actions" style="margin-top:24px">
+        <div class="page-actions cms-editor-actions">
           <button class="settings-primary" type="submit">{{ t(lang, 'common.save_changes') }}</button>
           <a class="settings-secondary" href="/admin/categories">{{ t(lang, 'admin.categories') }}</a>
         </div>
