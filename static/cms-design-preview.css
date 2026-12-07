@@ -42,3 +42,41 @@
 .cms-preview-viewport.is-mobile .category-publication-image img{height:100%}
 @media(max-width:940px){.cms-layout-options{grid-template-columns:repeat(2,1fr)}.cms-content-options{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.cms-layout-options,.cms-content-options{grid-template-columns:1fr}.cms-preview-viewport{padding:8px}.cms-preview-root{padding:10px}}
+
+/* CMS Design workspace: compact controls without changing archive rendering. */
+.hyperui-admin .cms-design-page .admin-settings-container{max-width:none;width:100%;margin:0}
+.hyperui-admin .cms-design-page .settings-page-header{margin-bottom:16px}
+.hyperui-admin .cms-design-page .settings-page-header p{max-width:none}
+.hyperui-admin .cms-design-page .admin-card{padding:18px;min-width:0}
+.hyperui-admin .cms-design-page .cms-category-card{margin-bottom:16px}
+.hyperui-admin .cms-design-page .cms-category-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label label" "select action";gap:6px 10px;align-items:center}
+.hyperui-admin .cms-design-page .cms-category-picker label{grid-area:label;font-weight:650}
+.hyperui-admin .cms-design-page .cms-category-picker select{grid-area:select;width:100%;margin:0;height:42px;min-height:42px;box-sizing:border-box}
+.hyperui-admin .cms-design-page .cms-category-picker button{grid-area:action;margin:0;height:42px;min-height:42px;box-sizing:border-box;white-space:nowrap}
+.hyperui-admin .cms-design-page .cms-category-card>.builder-help{margin:7px 0 0}
+.hyperui-admin .cms-design-page .cms-editor-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #e1e6ef}
+.hyperui-admin .cms-design-page .cms-editor-header h2{font-size:19px;margin:0}
+.hyperui-admin .cms-design-page .cms-editor-section{min-width:0;border:1px solid #dce3ed;border-radius:10px;padding:14px;background:#f8faff}
+.hyperui-admin .cms-design-page .cms-editor-section h3{font-size:15px;margin:0 0 8px}
+.hyperui-admin .cms-design-page .cms-editor-section p{font-size:12px;margin:5px 0 8px}
+.hyperui-admin .cms-design-page .cms-editor-section .settings-grid-v3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:0}
+.hyperui-admin .cms-design-page .cms-editor-section .settings-grid-v3>label{min-width:0;margin:0}
+.hyperui-admin .cms-design-page .cms-editor-section .settings-grid-v3 select{min-height:36px;padding:6px 10px;margin:3px 0}
+.hyperui-admin .cms-design-page .cms-editor-section .settings-grid-v3 label small{font-size:11px;line-height:1.35}
+.hyperui-admin .cms-design-page .cms-layout-options{gap:8px;margin:8px 0 0}
+.hyperui-admin .cms-design-page .cms-layout-choice{padding:9px;gap:5px;background:#fff}
+.hyperui-admin .cms-design-page .cms-layout-choice:has(input:checked){background:#f4f2ff}
+.hyperui-admin .cms-design-page .cms-layout-diagram{height:44px}
+.hyperui-admin .cms-design-page .cms-editor-options{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"appearance content" "appearance palette";gap:12px;align-items:stretch}
+.hyperui-admin .cms-design-page .cms-appearance-section{grid-area:appearance}
+.hyperui-admin .cms-design-page .cms-content-section{grid-area:content}
+.hyperui-admin .cms-design-page .cms-palette-section{grid-area:palette}
+.hyperui-admin .cms-design-page .cms-content-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 0}
+.hyperui-admin .cms-design-page .cms-content-options .settings-check{margin:0;min-width:0;white-space:normal}
+.hyperui-admin .cms-design-page .cms-palette-section .settings-grid-v3{gap:8px}
+.hyperui-admin .cms-design-page .cms-palette-section .color-control{background:#fff;min-width:0;padding:8px}
+.hyperui-admin .cms-design-page .cms-live-preview{margin-top:0;padding-top:14px}
+.hyperui-admin .cms-design-page .cms-editor-actions{margin-top:0}
+.hyperui-admin .cms-design-page .settings-form-v3{display:flex;flex-direction:column;gap:14px}
+@media(max-width:1100px){.hyperui-admin .cms-design-page .cms-editor-options{grid-template-columns:minmax(0,1fr);grid-template-areas:"appearance" "content" "palette"}}
+@media(max-width:560px){.hyperui-admin .cms-design-page .cms-category-picker{grid-template-columns:minmax(0,1fr);grid-template-areas:"label" "select" "action"}.hyperui-admin .cms-design-page .cms-editor-section .settings-grid-v3{grid-template-columns:minmax(0,1fr)}.hyperui-admin .cms-design-page .cms-content-options{grid-template-columns:minmax(0,1fr)}.hyperui-admin .cms-design-page .admin-card{padding:12px}}
