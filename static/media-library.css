@@ -65,3 +65,12 @@
 .media-library .media-upload-list{margin:12px 0;max-height:160px;overflow:auto;font-size:12px;overflow-wrap:anywhere}
 .media-library .media-footnote{color:var(--ml-muted);font-size:12px;margin:12px 0 0}
 @media(max-width:760px){.hyperui-admin .media-library{padding:16px 12px}.media-library .media-stats{grid-template-columns:1fr}.media-library .media-grid{grid-template-columns:repeat(auto-fill,minmax(135px,1fr))}.media-library .media-detail-grid{grid-template-columns:1fr}.media-library .media-hero{padding:20px}.media-library .media-hero-icon{display:none}}
+
+.media-library .media-metadata-form{border-top:1px solid var(--ml-line);margin-top:16px;padding-top:12px;display:grid;gap:8px}
+.media-library .media-metadata-form h3{font-size:15px;margin:0}
+.media-library :is(.media-metadata-form,.media-upload-metadata) label{display:grid;gap:4px;font-size:12px;font-weight:650}
+.media-library :is(.media-metadata-form,.media-upload-metadata) :is(input,textarea){padding:6px 9px;font-size:13px;min-width:0}
+.media-library .media-upload-fields{display:grid;gap:10px;max-height:45vh;overflow:auto;margin-top:12px}
+.media-library .media-upload-metadata{border:1px solid var(--ml-line);border-radius:8px;padding:10px;display:grid;gap:8px;min-width:0}
+.media-library .media-upload-metadata legend{font-weight:650;font-size:12px;overflow-wrap:anywhere;max-width:100%}
+.media-library #media-metadata-status{font-size:12px;color:var(--ml-muted);margin:0}
