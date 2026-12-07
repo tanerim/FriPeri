@@ -643,12 +643,15 @@ def create_router(*, db, settings, post_documents, now, allowed_category, render
             else: after=before
             return response({"group_key":key,"pages":pages,"parents":parents,"page_orders":orders,"revision":after,"persisted":not dry})
     @router.get("/media")
-    def media(request:Request,offset:int=0):
-        with db() as conn: authenticate(conn,request,"media:read")
+    def media(request:Request,offset:int=0,q:str=""):
+        from media_library import image_inventory, load_media_metadata
+        with db() as conn:
+            authenticate(conn,request,"media:read")
+            metadata=load_media_metadata(conn)
         if offset<0: raise HTTPException(400,"Invalid offset")
         if upload_dir is None: raise HTTPException(503,"Media unavailable")
-        files=sorted(p.name for p in upload_dir.iterdir() if p.is_file() and not p.is_symlink() and re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*",p.name) and p.suffix.lower() in {".png",".jpg",".jpeg",".webp",".gif",".avif"})
-        return response({"items":[{"name":n,"url":"/static/uploads/"+n} for n in files[offset:offset+100]],"next_offset":offset+100 if len(files)>offset+100 else None})
+        return response(image_inventory(upload_dir, q.strip()[:200], builder_only=True,
+                                        metadata=metadata, sort="name", offset=offset))
     @router.get("/audit")
     def audit(request: Request, offset: int=0):
         with db() as conn:
