@@ -22,7 +22,7 @@
 {% endif %}
 <div class="agents-path-intro"><strong>How do you want to connect?</strong><p><b>Most integrations:</b> Create an Agent Token below, then paste it into your tool’s secure connection settings. <b>OAuth clients:</b> Use the optional advanced configuration below if your MCP client supports authorization-code sign-in.</p></div>
 <div class="agents-overview-grid">
-<div class="agents-metrics">
+<div class="agents-panel agents-metrics" role="group" aria-label="Agent statistics">
 {% for glyph,label,value,detail in [('key','Total credentials',tokens|length,'Issued tokens'),('shield-check','Active credentials',active_count,'Currently valid'),('clock-history','Inactive credentials',tokens|length-active_count,'Expired, revoked or invalidated'),('activity','Total mutations',activity_total,'All successful changes')] %}
 <div class="agents-metric"><span class="agents-metric-icon"><i class="bi bi-{{ glyph }}"></i></span><div><span class="agents-metric-label">{{ label }}</span><strong>{{ value }}</strong><small>{{ detail }}</small></div></div>
 {% endfor %}
@@ -39,9 +39,11 @@
 </section>
 <aside class="agents-panel agents-connect"><h2 class="agents-integration-heading"><button type="button" class="agents-integration-toggle" aria-expanded="false" aria-controls="agents-skill-content agents-connect-content"><span class="agents-section-icon"><i class="bi bi-terminal" aria-hidden="true"></i></span><span class="agents-integration-copy"><strong>Connect your agent</strong><small>Choose the integration that fits your agent host.</small></span><i class="bi bi-chevron-down agents-integration-chevron" aria-hidden="true"></i></button></h2>
 <div id="agents-connect-content" class="agents-integration-content" hidden>
-<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-code-slash"></i></span><div><strong>Python SDK</strong><small>Native Python client for scripted workflows.</small><a href="/admin/documentation?file=ai-agent-sdk.md">SDK guide <i class="bi bi-arrow-up-right"></i></a></div></div>
-<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-plug"></i></span><div><strong>Generic MCP</strong><small>Local stdio or Remote MCP over HTTPS.</small><a href="/admin/documentation?file=ai-agent-mcp.md">MCP guide <i class="bi bi-arrow-up-right"></i></a></div></div>
-<div class="agents-connect-item"><span class="agents-connect-icon"><i class="bi bi-file-earmark-code"></i></span><div><strong>Agent Documentation</strong><small>Single entry point for token-authenticated agents.</small><a href="/admin/documentation/ai-agent-index.md">Raw Markdown <i class="bi bi-arrow-up-right"></i></a></div></div>
+<nav class="agents-guide-links" aria-label="Agent integration guides">
+<a href="/admin/documentation?file=ai-agent-sdk.md"><i class="bi bi-code-slash" aria-hidden="true"></i> Python SDK <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+<a href="/admin/documentation?file=ai-agent-mcp.md"><i class="bi bi-plug" aria-hidden="true"></i> Generic MCP <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+<a href="/admin/documentation/ai-agent-index.md"><i class="bi bi-file-earmark-code" aria-hidden="true"></i> Agent Documentation <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+</nav>
 <div class="agents-mcp-url"><span>Remote MCP endpoint</span><code>/mcp</code></div><div class="agents-connect-security"><i class="bi bi-shield-lock"></i><div><strong>Draft-first by default</strong><p>Keep publication disabled for human-reviewed workflows.</p></div></div>
 </div>
 </aside>
