@@ -3804,7 +3804,7 @@ async def admin_media_picker(request: Request, q: str = "", page: int = 1) -> Re
 
 
 @app.get("/admin/media", response_class=HTMLResponse)
-async def admin_media(request: Request, q: str = "", page: int = 1) -> Response:
+async def admin_media(request: Request, q: str = "", page: int = 1, format: str = "", sort: str = "newest", size: int = 48, duplicates: bool = False) -> Response:
     account = actor(request)
     if not account:
         return RedirectResponse("/login", status_code=303)
@@ -3812,10 +3812,13 @@ async def admin_media(request: Request, q: str = "", page: int = 1) -> Response:
         return Response(status_code=403)
     q = q.strip()[:200]
     try:
-        context = await media_threadpool(image_inventory, UPLOAD_DIR, q, page)
+        context = await media_threadpool(image_inventory, UPLOAD_DIR, q, page,
+                                         file_format=format.upper()[:12], sort=sort, page_size=size,
+                                         dashboard=True, duplicates_only=duplicates)
     except OSError:
         context = {"images": [], "count": 0, "page": 1, "pages": 1, "query": q,
-                   "inventory_error": True}
+                   "inventory_error": True, "total_count": 0, "total_bytes": 0, "formats": {},
+                   "file_format": "", "sort": "newest", "page_size": 48, "duplicates_only": False}
     context.update({"active_admin": "media",
                     "settings_token": settings_form_token(request, account["username"]),
                     "saved": request.query_params.get("saved") == "1",
