@@ -80,3 +80,28 @@
 .hyperui-admin .cms-design-page .settings-form-v3{display:flex;flex-direction:column;gap:14px}
 @media(max-width:1100px){.hyperui-admin .cms-design-page .cms-editor-options{grid-template-columns:minmax(0,1fr);grid-template-areas:"appearance" "content" "palette"}}
 @media(max-width:560px){.hyperui-admin .cms-design-page .cms-category-picker{grid-template-columns:minmax(0,1fr);grid-template-areas:"label" "select" "action"}.hyperui-admin .cms-design-page .cms-editor-section .settings-grid-v3{grid-template-columns:minmax(0,1fr)}.hyperui-admin .cms-design-page .cms-content-options{grid-template-columns:minmax(0,1fr)}.hyperui-admin .cms-design-page .admin-card{padding:12px}}
+
+/* Dense, three-panel category inspector on wide workspaces. */
+.hyperui-admin .cms-design-page .cms-editor-options{gap:10px;align-items:start}
+.hyperui-admin .cms-design-page .cms-editor-options .cms-editor-section{padding:10px 12px}
+.hyperui-admin .cms-design-page .cms-editor-options .settings-grid-v3>label{gap:3px}
+.hyperui-admin .cms-design-page .cms-appearance-fields{gap:7px 10px}
+.hyperui-admin .cms-design-page .cms-appearance-fields select{min-height:32px;height:32px;padding:4px 8px;margin:0;box-shadow:none}
+.hyperui-admin .cms-design-page .cms-content-options .settings-check{width:100%;min-height:30px;padding:4px 7px;gap:6px;box-sizing:border-box;font-size:12px}
+.hyperui-admin .cms-design-page .cms-content-options .settings-check input{width:16px;height:16px;min-height:16px;flex-basis:16px}
+.hyperui-admin .cms-design-page .cms-palette-section .color-control{display:grid;grid-template-columns:28px minmax(0,1fr) 84px;gap:4px 7px;padding:6px 8px;align-items:center}
+.hyperui-admin .cms-design-page .cms-palette-section .color-control>span{grid-column:2;grid-row:1;font-size:12px}
+.hyperui-admin .cms-design-page .cms-palette-section .color-control>input[type=color]{grid-column:1;grid-row:1;width:28px;height:28px;min-height:28px;padding:2px}
+.hyperui-admin .cms-design-page .cms-palette-section .color-control>input[data-color-value]{grid-column:3;grid-row:1;height:30px;min-height:30px;padding:4px 6px;font-size:11px;box-shadow:none}
+.hyperui-admin .cms-design-page .cms-palette-section .color-control>.color-control-help{grid-column:1/-1;grid-row:2;font-size:11px;line-height:1.25}
+@media(min-width:1450px){
+.hyperui-admin .cms-design-page .cms-editor-options{grid-template-columns:minmax(0,1.55fr) minmax(0,.9fr) minmax(0,1fr);grid-template-areas:"appearance content palette"}
+.hyperui-admin .cms-design-page .cms-palette-section .settings-grid-v3{grid-template-columns:minmax(0,1fr);gap:5px}
+.hyperui-admin .cms-design-page .cms-content-options{gap:5px}
+}
+@media(min-width:1101px) and (max-width:1449px){
+.hyperui-admin .cms-design-page .cms-palette-section .settings-grid-v3{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+.hyperui-admin .cms-design-page .cms-palette-section .color-control{grid-template-columns:28px minmax(0,1fr) 84px}
+}
