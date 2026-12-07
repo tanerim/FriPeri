@@ -29,7 +29,7 @@
   <section class="media-panel" aria-label="Media assets">
     <div class="media-toolbar">
       <form class="media-filters" method="get" action="/admin/media">
-        <label class="media-search">Search media<input type="search" name="q" value="{{ query }}" placeholder="Search filename…" maxlength="200"></label>
+        <label class="media-search">Search media<input type="search" name="q" value="{{ query }}" placeholder="Search title, tags, description…" maxlength="200"></label>
         <label>Format<select name="format"><option value="">All formats</option>{% for fmt in formats %}<option value="{{ fmt }}" {% if file_format == fmt %}selected{% endif %}>{{ fmt }}</option>{% endfor %}</select></label>
         <label>Sort<select name="sort">{% for value,label in [('newest','Newest first'),('oldest','Oldest first'),('name','Name A–Z'),('largest','Largest first')] %}<option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
         <label>Per page<select name="size">{% for n in [24,48,96] %}<option value="{{ n }}" {% if page_size == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
@@ -45,8 +45,8 @@
     <div class="media-grid" id="media-grid">
       {% for image in images %}
       <article class="media-card">
-        <button type="button" class="media-thumb" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}" data-preview-size="{{ '%.1f KiB'|format(image.size/1024) }}" data-preview-format="{{ image['format']|default(image.name.rsplit('.', 1)[-1]|upper) }}" data-preview-duplicates="{{ image.duplicate_count|default('') }}" aria-label="Preview {{ image.name }}"><img src="{{ image.url }}" alt="{{ image.name }}" loading="lazy" decoding="async"><span class="media-fallback"><i class="bi bi-image"></i> Preview unavailable</span></button>
-        <div class="media-meta"><div class="media-meta-copy"><span class="media-name" title="{{ image.name }}">{{ image.name }}</span><span class="media-size">{{ image['format']|default(image.name.rsplit('.', 1)[-1]|upper) }} · {{ '%.1f KiB'|format(image.size/1024) }}{% if image.duplicate_count is defined %} · {{ image.duplicate_count }} identical{% endif %}</span></div><button type="button" class="media-button media-icon-button" data-copy-url="{{ image.url }}" title="Copy image URL" aria-label="Copy image URL"><i class="bi bi-link-45deg"></i></button></div>
+        <button type="button" class="media-thumb" data-preview-url="{{ image.url }}" data-preview-name="{{ image.name }}" data-preview-title="{{ image.title|default('') }}" data-preview-description="{{ image.description|default('') }}" data-preview-tags="{{ image.tags|default('') }}" data-preview-alt-text="{{ image.alt_text|default('') }}" data-preview-size="{{ '%.1f KiB'|format(image.size/1024) }}" data-preview-format="{{ image['format']|default(image.name.rsplit('.', 1)[-1]|upper) }}" data-preview-duplicates="{{ image.duplicate_count|default('') }}" aria-label="Preview {{ image.name }}"><img src="{{ image.url }}" alt="{{ image.name }}" loading="lazy" decoding="async"><span class="media-fallback"><i class="bi bi-image"></i> Preview unavailable</span></button>
+        <div class="media-meta"><div class="media-meta-copy"><span class="media-name" title="{{ image.title|default('',true) or image.name }}">{{ image.title|default('',true) or image.name }}</span><span class="media-size">{{ image['format']|default(image.name.rsplit('.', 1)[-1]|upper) }} · {{ '%.1f KiB'|format(image.size/1024) }}{% if image.duplicate_count is defined %} · {{ image.duplicate_count }} identical{% endif %}</span></div><button type="button" class="media-button media-icon-button" data-copy-url="{{ image.url }}" title="Copy image URL" aria-label="Copy image URL"><i class="bi bi-link-45deg"></i></button></div>
       </article>
       {% endfor %}
     </div>
@@ -66,6 +66,17 @@
         <dl><dt>Filename</dt><dd id="media-detail-name"></dd><dt>Dimensions</dt><dd id="media-detail-dimensions"></dd><dt>File size</dt><dd id="media-detail-size"></dd><dt>Format</dt><dd id="media-detail-format"></dd><dt>Exact duplicates</dt><dd id="media-detail-duplicates"></dd><dt>Image URL</dt><dd><input id="media-detail-url" readonly aria-label="Image URL"></dd></dl>
         <div class="media-dialog-actions"><button class="media-button media-primary" type="button" data-copy-url=""><i class="bi bi-copy"></i> Copy URL</button><a class="media-button" id="media-download" download><i class="bi bi-download"></i> Download</a></div>
         <p class="media-footnote" id="media-detail-status" role="status"></p>
+        <form id="media-metadata-form" class="media-metadata-form" method="post" action="/admin/media/metadata">
+          <h3>Edit metadata</h3>
+          <input type="hidden" name="settings_token" value="{{ settings_token }}">
+          <input type="hidden" name="filename">
+          <label>Title<input name="title" maxlength="160" placeholder="Descriptive image name"></label>
+          <label>Description<textarea name="description" maxlength="2000" rows="2"></textarea></label>
+          <label>Tags<input name="tags" maxlength="500" placeholder="game, icon, android"></label>
+          <label>Alt text<input name="alt_text" maxlength="300"></label>
+          <button class="media-button media-primary" type="submit">Save metadata</button>
+          <p id="media-metadata-status" role="status"></p>
+        </form>
       </div>
     </div>
   </dialog>
@@ -75,6 +86,7 @@
       <input type="hidden" name="settings_token" value="{{ settings_token }}">
       <label class="media-dropzone" id="media-dropzone" for="media-files"><i class="bi bi-cloud-arrow-up"></i><strong>Drop images here or browse files</strong><small>PNG, JPEG or WebP · Max 25 MiB per image</small></label>
       <input id="media-files" name="file" type="file" multiple accept="image/png,image/jpeg,image/webp">
+      <div id="media-upload-fields" class="media-upload-fields"></div>
       <pre class="media-upload-list" id="media-upload-list" role="status"></pre>
       <button type="submit" class="media-button media-primary" disabled>Upload selected images</button>
     </form>
