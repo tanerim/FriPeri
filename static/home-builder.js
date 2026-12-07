@@ -430,7 +430,7 @@
     dialog.style.cssText='width:min(920px,94vw);max-height:88vh;overflow:auto;border:1px solid #dce4f0;border-radius:14px;padding:20px;background:#fff;color:#192944';
     const head=el('div','');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px';
     head.append(el('h2','','Choose from Media Library'),button('Close',()=>dialog.close()));
-    const search=el('input');search.type='search';search.placeholder='Search images';search.setAttribute('aria-label','Search images');
+    const search=el('input');search.type='search';search.placeholder='Search title, tags or filename';search.setAttribute('aria-label','Search images');
     search.style.cssText='width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:12px 0';
     const notice=el('p','');notice.setAttribute('role','status');
     const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px';
@@ -454,7 +454,7 @@
           const tile=button('',()=>{selectedURL=item.url;dialog.close();});
           tile.style.cssText='display:flex;flex-direction:column;gap:8px;align-items:stretch;white-space:normal;text-align:left;padding:8px;border:1px solid #dce4f0;border-radius:8px;background:#fff;color:#192944;min-width:0';
           const image=el('img');image.src=item.url;image.alt='';image.loading='lazy';image.style.cssText='width:100%;aspect-ratio:4/3;object-fit:contain;background:#eef2f7;border-radius:5px';
-          const label=el('span','',item.name);label.style.cssText='font-size:12px;overflow-wrap:anywhere';
+          const label=el('span','',item.title||item.name);label.style.cssText='font-size:12px;overflow-wrap:anywhere';
           tile.append(image,label);grid.append(tile);
         }
         if(data.page>1)nav.append(button('Previous',()=>load(data.page-1)));
