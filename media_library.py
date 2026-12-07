@@ -45,7 +45,10 @@ def image_inventory(directory, query="", page=1, builder_only=False, *, file_for
                     if not stat.S_ISREG(path.lstat().st_mode):
                         continue
                     with path.open("rb") as stream:
-                        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                        hasher = hashlib.sha256()
+                        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                            hasher.update(chunk)
+                        digest = hasher.hexdigest()
                     hashes[digest].append(row)
                 except OSError:
                     continue
