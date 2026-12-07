@@ -25,7 +25,7 @@ from urllib.parse import quote, urlsplit
 
 from PIL import Image
 from image_uploads import ImageUploadError, store_image_upload
-from media_library import image_inventory
+from media_library import image_inventory, load_media_metadata, save_media_metadata, METADATA_LIMITS
 from starlette.concurrency import run_in_threadpool as media_threadpool
 from localization import (LANGUAGES, TRANSLATIONS, LOCALIZED_SETTINGS, content_languages,
                           primary_language, secondary_language, localized_value, translate, detect_locale)
@@ -3797,7 +3797,9 @@ async def admin_media_picker(request: Request, q: str = "", page: int = 1) -> Re
     if not account or account["role"] not in ("admin", "editor", "cc"):
         return Response(status_code=403)
     try:
-        data = await media_threadpool(image_inventory, UPLOAD_DIR, q.strip()[:200], page, True)
+        with get_db() as conn:
+            metadata = load_media_metadata(conn)
+        data = await media_threadpool(lambda: image_inventory(UPLOAD_DIR, q.strip()[:200], page, True, metadata=metadata))
     except OSError:
         return JSONResponse({"error": "Unable to read media library."}, status_code=503)
     return JSONResponse(data, headers={"Cache-Control": "no-store"})
@@ -3812,9 +3814,11 @@ async def admin_media(request: Request, q: str = "", page: int = 1, format: str 
         return Response(status_code=403)
     q = q.strip()[:200]
     try:
+        with get_db() as conn:
+            metadata = load_media_metadata(conn)
         context = await media_threadpool(lambda: image_inventory(
             UPLOAD_DIR, q, page, file_format=format.upper()[:12], sort=sort,
-            page_size=size, dashboard=True, duplicates_only=duplicates))
+            page_size=size, dashboard=True, duplicates_only=duplicates, metadata=metadata))
     except OSError:
         context = {"images": [], "count": 0, "page": 1, "pages": 1, "query": q,
                    "inventory_error": True, "total_count": 0, "total_bytes": 0, "formats": {},
@@ -3836,7 +3840,7 @@ async def admin_media_upload(request: Request) -> Response:
     length = request.headers.get("content-length")
     if length and (not length.isdecimal() or int(length) > 26 * 1024 * 1024):
         return RedirectResponse("/admin/media?error=too_large", status_code=303)
-    async with request.form(max_files=1, max_fields=4) as form:
+    async with request.form(max_files=1, max_fields=8) as form:
         if not hmac.compare_digest(str(form.get("settings_token", "")).encode(),
                                    settings_form_token(request, account["username"]).encode()):
             return Response(status_code=403)
@@ -3847,7 +3851,29 @@ async def admin_media_upload(request: Request) -> Response:
             url = await store_image_upload(upload, UPLOAD_DIR, prefix="media-")
         except ImageUploadError as exc:
             return RedirectResponse("/admin/media?error=" + exc.code, status_code=303)
+        if url:
+            from urllib.parse import unquote
+            values = {key: form.get(key, "") for key in METADATA_LIMITS}
+            with get_db() as conn:
+                save_media_metadata(conn, UPLOAD_DIR, unquote(url.rsplit("/", 1)[-1]), values)
     return RedirectResponse("/admin/media?saved=1" if url else "/admin/media?error=invalid", status_code=303)
+
+
+@app.post("/admin/media/metadata")
+async def admin_media_metadata(request: Request) -> Response:
+    account = actor(request)
+    if not account or account["role"] != "admin":
+        return Response(status_code=403)
+    async with request.form(max_files=0, max_fields=8) as form:
+        if not hmac.compare_digest(str(form.get("settings_token", "")), settings_form_token(request, account["username"])):
+            return Response(status_code=403)
+        try:
+            with get_db() as conn:
+                values = save_media_metadata(conn, UPLOAD_DIR, str(form.get("filename", "")), form)
+        except ValueError:
+            return JSONResponse({"error": "Invalid or missing image."}, status_code=400)
+    return JSONResponse({"metadata": values}, headers={"Cache-Control": "no-store"})
+
 
 
 @app.get("/admin/root-files", response_class=HTMLResponse)
