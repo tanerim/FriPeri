@@ -36,38 +36,6 @@
           <h2>{{ selected.name }}</h2>
           <a class="settings-secondary" href="/category/{{ selected.slug }}" target="_blank" rel="noopener">{{ t(lang, 'cms_design.preview') }}</a>
         </div>
-        <section class="cms-editor-section cms-layout-section">
-        <h3>Card layout</h3>
-        <div class="settings-grid-v3 cms-layout-fields">
-          <label><span>{{ t(lang, 'cms_design.columns') }}</span>
-            <select name="columns">
-              {% for count in ['1','2','3'] %}
-              <option value="{{ count }}" {% if design.columns == count %}selected{% endif %}>{{ count }}</option>
-              {% endfor %}
-            </select>
-            <small>{{ t(lang, 'cms_design.columns_help') }}</small>
-          </label>
-          <label><span>{{ t(lang, 'cms_design.card_style') }}</span>
-            <select name="card_style">
-              {% for style in ['raised','outlined','flat'] %}
-              <option value="{{ style }}" {% if design.card_style == style %}selected{% endif %}>{{ t(lang, 'cms_design.style_' ~ style) }}</option>
-              {% endfor %}
-            </select>
-            <small>{{ t(lang, 'cms_design.card_style_help') }}</small>
-          </label>
-        </div>
-
-        <p class="builder-help">Choose how the category archive arranges its posts. Masonry keeps cards at their natural heights.</p>
-        <div class="cms-layout-options">
-          {% for key, title, description in [('grid','Standard Grid','Equal-height rows'),('masonry','Masonry','Variable-height columns'),('list','Horizontal List','Wide rows'),('featured','Featured Grid','Large first post')] %}
-          <label class="cms-layout-choice">
-            <input type="radio" name="layout" value="{{ key }}" {% if design.layout == key %}checked{% endif %}>
-            <span class="cms-layout-diagram cms-layout-{{ key }}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <strong>{{ title }}</strong><small>{{ description }}</small>
-          </label>
-          {% endfor %}
-        </div>
-        </section>
         <div class="cms-editor-options">
         <section class="cms-editor-section cms-appearance-section">
         <h3>Card appearance</h3>
@@ -107,6 +75,38 @@
 
         </section>
         </div>
+        <section class="cms-editor-section cms-layout-section">
+        <h3>Card layout</h3>
+        <div class="settings-grid-v3 cms-layout-fields">
+          <label><span>{{ t(lang, 'cms_design.columns') }}</span>
+            <select name="columns">
+              {% for count in ['1','2','3'] %}
+              <option value="{{ count }}" {% if design.columns == count %}selected{% endif %}>{{ count }}</option>
+              {% endfor %}
+            </select>
+            <small>{{ t(lang, 'cms_design.columns_help') }}</small>
+          </label>
+          <label><span>{{ t(lang, 'cms_design.card_style') }}</span>
+            <select name="card_style">
+              {% for style in ['raised','outlined','flat'] %}
+              <option value="{{ style }}" {% if design.card_style == style %}selected{% endif %}>{{ t(lang, 'cms_design.style_' ~ style) }}</option>
+              {% endfor %}
+            </select>
+            <small>{{ t(lang, 'cms_design.card_style_help') }}</small>
+          </label>
+        </div>
+
+        <p class="builder-help">Choose how the category archive arranges its posts. Masonry keeps cards at their natural heights.</p>
+        <div class="cms-layout-options">
+          {% for key, title, description in [('grid','Standard Grid','Equal-height rows'),('masonry','Masonry','Variable-height columns'),('list','Horizontal List','Wide rows'),('featured','Featured Grid','Large first post')] %}
+          <label class="cms-layout-choice">
+            <input type="radio" name="layout" value="{{ key }}" {% if design.layout == key %}checked{% endif %}>
+            <span class="cms-layout-diagram cms-layout-{{ key }}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <strong>{{ title }}</strong><small>{{ description }}</small>
+          </label>
+          {% endfor %}
+        </div>
+        </section>
         <section class="cms-live-preview" aria-labelledby="cms-preview-title">
           <div class="cms-preview-header">
             <div><h3 id="cms-preview-title">Live preview</h3><p class="builder-help">Updates as you edit. Uses published posts from this category when available; nothing is saved until you select Save changes.</p></div>
