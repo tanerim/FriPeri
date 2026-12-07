@@ -43,7 +43,7 @@ TOOLS = {
     "friperi_write_design": ("Dry-run or explicitly confirmed global palette change", "POST", "/design", {"colors":O,"revision":S,"dry_run":B,"confirm":{"type":"boolean","default":False}}),
     "friperi_read_cms_design": ("Read category presentation", "GET", "/cms-design/{category_id}", {"category_id":I}),
     "friperi_write_cms_design": ("Dry-run or explicitly confirmed category presentation change", "POST", "/cms-design/{category_id}", {"category_id":I,"design":O,"revision":S,"dry_run":B,"confirm":{"type":"boolean","default":False}}),
-    "friperi_media": ("List reusable uploaded images", "GET", "/media", {"offset":{"type":"integer","minimum":0,"default":0}}),
+    "friperi_media": ("Search reusable uploaded images by title, description, tags, alt text or filename", "GET", "/media", {"offset":{"type":"integer","minimum":0,"default":0},"q":{"type":"string","default":""}}),
 }
 def arguments(name, args):
     if name not in TOOLS or not isinstance(args,dict): raise ValueError("Invalid tool")
@@ -66,7 +66,7 @@ def arguments(name, args):
         if typ==["integer","null"] and v is not None and (type(v) is not int or v<1): raise ValueError("Invalid category")
     for key in re.findall(r"\{(\w+)\}",path):
         path=path.replace("{"+key+"}",str(values.pop(key)))
-    query={key:values.pop(key) for key in ("language","offset") if key in values}
+    query={key:values.pop(key) for key in ("language","offset","q") if key in values}
     return method,"/api/agent/v1"+path,urlencode(query),values
 
 async def dispatch(request,method,path,query,values):
