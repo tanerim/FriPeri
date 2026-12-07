@@ -201,6 +201,8 @@ def migrate_database(path: Path, settings=None, username=None, password=None) ->
         add_column(conn, "posts", "editor_creation_key", "TEXT")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS posts_editor_creation_key ON posts(editor_creation_key)")
 
+        from media_library import install_media_schema
+        install_media_schema(conn)
         install_agent_schema(conn)
         migrate_languages(conn, add_column, set_site_settings)
 
